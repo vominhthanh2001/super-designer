@@ -4,15 +4,24 @@
 > [🇻🇳 Tiếng Việt](../vi/README.md) ([评测](../vi/review.md)) |
 > [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) |
 > **🇨🇳 中文 (简体)** · [10 个项目完整评测](./review.md) |
+> [📊 25 应用实测基准](../benchmarks/2026-12-26-real-benchmark.md) |
 > [仓库主页](../../README.md)
 
 面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的 **Web**、**桌面端** 与 **移动端** UI/UX 设计与双引擎校验技能。
 
 [![观看 Super-Designer v3.0 演示视频 (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
-👉 **[查看 10 个真实项目完整评测与 Chrome/Edge 基准报告 (简体中文)](./review.md)**
+👉 **[10 个真实项目评测](./review.md)** · **[25 个应用实测基准报告](../benchmarks/2026-12-26-real-benchmark.md)**
 
-![Super-Designer v3.0 10 个真实项目全景](../media/00-showcase-collage.png)
+## 25 应用实测数据与指令工作流
+
+基于 **5 个盲测无技能应用**、**10 个 `v2.1.0` 应用**（`a783b7e`）与 **10 个 `v3.0.0` 应用**（`HEAD`）在 **Chrome 159 与 Edge 159**（`4× CPU` 限速）下的真实测量结果：
+
+![25 应用实测核心指标对比](../media/sd-card-01-numbers.png)
+![无技能与 Super-Designer v3.0 真实界面对比](../media/sd-card-02-before-after.png)
+![build 与 fix 自动校验修复闭环](../media/sd-card-03-build-fix-flow.png)
+![Chrome 与 Edge 双引擎诊断示例](../media/sd-card-04-verify-bench.png)
+![实测评分拆解与 IDE/CLI 快捷指令](../media/sd-card-05-score-audit.png)
 
 ## 快速上手（2 步）
 
@@ -65,3 +74,5 @@ python serve_all.py                           # 本地启动全部 10 个示例�
 | `/super-designer bench <URL...>` | 只读 | 对比 **Chrome 与 Microsoft Edge** 4× CPU 负载下的真实 FPS 与特效开销 |
 | `/super-designer humanize <目录>` | 表达优化 | 将工程腔界面转为 2 秒可读结论、单参考线图表与精简卡片 |
 | `/super-designer score <目录> [URL]` | 只读 | 10 维度 `/100` 评分 + Top 3 优先修复建议 |
+
+![Super-Designer v3.0 10 个真实项目全景](../media/00-showcase-collage.png)

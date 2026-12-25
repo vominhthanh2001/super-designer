@@ -1,25 +1,48 @@
 # Super-Designer v3.0
 
 > **Language:**
-> **🇬🇧 [English](./docs/en/README.md)** ([Full Review](./docs/en/review.md)) ·
+> **🇬🇧 [English](./docs/en/README.md)** ([Review](./docs/en/review.md)) ·
 > **🇻🇳 [Tiếng Việt](./docs/vi/README.md)** ([Review](./docs/vi/review.md)) ·
-> **🇨🇳 [中文 (简体)](./docs/zh/README.md)** ([完整评测](./docs/zh/review.md))
+> **🇨🇳 [中文 (简体)](./docs/zh/README.md)** ([完整评测](./docs/zh/review.md)) ·
+> **📊 [25-App Real Benchmark](./docs/benchmarks/2026-12-26-real-benchmark.md)**
 
-UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
+Design skill and dual-engine verification harness for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
 [![Watch Super-Designer v3.0 Review Video (HD MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
 - **Full HD Review Video (1280×720 · MP4):** [super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
-![Super-Designer v3.0 — 10 Live Showcases](docs/media/00-showcase-collage.png)
+---
 
-## Documentation & 10-Project Reviews by Language
+## The Numbers (25 Apps, Measured on Real Chrome & Edge)
 
-| Language | Guide & Commands | 10-Project Showcase Review & Chrome/Edge Benchmark |
-|---|---|---|
-| **🇬🇧 English** | [docs/en/README.md](./docs/en/README.md) | [docs/en/review.md](./docs/en/review.md) |
-| **🇻🇳 Tiếng Việt** | [docs/vi/README.md](./docs/vi/README.md) | [docs/vi/review.md](./docs/vi/review.md) |
-| **🇨🇳 中文 (简体)** | [docs/zh/README.md](./docs/zh/README.md) | [docs/zh/review.md](./docs/zh/review.md) |
+Measured sequentially across **5 blind `no-skill` control apps**, **10 `v2.1.0` apps** (`a783b7e`), and **10 `v3.0.0` apps** (`HEAD`) using `audit_ui.py` (48 rules) and `benchmark_ui.py` on **Google Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4x CPU` throttle, `1440×900` & `375×812`). Full per-app table & scoring formula in [docs/benchmarks/2026-12-26-real-benchmark.md](./docs/benchmarks/2026-12-26-real-benchmark.md).
+
+![Super-Designer v3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
+
+## Before & After — `/super-designer renew` & `humanize`
+
+Same Vietnamese domain prompts, same React + Vite + Tailwind starter — blind `no-skill` output vs `Super-Designer v3.0`:
+
+![No-Skill vs Super-Designer v3.0 Real Screenshots](docs/media/sd-card-02-before-after.png)
+
+## How It Works — `/super-designer build` & `fix`
+
+Every build runs through static 48-rule inspection and live dual-engine Chrome + Edge verification, looping until blockers hit zero:
+
+![Super-Designer Build and Fix Verification Loop](docs/media/sd-card-03-build-fix-flow.png)
+
+## Real Dual-Engine Diagnosis — `/super-designer verify` & `sd bench`
+
+Passes in Chrome alone miss Edge frame jank, overlapping mobile controls, and clipped diacritics. Every run reports exact engine metrics, root causes, and fixes:
+
+![Super-Designer Dual-Engine Verify and Bench Diagnosis](docs/media/sd-card-04-verify-bench.png)
+
+## Ranked Audit & 7 Lazy Commands — `/super-designer score`
+
+![Super-Designer Score Breakdown and IDE/CLI Command Grid](docs/media/sd-card-05-score-audit.png)
+
+---
 
 ## Quick Start (2 Steps)
 
@@ -71,7 +94,15 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 | `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
 | `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
 
-## Other CLI Commands
+## 10 Live Showcases & Localized Docs
+
+![Super-Designer v3.0 — 10 Live Showcases](docs/media/00-showcase-collage.png)
+
+| Language | Guide & Commands | 10-Project Showcase Review |
+|---|---|---|
+| **🇬🇧 English** | [docs/en/README.md](./docs/en/README.md) | [docs/en/review.md](./docs/en/review.md) |
+| **🇻🇳 Tiếng Việt** | [docs/vi/README.md](./docs/vi/README.md) | [docs/vi/review.md](./docs/vi/review.md) |
+| **🇨🇳 中文 (简体)** | [docs/zh/README.md](./docs/zh/README.md) | [docs/zh/review.md](./docs/zh/review.md) |
 
 ```bash
 sd help                 # Print CLI & IDE command summary

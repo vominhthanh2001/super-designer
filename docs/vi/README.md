@@ -4,15 +4,24 @@
 > **🇻🇳 Tiếng Việt** · [Review 10 dự án](./review.md) |
 > [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) |
 > [🇨🇳 中文 (简体)](../zh/README.md) ([评测](../zh/review.md)) |
+> [📊 Benchmark thật 25 app](../benchmarks/2026-12-26-real-benchmark.md) |
 > [Trang gốc](../../README.md)
 
 Skill thiết kế và kiểm chứng giao diện **Web**, **Desktop** và **Mobile App** cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**.
 
 [![Xem Video Review v3.0 (MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
-👉 **[Mở trang Review 10 dự án & Benchmark Chrome/Edge (Tiếng Việt)](./review.md)**
+👉 **[Review 10 dự án](./review.md)** · **[Báo cáo Benchmark thật 25 app](../benchmarks/2026-12-26-real-benchmark.md)**
 
-![Toàn cảnh 10 dự án Super-Designer v3.0](../media/00-showcase-collage.png)
+## Kết quả đo thật (25 app) & Sơ đồ hoạt động từng lệnh
+
+Đo thực tế trên **5 app không dùng skill** (dựng mù cùng prompt), **10 app `v2.1.0`** (`a783b7e`) và **10 app `v3.0.0`** (`HEAD`) bằng **Chrome 159 & Edge 159** (`4× CPU` throttle):
+
+![Số liệu đo thật trên 25 ứng dụng](../media/sd-card-01-numbers.png)
+![So sánh ảnh thật No-Skill và Super-Designer v3.0](../media/sd-card-02-before-after.png)
+![Sơ đồ luồng hoạt động build và fix](../media/sd-card-03-build-fix-flow.png)
+![Kiểm chứng hai lõi Chrome và Edge](../media/sd-card-04-verify-bench.png)
+![Bảng chấm điểm thực tế và danh sách lệnh IDE/CLI](../media/sd-card-05-score-audit.png)
 
 ## Cách sử dụng nhanh (2 bước)
 
@@ -64,3 +73,5 @@ Gõ trong **Claude Code**, **OpenAI Codex**, **Gemini** hoặc **Antigravity** (
 | `/super-designer bench <url...>` | `sd đo fps <url...>` | *(Chỉ đọc)* Đo FPS thực tế **Chrome vs Microsoft Edge** (tải 4× CPU) |
 | `/super-designer humanize <thư mục>` | `sd dễ hiểu <thư mục>` | Chuyển cách hiển thị dữ liệu sang ngôn ngữ đời thường, kết luận trước số liệu sau |
 | `/super-designer score <thư mục> [url]` | `sd chấm điểm <thư mục>` | *(Chỉ đọc)* Chấm 10 tiêu chí `/100` + Top 3 ưu tiên cần sửa |
+
+![Toàn cảnh 10 dự án Super-Designer v3.0](../media/00-showcase-collage.png)

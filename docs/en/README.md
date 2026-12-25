@@ -4,15 +4,22 @@
 > [🇻🇳 Tiếng Việt](../vi/README.md) ([Review](../vi/review.md)) |
 > **🇬🇧 English** · [Full 10-Project Review](./review.md) |
 > [🇨🇳 中文 (简体)](../zh/README.md) ([评测](../zh/review.md)) |
+> [📊 25-App Benchmark](../benchmarks/2026-12-26-real-benchmark.md) |
 > [Repo Root](../../README.md)
 
 UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
 [![Watch Super-Designer v3.0 Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
-👉 **[Open the 10-Project Review & Chrome/Edge Benchmark Report (English)](./review.md)**
+👉 **[Open the 10-Project Review](./review.md)** · **[25-App Real Benchmark](../benchmarks/2026-12-26-real-benchmark.md)**
 
-![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)
+## Visual Proof & Command Flow (25-App Real Benchmark)
+
+![Super-Designer v3.0 Real 25-App Benchmark Numbers](../media/sd-card-01-numbers.png)
+![No-Skill vs Super-Designer v3.0 Real Screenshots](../media/sd-card-02-before-after.png)
+![Super-Designer Build and Fix Verification Loop](../media/sd-card-03-build-fix-flow.png)
+![Super-Designer Dual-Engine Verify and Bench Diagnosis](../media/sd-card-04-verify-bench.png)
+![Super-Designer Score Breakdown and IDE/CLI Command Grid](../media/sd-card-05-score-audit.png)
 
 ## Quick Start (2 Steps)
 
@@ -65,3 +72,5 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 | `/super-designer bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
 | `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
 | `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
+
+![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)
