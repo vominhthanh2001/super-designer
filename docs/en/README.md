@@ -14,17 +14,43 @@ UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **
 
 ![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)
 
-## Install
+## Quick Start (2 Steps)
+
+**Step 1 — Clone & install once:**
 
 ```powershell
 # Windows (PowerShell) — installs skill for Claude, Codex, .agents, Gemini & `sd` CLI
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 .\install.ps1 -Verify
 ```
 
 ```bash
 # macOS / Linux
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 bash ./install.sh --verify
 ```
+
+**Step 2 — Use directly in IDE chat or Terminal:**
+
+```text
+# In IDE / AI Chat (Claude Code · Codex · Gemini · Antigravity):
+/super-designer build modern barbershop booking web app
+/super-designer renew ./my-app
+/super-designer fix ./my-app http://127.0.0.1:5173/
+```
+
+```bash
+# In Terminal (from any project directory):
+sd audit ./my-app                              # 48-rule static UI audit
+sd bench http://127.0.0.1:5173/                # Live Google Chrome + Microsoft Edge benchmark (4x CPU)
+sd verify ./my-app http://127.0.0.1:5173/      # Combined static audit + Chrome & Edge benchmark
+sd help                                        # Print CLI & IDE commands
+python serve_all.py                            # Serve all 10 showcase apps locally (4191-4195 & 4201-4205)
+```
+
+> *Note:* `sd bench` and `sd verify` require `playwright` in Python (`pip install playwright`). If your shell does not recognize `sd`, add `%USERPROFILE%\.local\bin` (Windows) or `~/.local/bin` (macOS/Linux) to `PATH`.
 
 ## IDE / AI Chat Commands
 
@@ -39,15 +65,3 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 | `/super-designer bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
 | `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
 | `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
-
-## Terminal CLI Commands (`sd`)
-
-Run from any project directory after installing:
-
-```bash
-sd audit <project-dir>                         # 48-rule static UI audit
-sd bench http://127.0.0.1:4201/                # Live Google Chrome + Microsoft Edge benchmark (4x CPU)
-sd verify <project-dir> http://127.0.0.1:4201/ # Combined static audit + Chrome & Edge benchmark
-sd help                                        # Print CLI & IDE commands
-python serve_all.py                            # Serve all 10 showcase apps locally (4191-4195 & 4201-4205)
-```

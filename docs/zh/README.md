@@ -14,17 +14,43 @@
 
 ![Super-Designer v3.0 10 个真实项目全景](../media/00-showcase-collage.png)
 
-## 安装
+## 快速上手（2 步）
+
+**第 1 步 — 克隆并安装（仅需一次）：**
 
 ```powershell
 # Windows (PowerShell) — 同步安装至 Claude、Codex、.agents、Gemini 与 `sd` 命令行
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 .\install.ps1 -Verify
 ```
 
 ```bash
 # macOS / Linux
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 bash ./install.sh --verify
 ```
+
+**第 2 步 — 在 IDE 对话框或终端中直接使用：**
+
+```text
+# 在 IDE / AI 对话框中（Claude Code · Codex · Gemini · Antigravity）：
+/super-designer build 现代男士理发店在线预约网页
+/super-designer renew ./my-app
+/super-designer fix ./my-app http://127.0.0.1:5173/
+```
+
+```bash
+# 在终端中（任意项目目录下均可运行）：
+sd audit ./my-app                             # 48 项静态代码审计
+sd bench http://127.0.0.1:5173/               # Google Chrome + Microsoft Edge 双引擎实测 (4x CPU)
+sd verify ./my-app http://127.0.0.1:5173/     # 合并静态审计与双引擎基准测试
+sd help                                       # 查看 CLI 与 IDE 指令说明
+python serve_all.py                           # 本地启动全部 10 个示例项目 (4191-4195 & 4201-4205)
+```
+
+> *提示：* `sd bench` / `sd verify` 需要 Python 环境安装 `playwright`（`pip install playwright`）。若终端未识别 `sd`，请将 `%USERPROFILE%\.local\bin`（Windows）或 `~/.local/bin`（macOS/Linux）加入 `PATH`。
 
 ## IDE / AI 对话指令
 
@@ -39,15 +65,3 @@ bash ./install.sh --verify
 | `/super-designer bench <URL...>` | 只读 | 对比 **Chrome 与 Microsoft Edge** 4× CPU 负载下的真实 FPS 与特效开销 |
 | `/super-designer humanize <目录>` | 表达优化 | 将工程腔界面转为 2 秒可读结论、单参考线图表与精简卡片 |
 | `/super-designer score <目录> [URL]` | 只读 | 10 维度 `/100` 评分 + Top 3 优先修复建议 |
-
-## 终端 CLI 指令 (`sd`)
-
-安装后可在任意项目目录的 PowerShell / Bash 中直接运行：
-
-```bash
-sd audit <项目目录>                           # 48 项静态代码审计
-sd bench http://127.0.0.1:4201/               # Google Chrome + Microsoft Edge 双引擎实测 (4x CPU)
-sd verify <项目目录> http://127.0.0.1:4201/   # 合并静态审计与双引擎基准测试
-sd help                                       # 查看 CLI 与 IDE 指令说明
-python serve_all.py                           # 本地启动全部 10 个示例项目 (4191-4195 & 4201-4205)
-```

@@ -14,17 +14,42 @@ Skill thiết kế và kiểm chứng giao diện **Web**, **Desktop** và **Mob
 
 ![Toàn cảnh 10 dự án Super-Designer v3.0](../media/00-showcase-collage.png)
 
-## Cài đặt
+## Cách sử dụng nhanh (2 bước)
+
+**Bước 1 — Tải về và cài 1 lần duy nhất:**
 
 ```powershell
 # Windows (PowerShell)
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 .\install.ps1 -Verify
 ```
 
 ```bash
 # macOS / Linux
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
 bash ./install.sh --verify
 ```
+
+**Bước 2 — Gõ trực tiếp trong IDE hoặc Terminal:**
+
+```text
+# Trong khung chat IDE (Claude Code · Codex · Gemini · Antigravity):
+/super-designer build web đặt lịch cắt tóc nam hiện đại
+/super-designer renew ./my-app
+/super-designer fix ./my-app http://127.0.0.1:5173/
+```
+
+```bash
+# Trong Terminal (từ bất kỳ thư mục dự án nào):
+sd audit ./my-app                                   # Quét tĩnh 48 luật UI
+sd bench http://127.0.0.1:5173/                     # Đo FPS thực tế Chrome & Edge (4x CPU)
+sd verify ./my-app http://127.0.0.1:5173/           # Gộp audit tĩnh + benchmark Chrome & Edge
+sd help                                             # Xem danh sách lệnh
+```
+
+> *Lưu ý:* Lệnh `sd bench` / `sd verify` cần Python đã cài `playwright` (`pip install playwright`). Nếu terminal chưa nhận lệnh `sd`, thêm `%USERPROFILE%\.local\bin` (Windows) hoặc `~/.local/bin` (macOS/Linux) vào `PATH`.
 
 ## Lệnh dùng trong IDE / Chat AI
 
@@ -39,12 +64,3 @@ Gõ trong **Claude Code**, **OpenAI Codex**, **Gemini** hoặc **Antigravity** (
 | `/super-designer bench <url...>` | `sd đo fps <url...>` | *(Chỉ đọc)* Đo FPS thực tế **Chrome vs Microsoft Edge** (tải 4× CPU) |
 | `/super-designer humanize <thư mục>` | `sd dễ hiểu <thư mục>` | Chuyển cách hiển thị dữ liệu sang ngôn ngữ đời thường, kết luận trước số liệu sau |
 | `/super-designer score <thư mục> [url]` | `sd chấm điểm <thư mục>` | *(Chỉ đọc)* Chấm 10 tiêu chí `/100` + Top 3 ưu tiên cần sửa |
-
-## Lệnh dùng trên CLI (Terminal)
-
-```bash
-sd audit <thu-muc-du-an>                     # Kiểm tra tĩnh 48 luật
-sd bench http://127.0.0.1:4201/              # Benchmark Chrome + Microsoft Edge (4x CPU)
-sd verify <thu-muc-du-an> http://127.0.0.1:4201/   # Gộp audit tĩnh + benchmark Chrome & Edge
-sd help                                      # Xem danh sách lệnh
-```
