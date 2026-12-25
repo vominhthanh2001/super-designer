@@ -46,9 +46,9 @@ bash ./install.sh --verify
 
 ```text
 # Trong khung chat IDE (Claude Code · Codex · Gemini · Antigravity):
-/super-designer build web đặt lịch cắt tóc nam hiện đại
-/super-designer renew ./my-app
-/super-designer fix ./my-app http://127.0.0.1:5173/
+/super-designer-build web đặt lịch cắt tóc nam hiện đại
+/super-designer-renew ./my-app
+/super-designer-fix ./my-app http://127.0.0.1:5173/
 ```
 
 ```bash
@@ -63,16 +63,16 @@ sd help                                             # Xem danh sách lệnh
 
 ## Lệnh dùng trong IDE / Chat AI
 
-Gõ trong **Claude Code**, **OpenAI Codex**, **Gemini** hoặc **Antigravity** (dùng `/super-designer <lệnh>` hoặc `sd <lệnh>`):
+Gõ trong **Claude Code**, **OpenAI Codex**, **Gemini** hoặc **Antigravity** (gợi ý tự động `/super-designer-*` hoặc `sd <lệnh>`):
 
 | Lệnh trong IDE | Tiếng Việt | Tác vụ |
 |---|---|---|
-| `/super-designer build <mô tả>` | `sd tạo <mô tả>` | Dựng full UI → build → audit → đo Chrome & Edge → tự sửa lỗi chặn |
-| `/super-designer renew <thư mục>` | `sd làm mới <thư mục>` | Tái thiết kế app cũ cho dễ hiểu, bỏ QA chrome → build & đo lại |
-| `/super-designer verify <url / thư mục>` | `sd kiểm tra <url / thư mục>` | *(Chỉ đọc)* Audit 48 luật + benchmark **Chrome & Edge** → Đạt/Chưa đạt, nguyên nhân & cách sửa |
-| `/super-designer fix <thư mục> [url]` | `sd sửa lỗi <thư mục>` | Chạy kiểm tra → tự sửa tận gốc mọi lỗi/tụt FPS/đè chữ → đo lại đến khi đạt |
-| `/super-designer bench <url...>` | `sd đo fps <url...>` | *(Chỉ đọc)* Đo FPS thực tế **Chrome vs Microsoft Edge** (tải 4× CPU) |
-| `/super-designer humanize <thư mục>` | `sd dễ hiểu <thư mục>` | Chuyển cách hiển thị dữ liệu sang ngôn ngữ đời thường, kết luận trước số liệu sau |
-| `/super-designer score <thư mục> [url]` | `sd chấm điểm <thư mục>` | *(Chỉ đọc)* Chấm 10 tiêu chí `/100` + Top 3 ưu tiên cần sửa |
+| `/super-designer-build <mô tả>` | `sd tạo <mô tả>` | Dựng full UI → build → audit → đo Chrome & Edge → tự sửa lỗi chặn |
+| `/super-designer-renew <thư mục>` | `sd làm mới <thư mục>` | Tái thiết kế app cũ cho dễ hiểu, bỏ QA chrome → build & đo lại |
+| `/super-designer-verify <url / thư mục>` | `sd kiểm tra <url / thư mục>` | *(Chỉ đọc)* Audit 48 luật + benchmark **Chrome & Edge** → Đạt/Chưa đạt, nguyên nhân & cách sửa |
+| `/super-designer-fix <thư mục> [url]` | `sd sửa lỗi <thư mục>` | Chạy kiểm tra → tự sửa tận gốc mọi lỗi/tụt FPS/đè chữ → đo lại đến khi đạt |
+| `/super-designer-bench <url...>` | `sd đo fps <url...>` | *(Chỉ đọc)* Đo FPS thực tế **Chrome vs Microsoft Edge** (tải 4× CPU) |
+| `/super-designer-humanize <thư mục>` | `sd dễ hiểu <thư mục>` | Chuyển cách hiển thị dữ liệu sang ngôn ngữ đời thường, kết luận trước số liệu sau |
+| `/super-designer-score <thư mục> [url]` | `sd chấm điểm <thư mục>` | *(Chỉ đọc)* Chấm 10 tiêu chí `/100` + Top 3 ưu tiên cần sửa |
 
 ![Toàn cảnh 10 dự án Super-Designer v3.0](../media/00-showcase-collage.png)

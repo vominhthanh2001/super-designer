@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Installs the Super-Designer skill for Claude Code, OpenAI Codex, Google Gemini / Antigravity,
+  Installs Super-Designer and all 7 hyphenated sub-skills (super-designer-build/renew/verify/
+  fix/bench/humanize/score) for Claude Code, OpenAI Codex, Google Gemini / Antigravity,
   and installs the `sd` terminal CLI shim into $HOME\.local\bin.
 #>
 param(
@@ -8,24 +9,29 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Source = Join-Path $PSScriptRoot "skill\super-designer"
+$SkillRoot = Join-Path $PSScriptRoot "skill"
+$PrimarySkill = Join-Path $SkillRoot "super-designer"
 
-if (-not (Test-Path (Join-Path $Source "SKILL.md"))) {
-    throw "Canonical skill not found at $Source"
+if (-not (Test-Path (Join-Path $PrimarySkill "SKILL.md"))) {
+    throw "Canonical skill not found at $PrimarySkill"
 }
 
-$Targets = @(
-    @{ Agent = "Claude Code";        Path = Join-Path $HOME ".claude\skills\super-designer" },
-    @{ Agent = "OpenAI Codex";       Path = Join-Path $HOME ".codex\skills\super-designer" },
-    @{ Agent = "Universal (.agents)";Path = Join-Path $HOME ".agents\skills\super-designer" },
-    @{ Agent = "Gemini/Antigravity"; Path = Join-Path $HOME ".gemini\config\skills\super-designer" }
+$SkillDirs = Get-ChildItem -Path $SkillRoot -Directory | Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") }
+
+$AgentRoots = @(
+    @{ Agent = "Claude Code";        Root = Join-Path $HOME ".claude\skills" },
+    @{ Agent = "OpenAI Codex";       Root = Join-Path $HOME ".codex\skills" },
+    @{ Agent = "Universal (.agents)";Root = Join-Path $HOME ".agents\skills" },
+    @{ Agent = "Gemini/Antigravity"; Root = Join-Path $HOME ".gemini\config\skills" }
 )
 
-foreach ($t in $Targets) {
-    $dest = $t.Path
-    New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    Copy-Item -Path (Join-Path $Source "*") -Destination $dest -Recurse -Force
-    Write-Output "[OK] Installed Super-Designer -> $($t.Agent): $dest"
+foreach ($a in $AgentRoots) {
+    foreach ($s in $SkillDirs) {
+        $dest = Join-Path $a.Root $s.Name
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        Copy-Item -Path (Join-Path $s.FullName "*") -Destination $dest -Recurse -Force
+    }
+    Write-Output "[OK] Installed $($SkillDirs.Count) skills (super-designer + 7 commands) -> $($a.Agent): $($a.Root)"
 }
 
 # Install `sd` CLI shim into $HOME\.local\bin

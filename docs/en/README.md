@@ -44,9 +44,9 @@ bash ./install.sh --verify
 
 ```text
 # In IDE / AI Chat (Claude Code · Codex · Gemini · Antigravity):
-/super-designer build modern barbershop booking web app
-/super-designer renew ./my-app
-/super-designer fix ./my-app http://127.0.0.1:5173/
+/super-designer-build modern barbershop booking web app
+/super-designer-renew ./my-app
+/super-designer-fix ./my-app http://127.0.0.1:5173/
 ```
 
 ```bash
@@ -62,16 +62,16 @@ python serve_all.py                            # Serve all 10 showcase apps loca
 
 ## IDE / AI Chat Commands
 
-Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity** (using `/super-designer <command>` or short `sd <command>`):
+Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity** (autocompletes `/super-designer-*` or short `sd <command>`):
 
 | IDE / Chat Command | Mode | Action |
 |---|---|---|
-| `/super-designer build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
-| `/super-designer renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
-| `/super-designer verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
-| `/super-designer fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
-| `/super-designer bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
-| `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
-| `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
+| `/super-designer-build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
+| `/super-designer-renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
+| `/super-designer-verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
+| `/super-designer-fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
+| `/super-designer-bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
+| `/super-designer-humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
+| `/super-designer-score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
 
 ![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)

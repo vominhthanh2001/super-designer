@@ -28,13 +28,13 @@ Terminal CLI (PowerShell / Bash):
   sd help                         Show this help message
 
 IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
-  /super-designer build <idea>        (or: sd build <idea>)
-  /super-designer renew <dir>         (or: sd renew <dir>)
-  /super-designer verify <url/dir>    (or: sd verify <url/dir>)
-  /super-designer fix <dir> [url]     (or: sd fix <dir> [url])
-  /super-designer bench <url...>      (or: sd bench <url...>)
-  /super-designer humanize <dir>      (or: sd humanize <dir>)
-  /super-designer score <dir> [url]   (or: sd score <dir> [url])
+  /super-designer-build <idea>        (or: sd build <idea>)
+  /super-designer-renew <dir>         (or: sd renew <dir>)
+  /super-designer-verify <url/dir>    (or: sd verify <url/dir>)
+  /super-designer-fix <dir> [url]     (or: sd fix <dir> [url])
+  /super-designer-bench <url...>      (or: sd bench <url...>)
+  /super-designer-humanize <dir>      (or: sd humanize <dir>)
+  /super-designer-score <dir> [url]   (or: sd score <dir> [url])
 """
 
 

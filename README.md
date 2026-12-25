@@ -20,7 +20,7 @@ Measured sequentially across **5 blind `no-skill` control apps**, **10 `v2.1.0` 
 
 ![Super-Designer v3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
 
-## Before & After — `/super-designer renew` & `humanize`
+## Before & After — `/super-designer-renew` & `/super-designer-humanize`
 
 Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v3.0`:
 
@@ -28,19 +28,19 @@ Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-s
 
 ![No-Skill vs Super-Designer v3.0 Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
 
-## How It Works — `/super-designer build` & `fix`
+## How It Works — `/super-designer-build` & `/super-designer-fix`
 
 Every build runs through static 48-rule inspection and live dual-engine Chrome + Edge verification, looping until blockers hit zero:
 
 ![Super-Designer Build and Fix Verification Loop](docs/media/sd-card-03-build-fix-flow.png)
 
-## Real Dual-Engine Diagnosis — `/super-designer verify` & `sd bench`
+## Real Dual-Engine Diagnosis — `/super-designer-verify` & `sd bench`
 
 Passes in Chrome alone miss Edge frame jank, overlapping mobile controls, and clipped diacritics. Every run reports exact engine metrics, root causes, and fixes:
 
 ![Super-Designer Dual-Engine Verify and Bench Diagnosis](docs/media/sd-card-04-verify-bench.png)
 
-## Ranked Audit & 7 Lazy Commands — `/super-designer score`
+## Ranked Audit & 7 Lazy Commands — `/super-designer-score`
 
 ![Super-Designer Score Breakdown and IDE/CLI Command Grid](docs/media/sd-card-05-score-audit.png)
 
@@ -68,9 +68,9 @@ bash ./install.sh --verify
 
 ```text
 # In IDE / AI Chat (Claude Code · Codex · Gemini · Antigravity):
-/super-designer build modern barbershop booking web app
-/super-designer renew ./my-app
-/super-designer fix ./my-app http://127.0.0.1:5173/
+/super-designer-build modern barbershop booking web app
+/super-designer-renew ./my-app
+/super-designer-fix ./my-app http://127.0.0.1:5173/
 ```
 
 ```bash
@@ -84,17 +84,17 @@ sd verify ./my-app http://127.0.0.1:5173/      # Combined static audit + Chrome 
 
 ## IDE / AI Chat Commands
 
-Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity** (using `/super-designer <command>` or short `sd <command>`):
+Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity** (autocompletes `/super-designer-*` or short `sd <command>`):
 
 | IDE / Chat Command | Mode | Action |
 |---|---|---|
-| `/super-designer build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
-| `/super-designer renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
-| `/super-designer verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
-| `/super-designer fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
-| `/super-designer bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
-| `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
-| `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
+| `/super-designer-build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
+| `/super-designer-renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
+| `/super-designer-verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
+| `/super-designer-fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
+| `/super-designer-bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
+| `/super-designer-humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
+| `/super-designer-score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
 
 ## 10 Live Showcases & Localized Docs
 

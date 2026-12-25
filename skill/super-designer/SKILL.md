@@ -3,7 +3,7 @@ name: super-designer
 description: >-
   Production UI/UX, Human-First Data Expression, Visual Art Direction,
   Zone-Purpose Motion, Reusable Components, Dual-Engine Chrome + Microsoft Edge
-  FPS Benchmark, and 7 Quick Lazy Commands (sd build/renew/verify/fix/bench/humanize/score)
+  FPS Benchmark, and 7 Quick Lazy Commands (/super-designer-build/renew/verify/fix/bench/humanize/score)
   for Claude Code, OpenAI Codex, and Google Gemini across Web, Desktop, and Mobile Apps.
 ---
 
@@ -16,14 +16,14 @@ Design and build production-grade interfaces that feel crafted by a senior produ
 Full reference in [references/lazy-commands.md](./references/lazy-commands.md).
 
 ### 1. In IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity)
-Invoke with `/super-designer <command>` or short `sd <command>` (Vietnamese aliases supported) — run the entire pipeline autonomously and return a concise structured report:
-- **`/super-designer build <idea>`** (`sd build` / `sd tạo`): Full end-to-end build → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers → report live link & result.
-- **`/super-designer renew <dir>`** (`sd renew` / `sd làm mới`): Redesign an existing UI using Human-First & Anti-Slop rules → build → audit → **Chrome + Edge** benchmark → Before/After report.
-- **`/super-designer verify <url/dir>`** (`sd verify` / `sd kiểm tra`): **Read-only** static audit + live **Chrome & Microsoft Edge** benchmark (`1440×900` + `375×812`) → report **Đạt / Chưa đạt · Lỗi gì · Nguyên nhân · Cách khắc phục**.
-- **`/super-designer fix <dir> [url]`** (`sd fix` / `sd sửa lỗi`): Run `verify`, fix every root cause (Edge/Chrome FPS drops, blur/canvas, overlap, overflow, diacritics, QA chrome), rebuild & re-measure until PASS.
-- **`/super-designer bench <url...>`** (`sd bench` / `sd đo fps`): **Read-only** **Chrome vs Microsoft Edge** active-stress FPS, frame-time (`p95`/`max`/`>50ms`), and visual-effects budget benchmark with cause & fix diagnosis.
-- **`/super-designer humanize <dir>`** (`sd humanize` / `sd dễ hiểu`): Convert technical/engineer-brain screens into plain human-first framing (verdict-first, story charts, ≤ 3 cues, zero QA chrome) → build & audit.
-- **`/super-designer score <dir> [url]`** (`sd score` / `sd chấm điểm`): **Read-only** 10-dimension scorecard (`/100`) + Top 3 highest-impact fixes.
+Invoke with `/super-designer-<command>` or short `sd <command>` (Vietnamese aliases supported) — run the entire pipeline autonomously and return a concise structured report:
+- **`/super-designer-build <idea>`** (`sd build` / `sd tạo`): Full end-to-end build → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers → report live link & result.
+- **`/super-designer-renew <dir>`** (`sd renew` / `sd làm mới`): Redesign an existing UI using Human-First & Anti-Slop rules → build → audit → **Chrome + Edge** benchmark → Before/After report.
+- **`/super-designer-verify <url/dir>`** (`sd verify` / `sd kiểm tra`): **Read-only** static audit + live **Chrome & Microsoft Edge** benchmark (`1440×900` + `375×812`) → report **Đạt / Chưa đạt · Lỗi gì · Nguyên nhân · Cách khắc phục**.
+- **`/super-designer-fix <dir> [url]`** (`sd fix` / `sd sửa lỗi`): Run `verify`, fix every root cause (Edge/Chrome FPS drops, blur/canvas, overlap, overflow, diacritics, QA chrome), rebuild & re-measure until PASS.
+- **`/super-designer-bench <url...>`** (`sd bench` / `sd đo fps`): **Read-only** **Chrome vs Microsoft Edge** active-stress FPS, frame-time (`p95`/`max`/`>50ms`), and visual-effects budget benchmark with cause & fix diagnosis.
+- **`/super-designer-humanize <dir>`** (`sd humanize` / `sd dễ hiểu`): Convert technical/engineer-brain screens into plain human-first framing (verdict-first, story charts, ≤ 3 cues, zero QA chrome) → build & audit.
+- **`/super-designer-score <dir> [url]`** (`sd score` / `sd chấm điểm`): **Read-only** 10-dimension scorecard (`/100`) + Top 3 highest-impact fixes.
 
 ### 2. In Terminal CLI (`sd`)
 After installing (`install.ps1` / `install.sh`), run deterministic scripts from any project folder:

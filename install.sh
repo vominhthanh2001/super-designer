@@ -2,26 +2,33 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE="$SCRIPT_DIR/skill/super-designer"
+SKILL_ROOT="$SCRIPT_DIR/skill"
 
-if [[ ! -f "$SOURCE/SKILL.md" ]]; then
-  echo "Canonical skill not found at $SOURCE" >&2
+if [[ ! -f "$SKILL_ROOT/super-designer/SKILL.md" ]]; then
+  echo "Canonical skill not found at $SKILL_ROOT/super-designer" >&2
   exit 1
 fi
 
-TARGETS=(
-  "Claude Code|$HOME/.claude/skills/super-designer"
-  "OpenAI Codex|$HOME/.codex/skills/super-designer"
-  "Universal (.agents)|$HOME/.agents/skills/super-designer"
-  "Gemini/Antigravity|$HOME/.gemini/config/skills/super-designer"
+AGENT_ROOTS=(
+  "Claude Code|$HOME/.claude/skills"
+  "OpenAI Codex|$HOME/.codex/skills"
+  "Universal (.agents)|$HOME/.agents/skills"
+  "Gemini/Antigravity|$HOME/.gemini/config/skills"
 )
 
-for entry in "${TARGETS[@]}"; do
+for entry in "${AGENT_ROOTS[@]}"; do
   agent="${entry%%|*}"
-  dest="${entry##*|}"
-  mkdir -p "$dest"
-  cp -R "$SOURCE/." "$dest/"
-  echo "[OK] Installed Super-Designer -> $agent: $dest"
+  root="${entry##*|}"
+  count=0
+  for skill_dir in "$SKILL_ROOT"/*/; do
+    [[ -f "${skill_dir}SKILL.md" ]] || continue
+    name="$(basename "$skill_dir")"
+    dest="$root/$name"
+    mkdir -p "$dest"
+    cp -R "${skill_dir}." "$dest/"
+    count=$((count + 1))
+  done
+  echo "[OK] Installed $count skills (super-designer + 7 commands) -> $agent: $root"
 done
 
 # Install `sd` CLI shim into $HOME/.local/bin
