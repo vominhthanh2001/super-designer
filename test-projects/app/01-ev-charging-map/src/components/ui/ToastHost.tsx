@@ -54,13 +54,13 @@ export function ToastHost({ toast, onDismiss }: ToastHostProps) {
               className="min-h-[44px] px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 text-[13px] font-semibold leading-[1.4] text-[#86EFAC] hover:bg-surface/10 active:scale-[0.98] transition-[transform,background-color] duration-150"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              {toast.undoLabel ?? 'Hoàn tác'}
+              {toast.undoLabel ?? 'Undo'}
             </button>
           )}
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Đóng thông báo"
+            aria-label="Dismiss notification"
             className="w-11 h-11 min-h-[44px] -mr-1.5 rounded-xl inline-flex items-center justify-center text-surface/80 hover:bg-surface/10 transition-colors duration-150"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />

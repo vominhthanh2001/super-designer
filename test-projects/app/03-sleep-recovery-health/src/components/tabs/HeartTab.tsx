@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, HelpCircle, Lock } from 'lucide-react';
 import {
   HEART_HIGHLIGHTS,
@@ -15,13 +15,13 @@ import { StatusBadge } from '../ui/StatusBadge';
 type HeartRange = '7d' | '30d';
 
 const METRIC_OPTIONS: SegmentedOption<HeartFocusMetric>[] = [
-  { value: 'rhr', label: 'Nhịp tim ngủ' },
-  { value: 'hrv', label: 'Độ thư giãn' },
+  { value: 'rhr', label: 'Resting heart' },
+  { value: 'hrv', label: 'Relaxation' },
 ];
 
 const RANGE_OPTIONS: SegmentedOption<HeartRange>[] = [
-  { value: '7d', label: '7 ngày' },
-  { value: '30d', label: '30 ngày' },
+  { value: '7d', label: '7 Days' },
+  { value: '30d', label: '30 Days' },
 ];
 
 interface HeartTabProps {
@@ -40,36 +40,42 @@ export function HeartTab({
   onOpenMetricsExplainer,
 }: HeartTabProps) {
   const [metric, setMetric] = useState<HeartFocusMetric>('rhr');
-  const [range, setRange] = useState<HeartRange>('7d');
+  const [range, setRange] = useState<HeartRange>(night.id === '30d' ? '30d' : '7d');
+
+  useEffect(() => {
+    if (night.id === '30d') setRange('30d');
+    else if (night.id === '7d') setRange('7d');
+  }, [night.id]);
+
   const series = range === '7d' ? HEART_TREND_7D : HEART_TREND_30D;
 
   const takeawayHeadline =
     metric === 'rhr'
       ? range === '7d'
-        ? 'Nhịp tim khi ngủ đang dịu và ổn định'
-        : 'Nhịp tim nghỉ tháng này giữ đều đặn'
+        ? 'Overnight heart rate stayed calm'
+        : 'Resting heart held steady this month'
       : range === '7d'
-        ? 'Cơ thể thả lỏng tốt trong tuần qua'
-        : 'Độ thư giãn cơ thể tiến triển đều';
+        ? 'Nervous system stayed well recovered'
+        : 'Relaxation trend improved steadily';
 
   const takeawayNote =
     metric === 'rhr'
-      ? `Đêm qua ${night.rhrBpm} nhịp/phút · ${night.heartCalmLabel}`
-      : `Đêm qua ở mức ${night.relaxLevelLabel.toLowerCase()} (${night.hrvMs} ms)`;
+      ? `${night.summaryDurationLabel}: ${night.rhrBpm} bpm · ${night.heartCalmLabel}`
+      : `${night.summaryDurationLabel}: ${night.relaxLevelLabel} (${night.hrvMs} ms)`;
 
   return (
     <div className="space-y-3.5">
       {/* Story-First Single-Metric Heart & Relaxation Card */}
       <section
-        aria-label="Xu hướng nhịp tim và độ thư giãn"
+        aria-label="Resting heart and relaxation trend"
         className="rounded-2xl bg-elevated border border-line specular-top p-4 space-y-3.5"
       >
         <div className="space-y-1">
-          <h1 className="font-display text-[17px] font-semibold leading-[1.3] tracking-[-0.015em] text-ink">
-            {privacyLocked ? 'Nhịp tim & độ thư giãn' : takeawayHeadline}
+          <h1 className="font-display text-[17px] font-semibold leading-[1.3] tracking-[-0.015em] text-ink [text-wrap:balance]">
+            {privacyLocked ? 'Resting heart & relaxation' : takeawayHeadline}
           </h1>
           <p className="text-[12.5px] leading-[1.4] text-ink-3">
-            {privacyLocked ? 'Đang ẩn số liệu chi tiết' : takeawayNote}
+            {privacyLocked ? 'Detailed values are hidden' : takeawayNote}
           </p>
         </div>
 
@@ -78,20 +84,20 @@ export function HeartTab({
           value={metric}
           options={METRIC_OPTIONS}
           onChange={setMetric}
-          ariaLabel="Chọn chỉ số muốn xem"
+          ariaLabel="Choose metric to view"
           className="w-full"
         />
 
-        {/* Time Window Row (Text label + SegmentedTabs) */}
+        {/* Time Window Row */}
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-medium text-ink-3 leading-[1.4]">
-            Khoảng thời gian
+            Time window
           </span>
           <SegmentedTabs
             value={range}
             options={RANGE_OPTIONS}
             onChange={setRange}
-            ariaLabel="Khoảng thời gian biểu đồ"
+            ariaLabel="Chart time window"
             className="w-[172px] shrink-0"
           />
         </div>
@@ -100,10 +106,10 @@ export function HeartTab({
           <div className="rounded-xl bg-surface border border-line p-4 flex flex-col items-center text-center gap-2.5">
             <Lock className="h-5 w-5 text-ink-3" strokeWidth={1.45} aria-hidden="true" />
             <p className="text-[13px] leading-[1.45] text-ink-2">
-              Biểu đồ nhịp tim đang ẩn theo chế độ riêng tư.
+              Heart trend chart is hidden in privacy mode.
             </p>
             <Button variant="secondary" compact onClick={onUnlockPrivacy}>
-              Hiện lại biểu đồ
+              Show chart
             </Button>
           </div>
         ) : (
@@ -118,20 +124,20 @@ export function HeartTab({
         >
           <span className="inline-flex items-center gap-2 text-[13px] font-medium leading-[1.4] text-ink-2">
             <HelpCircle className="h-4 w-4 text-accent shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <span>Hiểu thêm về nhịp tim, HRV &amp; hơi thở</span>
+            <span>Plain guide to RHR, HRV &amp; SpO2</span>
           </span>
           <ChevronRight className="h-4 w-4 text-ink-3 shrink-0" strokeWidth={1.5} aria-hidden="true" />
         </button>
       </section>
 
       {/* Recent Highlights — Strictly Capped at 3 Scannable Human Cues per Card */}
-      <section aria-label="Ghi nhận đáng chú ý gần đây" className="space-y-2.5">
+      <section aria-label="Recent heart highlights" className="space-y-2.5">
         <div className="flex items-baseline justify-between px-0.5">
           <h2 className="font-display text-[15px] font-semibold leading-[1.35] text-ink">
-            Ghi nhận gần đây
+            Recent highlights
           </h2>
           <span className="text-[12px] tabular-nums text-ink-3">
-            {HEART_HIGHLIGHTS.length} ghi nhận
+            {HEART_HIGHLIGHTS.length} notes
           </span>
         </div>
 
@@ -155,7 +161,7 @@ export function HeartTab({
                 />
               </div>
 
-              {/* Cue 2 (Calm Status) + Cue 3 (When) — Max 3 cues total on browse card */}
+              {/* Cue 2 (Calm Status) + Cue 3 (When) */}
               <div className="mt-2.5 flex items-center justify-between gap-2">
                 <StatusBadge tone={item.tone} label={item.statusLabel} dot />
                 <span className="text-[12px] tabular-nums text-ink-3 leading-[1.4]">

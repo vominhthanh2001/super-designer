@@ -171,7 +171,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng cửa sổ"
+            aria-label="Close dialog"
             className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[6px] text-ink-muted hover:bg-hover hover:text-ink-primary transition-colors duration-150 shrink-0 -mr-1.5 -mt-1.5 sm:mr-0 sm:mt-0"
           >
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

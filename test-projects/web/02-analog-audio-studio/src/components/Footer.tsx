@@ -14,16 +14,16 @@ export function Footer() {
           <div className="lg:col-span-5 space-y-4">
             <a
               href="#top"
-              aria-label="Vang Âm Lab — Về đầu trang"
+              aria-label="Kestrel Mastering — Back to top"
               className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
             >
               <BrandLogo />
             </a>
             <p className="text-sm leading-[1.65] text-ink-secondary max-w-[42ch]">
-              Phòng thu âm, Mastering Analog và xưởng chế tác tiền khuếch đại đèn Lớp A dành cho nghệ sĩ, ca sĩ và nhà sản xuất tại Đà Nẵng &amp; Hà Nội.
+              Class-A analog mastering, acoustic tracking, and bespoke vacuum-tube hardware for artists and producers in Nashville &amp; London.
             </p>
             <p className="pt-1 font-mono text-xs text-ink-muted">
-              Giờ tiếp nghệ sĩ: {STUDIO_CONTACT.hours}
+              Studio hours: {STUDIO_CONTACT.hours}
             </p>
           </div>
 
@@ -31,50 +31,50 @@ export function Footer() {
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Điện thoại đặt lịch
+                Booking Desk
               </p>
               <CopyableValue
                 value={STUDIO_CONTACT.phone}
-                label="số điện thoại phòng thu"
+                label="studio booking phone"
                 mono
               />
             </div>
 
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Email gửi bản phối
+                Pre-Master Desk
               </p>
               <CopyableValue
                 value={STUDIO_CONTACT.email}
-                label="email gửi bản phối"
+                label="pre-master submission email"
                 mono
               />
             </div>
 
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Đà Nẵng · Phòng R-02
+                Nashville · Studio A
               </p>
               <CopyableValue
-                value={STUDIO_CONTACT.danangAddress}
-                label="địa chỉ phòng thu Đà Nẵng"
+                value={STUDIO_CONTACT.nashvilleAddress}
+                label="Nashville studio address"
               />
             </div>
 
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Hà Nội · Phòng B
+                London · Room B
               </p>
               <CopyableValue
-                value={STUDIO_CONTACT.hanoiAddress}
-                label="địa chỉ phòng thu Hà Nội"
+                value={STUDIO_CONTACT.londonAddress}
+                label="London studio address"
               />
             </div>
           </div>
         </div>
 
         <div className="pt-6 flex flex-wrap items-center justify-between gap-4 font-mono text-xs text-ink-muted">
-          <p>© 2026 Vang Âm Lab · Chuẩn hiệu chuẩn analog Lớp A</p>
+          <p>© 2026 Kestrel Mastering · Class-A Analog Reference Calibration</p>
           <p className="tabular-nums">RIAA · 15 IPS NAB · 24-BIT / 96 KHZ</p>
         </div>
       </div>

@@ -16,7 +16,8 @@ UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **
 ## Visual Proof & Command Flow (25-App Real Benchmark)
 
 ![Super-Designer v3.0 Real 25-App Benchmark Numbers](../media/sd-card-01-numbers.png)
-![No-Skill vs Super-Designer v3.0 Real Screenshots](../media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer v3.0 Mobile Head-to-Head](../media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer v3.0 Web and Desktop Head-to-Head](../media/h2h-web-desktop-en.png)
 ![Super-Designer Build and Fix Verification Loop](../media/sd-card-03-build-fix-flow.png)
 ![Super-Designer Dual-Engine Verify and Bench Diagnosis](../media/sd-card-04-verify-bench.png)
 ![Super-Designer Score Breakdown and IDE/CLI Command Grid](../media/sd-card-05-score-audit.png)

@@ -17,7 +17,7 @@ interface MapPeekSheetProps {
 
 const PEEK_HEIGHT_PX = 166;
 const HEADER_HEIGHT_PX = 58;
-const TOP_CLEARANCE_PX = 124;
+const TOP_CLEARANCE_PX = 120;
 
 function stationTone(station: EvStation): 'ok' | 'warn' | 'bad' {
   if (station.availablePorts === 0) return 'bad';
@@ -111,15 +111,15 @@ export function MapPeekSheet({
   const openStationsCount = stations.filter((s) => s.availablePorts > 0).length;
 
   const verdictLine = (() => {
-    if (stations.length === 0) return 'Không tìm thấy trạm phù hợp';
+    if (stations.length === 0) return 'No matching stations';
     if (detent === 'peek' && featuredStation) {
       if (featuredStation.availablePorts === 0) {
-        return `Tạm hết chỗ · ${openStationsCount} trạm khác còn trống`;
+        return `Full now · ${openStationsCount} other stations open`;
       }
-      return `${formatAvailabilityCue(featuredStation)} · đi ${featuredStation.driveMinutes} phút`;
+      return `${formatAvailabilityCue(featuredStation)} · ${featuredStation.driveMinutes} min away`;
     }
-    if (openStationsCount === 0) return 'Các trạm này hiện đang bận';
-    return `${openStationsCount} trạm đang trống quanh bạn`;
+    if (openStationsCount === 0) return 'All listed stations are full';
+    return `${openStationsCount} open stations nearby`;
   })();
 
   const handleDragStart = (clientY: number) => {
@@ -183,17 +183,17 @@ export function MapPeekSheet({
   return (
     <section
       ref={sheetRef}
-      aria-label="Danh sách trạm sạc quanh bạn"
+      aria-label="Nearby EV charging stations"
       style={{
         height: `${maxSheetHeight}px`,
         transform: `translate3d(0, ${currentTranslate}px, 0)`,
       }}
       className={[
-        'absolute inset-x-0 bottom-0 z-20 rounded-t-[24px] bg-surface border-t border-line-strong shadow-sheet flex flex-col',
+        'absolute inset-x-0 bottom-0 z-20 rounded-t-[24px] bg-surface border-t border-line shadow-sheet flex flex-col',
         dragOffsetPx !== null || !animateTransition ? 'detent-sheet-dragging' : 'detent-sheet',
       ].join(' ')}
     >
-      {/* Drag handle + 1-line human verdict + detent toggle */}
+      {/* Subtle top handle + 1-line human verdict + detent toggle */}
       <div
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
@@ -211,14 +211,14 @@ export function MapPeekSheet({
             handleDragEnd(e.clientY);
           }
         }}
-        className="shrink-0 px-4 pt-2 pb-1 border-b border-line select-none touch-none cursor-grab active:cursor-grabbing"
+        className="shrink-0 px-4 pt-2.5 pb-1 border-b border-line select-none touch-none cursor-grab active:cursor-grabbing"
       >
-        <div className="flex justify-center pb-0.5">
-          <span className="w-10 h-1 rounded-full bg-ink/20" aria-hidden="true" />
+        <div className="flex justify-center pb-1">
+          <span className="w-9 h-[4px] rounded-full bg-ink/20" aria-hidden="true" />
         </div>
 
         <div className="flex items-center justify-between gap-2 min-h-[44px]">
-          <p className="text-[13.5px] font-semibold text-ink leading-[1.4] truncate">
+          <p className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink leading-[1.4] truncate tabular-nums">
             {verdictLine}
           </p>
 
@@ -226,16 +226,16 @@ export function MapPeekSheet({
             type="button"
             onClick={handleCycleDetent}
             aria-label={
-              detent === 'full' ? 'Thu gọn danh sách về bản đồ' : 'Mở rộng danh sách trạm sạc'
+              detent === 'full' ? 'Collapse list back to map' : 'Expand charging stations list'
             }
-            className="min-h-[44px] px-2.5 -mr-1.5 rounded-xl inline-flex items-center gap-1 text-[12.5px] font-medium leading-[1.4] text-accent hover:bg-surface-hover transition-colors duration-150 shrink-0"
+            className="min-h-[44px] px-2.5 -mr-1.5 rounded-xl inline-flex items-center gap-1 text-[12.5px] font-semibold leading-[1.4] text-accent hover:bg-surface-hover transition-colors duration-150 shrink-0 tabular-nums"
           >
             <span>
               {detent === 'peek'
-                ? `${stations.length} trạm`
+                ? `${stations.length} ${stations.length === 1 ? 'station' : 'stations'}`
                 : detent === 'half'
-                  ? 'Xem thêm'
-                  : 'Bản đồ'}
+                  ? 'Show all'
+                  : 'Map'}
             </span>
             {detent === 'full' ? (
               <ChevronDown className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
@@ -277,12 +277,12 @@ export function MapPeekSheet({
             handleDragEnd(endY);
           }
         }}
-        className="overflow-y-auto overscroll-contain no-scrollbar px-3.5 py-2 space-y-2"
+        className="overflow-y-auto overscroll-contain no-scrollbar px-3.5 py-2.5 space-y-2"
       >
         {stations.length === 0 ? (
           <div className="rounded-2xl border border-line bg-canvas p-4 text-center space-y-2.5">
             <p className="text-[13.5px] font-medium text-ink leading-[1.4]">
-              Không có trạm khớp lựa chọn này
+              No stations match these filters
             </p>
             {hasActiveFilter && (
               <Button
@@ -290,7 +290,7 @@ export function MapPeekSheet({
                 icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
                 onClick={onResetFilters}
               >
-                Hiện lại tất cả trạm
+                Show all stations
               </Button>
             )}
           </div>
@@ -312,7 +312,7 @@ export function MapPeekSheet({
               >
                 {/* Strictly 3 scannable human cues: (1) Station name, (2) Availability, (3) Drive + charge outcome */}
                 <div className="min-w-0 space-y-1.5">
-                  <div className="text-[15px] font-semibold text-ink leading-[1.35] truncate">
+                  <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink leading-[1.35] truncate">
                     {station.name}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -321,7 +321,7 @@ export function MapPeekSheet({
                       label={formatAvailabilityCue(station)}
                     />
                     <span className="text-[12.5px] font-medium text-ink-muted leading-[1.4] tabular-nums">
-                      Đi {station.driveMinutes} phút · {station.speedSummary}
+                      {station.driveMinutes} min · {station.speedSummary}
                     </span>
                   </div>
                 </div>

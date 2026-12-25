@@ -4,6 +4,7 @@
 > [🇻🇳 Tiếng Việt](../vi/review.md) |
 > **🇬🇧 English** |
 > [🇨🇳 中文评测](../zh/review.md) |
+> [📊 25-App Benchmark](../benchmarks/2026-12-26-real-benchmark.md) |
 > [English Overview](./README.md) |
 > [Repo Root](../../README.md)
 
@@ -19,48 +20,50 @@
 
 ## Live Dual-Engine Benchmark: Google Chrome vs Microsoft Edge (`4× CPU` Stress)
 
-Measured with [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) on **Google Chrome `159`** and **Microsoft Edge `159`** using real native mouse-wheel & pointer sweeps at `4× CPU` slowdown across `1440×900` & `375×812`:
+Measured with [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) on **Google Chrome `159.0.8154.113`** and **Microsoft Edge `159.0.4402.78`** using native mouse-wheel & pointer sweeps at `4× CPU` slowdown across `1440×900` & `375×812` ([full 25-app table](../benchmarks/2026-12-26-real-benchmark.md)):
 
-- **48-Rule Static Audit (`audit_ui.py`):** **10/10 projects pass with `0 ERROR / 0 WARN`** (zero header QA dropdowns, zero hidden QA simulator drawers, full accessibility & typography compliance).
-- **Chrome vs Edge Runtime Parity:** **131–144 FPS** (`p95 ~7.1ms`), **Edge delta within `±2 FPS` of Chrome** (zero Windows DirectComposition blur/canvas collapse), `0px` horizontal overflow, `0` clipped multilingual diacritics, `0` console/network failures.
+- **48-Rule Static Audit (`audit_ui.py`):** **10/10 projects pass with `0 ERROR / 0 WARN`** (vs `0/5` clean and `22.2` avg issues/app without the skill).
+- **Chrome vs Edge Runtime Parity:** **141.5 Chrome / 141.6 Edge avg FPS**, **`0` runtime FAILs**, `0px` horizontal overflow, `0` overlapping controls, `0` clipped badges, `0` buttons `<44px`, objective average score **`99.4 / 100`** (vs **`24.6 / 100`** without skill).
+
+![No-Skill vs Super-Designer v3.0 Web & Desktop Head-to-Head](../media/h2h-web-desktop-en.png)
 
 ---
 
 ## 1. Web Experiences & Editorial (`test-projects/web/` — 3 Projects)
 
-### 01 · Sương Bếp — Seasonal Omakase Dining, Huế (`http://127.0.0.1:4191/`)
-- Opens with a serene 2-second seating verdict answering *"Are seats open tonight?"* without breaking warm paper *Ma* aesthetics.
-- Features an **interactive 8-seat walnut counter map**, a 6-course tasting intensity arc with a single reference balance line, and zero QA offline-checkbox chrome.
+### 01 · Kiri Counter — Seasonal Omakase, Portland (`http://127.0.0.1:4191/`)
+- Opens with a serene 2-second seating verdict (*"3 seats open — 2 together at 6:00 PM, 1 at 8:30 PM"*) anchored by a crisp 2px vertical accent rule and Newsreader display typography.
+- Features an **interactive 8-seat walnut counter map**, a 6-course tasting intensity arc with a single reference balance line, `$165 / guest` clarity upfront, and zero QA chrome.
 
-![Sương Bếp v3.0](../media/01-web-suong-bep.png)
+![Kiri Counter v3.0](../media/01-web-omakase.png)
 
-### 02 · Vang Âm Lab — Class-A Analog Mastering Studio (`http://127.0.0.1:4192/`)
-- Keeps authentic mastering instrumentation while surfacing a **live sonic verdict** above the frequency curve (*"Warm vocals, silky highs — streaming-ready for Spotify & Apple Music"*), a `±1.5 dB` reference band, and interactive **Web Audio tone audition**.
-- Pairs every EQ band and `LUFS / CORR / THD` readout with 1-line musical meaning so both artists and engineers understand the sonic impact immediately.
+### 02 · Kestrel Mastering — Class-A Analog Studio, Nashville & London (`http://127.0.0.1:4192/`)
+- Keeps authentic analog mastering instrumentation while surfacing a **live sonic verdict** above the frequency curve (*"Warm vocals, silky top end — ready for Spotify & Apple Music"*), a `±1.5 dB` reference band, and interactive **Web Audio tone audition**.
+- Pairs every EQ band and `-13.5 LUFS / +0.92 CORR / 0.28% THD` readout with crisp 1-line musical meanings.
 
-![Vang Âm Lab v3.0](../media/02-web-vang-am.png)
+![Kestrel Mastering v3.0](../media/02-web-analog-studio.png)
 
-### 03 · Dáng Việt Journal — Vernacular Architecture & Materials (`http://127.0.0.1:4194/`)
-- Opens with vivid sensory architecture prose and pairs every thermal/material specification with lived comfort meaning (`3–7°C cooler indoors`).
-- Includes a story-first thermal insulation comparison chart (single reference line for standard brick), interactive sun-angle architectural section drawings, and distraction-free `65ch` reading flow.
+### 03 · Monolith — Issue 14 · Rammed Earth, Daylight & Thermal Calm (`http://127.0.0.1:4194/`)
+- Opens with sensory architecture prose paired with lived comfort outcomes (`3–7°C cooler indoors without mechanical air`) and an architectural 2×2 hairline metadata grid.
+- Includes a story-first thermal insulation comparison chart (`Standard Brick · 0.81` reference line), interactive sun-angle architectural section drawings, and distraction-free `65ch` reading flow.
 
-![Dáng Việt Journal v3.0](../media/03-web-dang-viet.png)
+![Monolith Journal v3.0](../media/03-web-architecture-journal.png)
 
 ---
 
 ## 2. Desktop Operational Workspaces (`test-projects/desktop/` — 2 Projects)
 
-### 04 · AnTâm Clinic OS — Clinical Queue & Lab Triage (`http://127.0.0.1:4193/`)
-- Strips all developer/QA state dropdowns from the top bar, leaving only genuine shift (`Morning / Afternoon`) and clinical role pickers.
-- Reorders the telemetry strip by clinical urgency, consolidates 5 scattered table icons into a clean `Display` + `Export / Import ▾` + `+ Admit` toolbar with hover-quiet copy controls, and frames the hourly flow chart around an unobstructed **15-minute SLA reference line**.
+### 04 · Alder Clinical — Outpatient Queue & Lab Triage (`http://127.0.0.1:4193/`)
+- Strips all developer/QA state dropdowns from the top bar, leaving only genuine shift (`Morning · 07:30–12:00`) and clinical role pickers.
+- Anchors 4 urgency-ordered KPI cards, consolidates table tools into `Display` + `Export / Import ▾` + `+ Admit`, eliminates truncation in the `Immediate Attention` rail, and frames hourly arrivals around a clear **15-minute SLA Target** line.
 
-![AnTâm Clinic OS v3.0](../media/04-desktop-antam-clinic.png)
+![Alder Clinical v3.0](../media/04-desktop-clinical-os.png)
 
-### 05 · Vốn Lõi — Personal Wealth & Cashflow Workspace (`http://127.0.0.1:4195/`)
-- Simplifies the header to 1 period picker + read-only toggle + live refresh; leads the top strip with **immediately spendable cash** separated from net worth plus a 1-click pending reconciliation shortcut.
-- Story-first net-worth and cashflow chart with a single goal/budget dashed line, plain liquidity cues on asset allocation rows, hover-only copy buttons, and live **VND-to-words confirmation** with upfront `0 ₫` fee transparency.
+### 05 · Ledgerline — Personal Wealth & Cashflow Workspace (`http://127.0.0.1:4195/`)
+- Simplifies the header to period picker + `View Only` lock + `Sync`; leads cleanly with **immediately spendable cash (`$184,200`)** separated from total net worth (`$2,486,500`) and a 1-click `2 pending items` shortcut.
+- Story-first net-worth and cashflow chart with a single goal dashed line (`Year-end plan · $2.38M`), plain liquidity cues on asset allocation rows, hover-only copy buttons, and live **USD-to-words confirmation** with upfront `$0.00` fee clarity.
 
-![Vốn Lõi v3.0](../media/05-desktop-von-loi.png)
+![Ledgerline v3.0](../media/05-desktop-wealth-os.png)
 
 ---
 
@@ -68,28 +71,28 @@ Measured with [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.
 
 ![5 Human-First Mobile Apps v3.0](../media/00-mobile-showcase-strip.png)
 
-### 06 · Trạm Xanh — Full-Bleed EV Charging Map (`http://127.0.0.1:4201/`)
-- Replaces "Map-in-a-Box" with an **edge-to-edge full-screen city map**, 1 floating search pill + locate action + 1-tap filter chips.
-- Displays human-outcome pins (`4 open · 7m`, `1 left · 14m`, `Full`) instead of raw `120kW` telemetry, paired with a smooth GPU **3-detent bottom sheet** (`peek → half → full`).
+### 06 · VoltWay — Full-Bleed EV Charging Map, San Francisco (`http://127.0.0.1:4201/`)
+- Replaces "Map-in-a-Box" with an **edge-to-edge vector city map**, 1 floating search pill + locate action + 3 unclipped 1-tap filter chips (`All`, `Open now`, `Fast ~20m`).
+- Displays human-outcome pins (`3 open · 4m`, `5 open · 9m`, `Full`) instead of raw `120kW` telemetry, paired with a smooth GPU **3-detent bottom sheet** (`peek → half → full`).
 
-![Trạm Xanh v3.0](../media/06-app-tram-xanh.png)
+![VoltWay v3.0](../media/06-app-ev-map.png)
 
-### 07 · Hạt Mộc — Specialty Coffee Ordering & Rewards (`http://127.0.0.1:4202/`)
-- Clean 1-row mobile header with a pickup-counter pill (`Thảo Điền · ~4 min ▾`), flavor-first hero, 1-tap favorite reorder, 3-cue menu cards, and a consumer **Rewards** tab with a story-first savings chart and high-contrast pickup QR.
+### 07 · Alder Roasters — Specialty Coffee Ordering & Rewards (`http://127.0.0.1:4202/`)
+- Clean 1-row mobile header with a pickup-bar pill (`SoHo · ~4 min ▾`), single-line roasted-today eyebrow, framed roastery cup art, 1-tap favorite reorder, 3-cue menu cards, and a **Rewards** tab with savings trend and pickup QR pass.
 
-![Hạt Mộc v3.0](../media/07-app-hat-moc.png)
+![Alder Roasters v3.0](../media/07-app-specialty-coffee.png)
 
-### 08 · Nhịp Sâu — Sleep, Heart & Recovery Companion (`http://127.0.0.1:4203/`)
-- Clean 1-line header (`Nhịp Sâu` + `Last Night ▾`); leads with a **2-second readiness verdict** anchored to a soft personal stability range band, tucks raw `HRV / RHR / SpO2` one tap deeper with plain explanations, and uses everyday sleep-stage labels.
+### 08 · Duskline — Sleep, Heart & Recovery Companion (`http://127.0.0.1:4203/`)
+- Clean 1-line header (`Duskline` + `Last Night ▾`); leads with a **2-second readiness verdict** anchored to a soft personal steady-range band (`86/100`), tucks raw `HRV / RHR / SpO2` one tap deeper with plain explanations, and renders smooth rounded nocturnal sleep-stage capsules (`Awake / REM / Light / Deep`).
 
-![Nhịp Sâu v3.0](../media/08-app-nhip-sau.png)
+![Duskline v3.0](../media/08-app-sleep-recovery.png)
 
-### 09 · Tổ Ấm OS — Family Smart Home & Bill Guard (`http://127.0.0.1:4204/`)
-- Warm family palette with a header **`Large Text` (`Chữ lớn`) toggle** for older household members; leads with comfort & hourly VND cost verdict instead of raw `kW` wattage, and strips engineering metrics off 48dp room tiles.
+### 09 · Hearth Home — Family Smart Home & Bill Guard (`http://127.0.0.1:4204/`)
+- Warm family stone palette with a header **`Large Text` toggle** for older household members; leads with comfort & hourly USD spend verdict (`$1.85 / $3.00`, `About $0.28/hr`) instead of raw `kW` wattage, and clean single-line 48dp device tiles (`Living AC`, `Ceiling Light`, `Air Purifier`, `Water Heater`).
 
-![Tổ Ấm OS v3.0](../media/09-app-to-am.png)
+![Hearth Home v3.0](../media/09-app-smart-home.png)
 
-### 10 · Lộ Trình — Metro, Flight & Rail Ticket Wallet (`http://127.0.0.1:4205/`)
-- Single-row header (`Lộ Trình` + `+ Add Pass`), temporal boarding verdict right at the top of the pass (**"Head to Gate 14B before 14:25 · ~33 min left"**), high-contrast gate QR sheet, and an edge-to-edge interactive **Metro Line 1 spatial map** with 3-detent sheet.
+### 10 · Waypass — Flight, Metro & Rail Ticket Wallet (`http://127.0.0.1:4205/`)
+- Single-row header (`Waypass` + `+ Add Pass`) with 3 clean unclipped mode chips (`Flight`, `Metro Line 1`, `Rail`), temporal boarding verdict right at the top (**"Head to Gate 14B before 2:25 PM · About 33 min left"**), high-contrast gate QR sheet, complete unclipped timeline, and an edge-to-edge interactive **Metro Line 1 spatial map**.
 
-![Lộ Trình v3.0](../media/10-app-lo-trinh.png)
+![Waypass v3.0](../media/10-app-transit-wallet.png)

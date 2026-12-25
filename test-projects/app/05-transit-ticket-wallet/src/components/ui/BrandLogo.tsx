@@ -19,26 +19,26 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
       >
         <path
           d="M4 5.5L6.5 3H21.5L24 5.5V11.5A2.5 2.5 0 0 0 24 16.5V22.5L21.5 25H6.5L4 22.5V16.5A2.5 2.5 0 0 0 4 11.5V5.5Z"
-          fill="#14171C"
+          fill="#12151A"
         />
         <path
           d="M8.5 10H18L15 7"
-          stroke="#F4F5F7"
-          strokeWidth="1.5"
+          stroke="#F5F6F8"
+          strokeWidth="1.55"
           strokeLinecap="square"
           strokeLinejoin="miter"
         />
         <path
           d="M8.5 18H19.5"
-          stroke="#B4BAC6"
+          stroke="#AEB5C2"
           strokeWidth="1.45"
           strokeLinecap="square"
         />
-        <rect x="17.5" y="16.5" width="3" height="3" fill="#C97A2B" />
+        <rect x="17.5" y="16.5" width="3" height="3" fill="#D48431" />
       </svg>
       {!compact && (
-        <span className="font-sans font-bold text-[16px] tracking-[-0.02em] text-ink leading-[1.35]">
-          Lộ Trình
+        <span className="font-display font-bold text-[17px] tracking-[-0.025em] text-ink leading-[1.3]">
+          Waypass
         </span>
       )}
     </div>

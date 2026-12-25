@@ -93,7 +93,7 @@ export function OverlaySurface({
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="Đóng bảng"
+            aria-label="Close sheet"
             className="inline-flex h-11 w-11 -mr-1.5 -mt-1 shrink-0 items-center justify-center rounded-xl text-ink-3 hover:bg-hover hover:text-ink active:scale-[0.96] transition-[transform,background-color,color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

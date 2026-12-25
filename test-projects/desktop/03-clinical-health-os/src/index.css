@@ -8,8 +8,9 @@
   --bg-band: #E9EEEC;
   --bg-surface: #FAFBFB;
   --bg-subtle: #EFF3F1;
-  --border-line: rgba(17, 24, 22, 0.10);
-  --border-strong: rgba(17, 24, 22, 0.18);
+  --border-line: rgba(17, 24, 22, 0.11);
+  --border-card: rgba(17, 24, 22, 0.14);
+  --border-strong: rgba(17, 24, 22, 0.20);
   --ink-primary: #131A18;
   --ink-secondary: #374642;
   --ink-muted: #52635F;
@@ -50,11 +51,11 @@
   }
 }
 
-/* Optical display typography (Vietnamese stacked-diacritic safe >= 1.24) */
+/* Optical display typography */
 .font-display-optical {
-  font-family: 'Fraunces', 'Be Vietnam Pro', Georgia, serif;
+  font-family: 'Fraunces', 'IBM Plex Sans', Georgia, serif;
   font-optical-sizing: auto;
-  line-height: 1.24;
+  line-height: 1.22;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }

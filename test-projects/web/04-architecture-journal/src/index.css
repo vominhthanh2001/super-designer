@@ -12,25 +12,25 @@
   --dur-modal: 260ms;
   --header-h: 56px;
 
-  /* OKLCH-calibrated archival stone-paper palette (zero pure #FFFFFF / #000000) */
+  /* Calibrated archival stone-paper palette (zero pure #FFFFFF / #000000) */
   --paper-canvas: #F6F4EF;
-  --paper-folio: #EDEAE2;
+  --paper-folio: #ECE8DF;
   --paper-mount: #FAF9F5;
-  --ink-primary: #191715;
-  --ink-secondary: #4E4A44;
-  --ink-muted: #5C5750;
-  --rule-hairline: rgba(26, 24, 21, 0.11);
-  --rule-strong: rgba(26, 24, 21, 0.22);
-  --accent-laterite: #8A3B24;
-  --accent-laterite-hover: #712F1C;
-  --accent-laterite-soft: rgba(138, 59, 36, 0.09);
+  --ink-primary: #181614;
+  --ink-secondary: #4A4640;
+  --ink-muted: #5A554E;
+  --rule-hairline: rgba(24, 22, 20, 0.14);
+  --rule-strong: rgba(24, 22, 20, 0.28);
+  --accent-laterite: #8C3A23;
+  --accent-laterite-hover: #6E2C1A;
+  --accent-laterite-soft: rgba(140, 58, 35, 0.09);
 }
 
 @layer base {
   html {
     background-color: var(--paper-canvas);
     color: var(--ink-primary);
-    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -57,49 +57,50 @@
   }
 }
 
-/* Optical display typography curve with Vietnamese diacritic clearance */
+/* Optical editorial display scale (Newsreader optical sizing + architectural tracking) */
 .display-cover {
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-optical-sizing: auto;
-  font-size: clamp(2.15rem, 4.0vw, 3.35rem);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.2rem, 3.85vw, 3.4rem);
+  line-height: 1.09;
+  letter-spacing: -0.024em;
   text-wrap: balance;
 }
 
 .display-chapter {
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-optical-sizing: auto;
-  font-size: clamp(1.55rem, 2.35vw, 2.15rem);
-  line-height: 1.24;
-  letter-spacing: -0.015em;
+  font-size: clamp(1.6rem, 2.35vw, 2.2rem);
+  line-height: 1.16;
+  letter-spacing: -0.018em;
   text-wrap: balance;
 }
 
 .display-subheading {
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-optical-sizing: auto;
-  font-size: clamp(1.2rem, 1.55vw, 1.46rem);
-  line-height: 1.32;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.2rem, 1.55vw, 1.48rem);
+  line-height: 1.26;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
 .editorial-prose {
   max-width: 65ch;
-  line-height: 1.68;
+  line-height: 1.72;
   font-kerning: normal;
+  font-feature-settings: 'kern' 1, 'liga' 1;
 }
 
 .editorial-prose p + p {
-  margin-top: 1.25em;
+  margin-top: 1.3em;
 }
 
 .folio-label {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   line-height: 1.45;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.085em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
@@ -138,7 +139,7 @@
   bottom: -10px;
   height: 10px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(25, 23, 21, 0.06), transparent);
+  background: linear-gradient(to bottom, rgba(24, 22, 20, 0.06), transparent);
   opacity: 0;
   transition: opacity 220ms var(--ease-style);
 }
@@ -160,7 +161,7 @@
 .archival-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: rgba(25, 23, 21, 0.065);
+  background-color: rgba(24, 22, 20, 0.065);
 }
 
 .archival-shimmer::after {
@@ -170,7 +171,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(250, 249, 245, 0.58) 50%,
+    rgba(250, 249, 245, 0.62) 50%,
     transparent 100%
   );
   animation: archival-shimmer-slide 1.5s var(--ease-style) infinite;
@@ -314,13 +315,13 @@
 
 /* OverlaySurface modal-center + mobile sheet mounted transitions */
 .overlay-scrim {
-  background-color: rgba(25, 23, 21, 0.56);
+  background-color: rgba(24, 22, 20, 0.56);
   transition: opacity 220ms var(--ease-style);
 }
 
 @supports (backdrop-filter: blur(4px)) {
   .overlay-scrim {
-    background-color: rgba(25, 23, 21, 0.44);
+    background-color: rgba(24, 22, 20, 0.44);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     transform: translateZ(0);

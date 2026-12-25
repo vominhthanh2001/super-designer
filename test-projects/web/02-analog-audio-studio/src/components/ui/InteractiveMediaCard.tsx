@@ -22,7 +22,7 @@ export function InteractiveMediaCard({
   signatureFact,
   aspectClass,
   media,
-  cueLabel = 'Xem chi tiết',
+  cueLabel = 'Inspect',
   onInspect,
   className = '',
 }: InteractiveMediaCardProps) {

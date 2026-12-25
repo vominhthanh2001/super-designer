@@ -38,7 +38,7 @@ export function App() {
 
   const openPackageBooking = (
     pkg: SessionPackage,
-    preferredBranch?: 'danang' | 'hanoi',
+    preferredBranch?: 'nashville' | 'london',
   ) => {
     setBookingContext({
       packageId: pkg.id,
@@ -52,8 +52,8 @@ export function App() {
     setBookingContext({
       packageId: isMic ? 'analog-vocal-session' : SESSION_PACKAGES[0].id,
       formatId: selectedFormat,
-      branchId: item.id === 'room-r02' ? 'danang' : undefined,
-      notePrefill: `Yêu cầu phối ghép / nghe thử thiết bị ${item.code} (${item.name}).`,
+      branchId: item.id === 'room-r02' ? 'nashville' : undefined,
+      notePrefill: `Requesting signal pairing / audition with ${item.code} (${item.name}).`,
     });
   };
 

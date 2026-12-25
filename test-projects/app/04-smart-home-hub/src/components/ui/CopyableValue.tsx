@@ -62,12 +62,12 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={label ? `Sao chép ${label}` : `Sao chép ${value}`}
-      title="Sao chép"
-      className={`group inline-flex min-h-[48px] items-center gap-2 bg-transparent px-1 py-1 text-left text-ink transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg ${className}`}
+      aria-label={label ? `Copy ${label}` : `Copy ${value}`}
+      title="Copy"
+      className={`group inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-transparent px-1 py-1 text-left text-ink transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
     >
       <span
-        className={`text-[13px] leading-[1.4] tabular-nums select-all ${
+        className={`select-all text-[13px] leading-[1.4] tabular-nums ${
           mono ? 'font-mono font-medium' : 'font-medium'
         }`}
       >

@@ -15,6 +15,7 @@ import {
   NIGHT_RECORDS,
   type HeartHighlight,
   type NavTab,
+  type PeriodId,
   type SyncState,
 } from './data/biometrics';
 import {
@@ -35,10 +36,10 @@ import { ToastHost, type ToastPayload } from './components/ui/ToastHost';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 
 const NAV_TABS: { id: NavTab; label: string; Icon: typeof Sun }[] = [
-  { id: 'today', label: 'Hôm nay', Icon: Sun },
-  { id: 'sleep', label: 'Giấc ngủ', Icon: Moon },
-  { id: 'heart', label: 'Nhịp tim', Icon: Activity },
-  { id: 'profile', label: 'Hồ sơ', Icon: User },
+  { id: 'today', label: 'Today', Icon: Sun },
+  { id: 'sleep', label: 'Sleep', Icon: Moon },
+  { id: 'heart', label: 'Heart', Icon: Activity },
+  { id: 'profile', label: 'Profile', Icon: User },
 ];
 
 function buildInitialHabits(): Record<string, boolean> {
@@ -57,7 +58,7 @@ function buildInitialJournals(): Record<string, string> {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('today');
-  const [selectedNightId, setSelectedNightId] = useState<string>(NIGHT_RECORDS[0].id);
+  const [selectedNightId, setSelectedNightId] = useState<PeriodId>(NIGHT_RECORDS[0].id);
   const [syncState, setSyncState] = useState<SyncState>('synced');
   const [isBrowserOffline, setIsBrowserOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
@@ -86,7 +87,7 @@ export default function App() {
     [selectedNightId]
   );
 
-  // Passive real connectivity listener (zero fake QA dropdowns in consumer header)
+  // Passive real connectivity listener (zero QA state controls in consumer header)
   useEffect(() => {
     const onOnline = () => setIsBrowserOffline(false);
     const onOffline = () => setIsBrowserOffline(true);
@@ -128,13 +129,13 @@ export default function App() {
     setHabitMap(cleared);
     setToast({
       id: Date.now(),
-      message: 'Đã đặt lại thói quen hôm nay.',
-      actionLabel: 'Hoàn tác',
+      message: 'Evening habits reset for today.',
+      actionLabel: 'Undo',
       onAction: () => setHabitMap(snapshot),
     });
   }, [habitMap]);
 
-  const handleSaveJournal = useCallback((nightId: string, value: string) => {
+  const handleSaveJournal = useCallback((nightId: PeriodId, value: string) => {
     setJournals((prev) => ({ ...prev, [nightId]: value }));
   }, []);
 
@@ -159,14 +160,14 @@ export default function App() {
     <div className="min-h-[100dvh] w-full bg-studio sm:flex sm:items-center sm:justify-center sm:p-4 overflow-x-clip">
       {/* Mobile Phone Shell: full-bleed 100dvh on <640px, centered 430x844 frame on >=640px */}
       <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas text-ink overflow-hidden flex flex-col relative">
-        {/* Clean 1-Title, 1-Action Consumer Mobile Top Bar */}
+        {/* Clean 1-Line Consumer Mobile Header (1 Brand + 1 Period Picker) */}
         <header className="relative z-30 flex-none bg-surface border-b border-line specular-top px-3.5 pb-2.5 safe-top-bar">
           <div className="flex items-center justify-between gap-2">
             <BrandLogo compact />
             <button
               type="button"
               onClick={() => setNightPickerOpen(true)}
-              aria-label={`Chọn đêm muốn xem, đang xem ${night.selectorLabel}`}
+              aria-label={`Choose time window, currently viewing ${night.selectorLabel}`}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-elevated border border-line-strong specular-top-subtle px-3 py-1.5 text-[13px] font-medium leading-[1.4] text-ink hover:bg-hover active:scale-[0.98] transition-[transform,background-color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <CalendarDays
@@ -189,7 +190,7 @@ export default function App() {
           ref={feedRef}
           className="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 phone-feed-scroll"
         >
-          {/* Safety-First Recovery Banner (<= 15 words, draft preserved, natural language) */}
+          {/* Safety-First Recovery Banner */}
           {showOfflineBanner && (
             <div
               role="alert"
@@ -202,7 +203,7 @@ export default function App() {
                   aria-hidden="true"
                 />
                 <p className="text-[13px] leading-[1.45] text-ink">
-                  Chưa kết nối được vòng tay. Ghi chú của bạn vẫn an toàn trên máy.
+                  Unable to reach Duskline Band. Your morning notes stay safe on this device.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -215,17 +216,17 @@ export default function App() {
                   className="flex-1"
                 >
                   {retryState === 'loading'
-                    ? 'Đang kết nối…'
+                    ? 'Reconnecting…'
                     : retryState === 'success'
-                      ? 'Đã kết nối lại'
-                      : 'Kết nối lại'}
+                      ? 'Reconnected'
+                      : 'Reconnect'}
                 </Button>
                 <Button
                   variant="ghost"
                   compact
                   onClick={() => setJournalOpen(true)}
                 >
-                  Xem ghi chú
+                  View note
                 </Button>
               </div>
             </div>
@@ -235,7 +236,7 @@ export default function App() {
             <SyncingFeedSkeleton />
           ) : showFeedPlaceholder && syncState === 'unworn' ? (
             <section
-              aria-label="Chưa đeo vòng tay đêm qua"
+              aria-label="Band not worn last night"
               className="rounded-2xl bg-surface border border-line specular-top px-5 py-9 text-center space-y-4"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-elevated border border-line-strong">
@@ -243,10 +244,10 @@ export default function App() {
               </div>
               <div className="space-y-1.5">
                 <h1 className="font-display text-[17px] font-semibold leading-[1.35] text-ink">
-                  Đêm qua bạn chưa đeo vòng tay
+                  Band wasn&apos;t worn overnight
                 </h1>
                 <p className="text-[13px] leading-[1.52] text-ink-3 max-w-[265px] mx-auto">
-                  Đeo Nhịp Sâu trước khi ngủ để sáng mai xem sức phục hồi và giấc ngủ của bạn.
+                  Wear Duskline before bed to wake up with your sleep stages and recovery readiness.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-1">
@@ -254,18 +255,18 @@ export default function App() {
                   variant="primary"
                   fullWidth
                   onClick={() => {
-                    setSelectedNightId('2026-12-23');
+                    setSelectedNightId('7d');
                     setSyncState('synced');
                   }}
                 >
-                  Xem lại đêm 23/12
+                  View 7-day average
                 </Button>
                 <Button
                   variant="secondary"
                   fullWidth
                   onClick={() => setSyncState('synced')}
                 >
-                  Cập nhật lại dữ liệu
+                  Refresh data
                 </Button>
               </div>
             </section>
@@ -317,7 +318,7 @@ export default function App() {
 
         {/* 4-Tab Bottom Navigation Bar */}
         <nav
-          aria-label="Điều hướng chính"
+          aria-label="Primary navigation"
           className="relative z-20 flex-none min-h-[56px] bg-surface border-t border-line specular-top px-2 pt-1.5 safe-bottom-bar"
         >
           <div className="grid grid-cols-4 gap-1">

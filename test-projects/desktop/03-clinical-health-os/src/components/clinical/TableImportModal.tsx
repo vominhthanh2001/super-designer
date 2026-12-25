@@ -26,19 +26,19 @@ interface ParsedRow {
 }
 
 const MODE_TABS: TabOption<IntakeModalMode>[] = [
-  { value: 'single', label: 'Tiếp nhận 1 ca' },
-  { value: 'batch', label: 'Nhập hàng loạt (CSV / Excel)' },
+  { value: 'single', label: 'Admit Single Patient' },
+  { value: 'batch', label: 'Batch Import (CSV / Excel)' },
 ];
 
-const GENDER_OPTIONS: ComboboxOption<'Nam' | 'Nữ'>[] = [
-  { value: 'Nữ', label: 'Nữ' },
-  { value: 'Nam', label: 'Nam' },
+const GENDER_OPTIONS: ComboboxOption<'Male' | 'Female'>[] = [
+  { value: 'Female', label: 'Female' },
+  { value: 'Male', label: 'Male' },
 ];
 
 const TRIAGE_OPTIONS: ComboboxOption<TriageStatus>[] = [
-  { value: 'waiting', label: 'Đang chờ thường quy' },
-  { value: 'critical', label: 'Cấp cứu ưu tiên' },
-  { value: 'waiting_lab', label: 'Chờ lấy mẫu xét nghiệm' },
+  { value: 'waiting', label: 'Routine Waiting' },
+  { value: 'critical', label: 'Urgent Priority' },
+  { value: 'waiting_lab', label: 'Lab Ready / Collection' },
 ];
 
 const DEPT_OPTIONS: ComboboxOption<string>[] = DEPARTMENT_PRESETS.map((d) => ({
@@ -46,8 +46,8 @@ const DEPT_OPTIONS: ComboboxOption<string>[] = DEPARTMENT_PRESETS.map((d) => ({
   label: d.department,
 }));
 
-const SAMPLE_PASTE = `AT-26091\tLê Hoàng Yến Nhi\t36\tNữ\t0905 224 819\tNội tổng quát · P.101\tHo khan kéo dài 7 ngày\t12\twaiting
-AT-26092\tNguyễn Quốc Dũng\t54\tNam\t0919 640 318\tTim mạch · P.104\tHuyết áp tăng 165/95 mmHg\t6\tcritical`;
+const SAMPLE_PASTE = `AC-26091\tClaire Donovan\t36\tFemale\t(415) 555-0188\tInternal Med · Rm 101\tPersistent dry cough for 7 days\t12\twaiting
+AC-26092\tMarcus Delgado\t54\tMale\t(415) 555-0195\tCardiology · Rm 104\tElevated BP 165/95 mmHg with dizziness\t6\tcritical`;
 
 function parseClinicalInput(raw: string, shift: ClinicShift): ParsedRow[] {
   const trimmed = raw.trim();
@@ -76,19 +76,20 @@ function parseClinicalInput(raw: string, shift: ClinicShift): ParsedRow[] {
 
   const firstLower = rows[0].join(' ').toLowerCase();
   const dataRows =
-    firstLower.includes('mã') || firstLower.includes('họ tên') || firstLower.includes('fullname')
+    firstLower.includes('mrn') || firstLower.includes('patient') || firstLower.includes('fullname')
       ? rows.slice(1)
       : rows;
 
   return dataRows.map((cols, idx) => {
+    const rawSex = (cols[3] || '').toLowerCase();
     const obj = {
-      id: cols[0] || `AT-26${91 + idx}`,
+      id: cols[0] || `AC-26${91 + idx}`,
       fullName: cols[1] || '',
       age: Number(cols[2]) || 35,
-      gender: cols[3] === 'Nam' ? 'Nam' : 'Nữ',
-      phone: cols[4] || '0901 234 567',
-      department: cols[5] || 'Nội tổng quát · P.101',
-      chiefComplaint: cols[6] || 'Khám lâm sàng tiếp nhận mới',
+      gender: rawSex.startsWith('m') ? 'Male' : 'Female',
+      phone: cols[4] || '(415) 555-0100',
+      department: cols[5] || 'Internal Med · Rm 101',
+      chiefComplaint: cols[6] || 'New outpatient clinic intake',
       waitMinutes: Number(cols[7]) || 5,
       status: cols[8] || 'waiting',
     };
@@ -98,14 +99,15 @@ function parseClinicalInput(raw: string, shift: ClinicShift): ParsedRow[] {
 
 function buildParsedRow(raw: Record<string, unknown>, idx: number, shift: ClinicShift): ParsedRow {
   const fullName = String(raw.fullName ?? raw.name ?? '').trim();
-  const id = String(raw.id ?? `AT-26${91 + idx}`).trim();
+  const id = String(raw.id ?? `AC-26${91 + idx}`).trim();
   const age = Number(raw.age) || 35;
-  const gender = raw.gender === 'Nam' ? 'Nam' : 'Nữ';
-  const department = String(raw.department ?? 'Nội tổng quát · P.101').trim();
+  const gender: 'Male' | 'Female' =
+    String(raw.gender ?? '').toLowerCase().startsWith('m') ? 'Male' : 'Female';
+  const department = String(raw.department ?? 'Internal Med · Rm 101').trim();
   const matchedPreset = DEPARTMENT_PRESETS.find((d) => d.department === department);
-  const roomMatch = department.match(/P\.\d+/);
-  const room = matchedPreset?.room ?? (roomMatch ? roomMatch[0] : 'P.101');
-  const doctor = String(raw.doctor ?? matchedPreset?.doctor ?? 'BS.CKI Nguyễn Thảo Vy');
+  const roomMatch = department.match(/Rm\s*\d+/i);
+  const room = matchedPreset?.room ?? (roomMatch ? roomMatch[0] : 'Rm 101');
+  const doctor = String(raw.doctor ?? matchedPreset?.doctor ?? 'Dr. Claire Bennett, MD');
   const rawStatus = String(raw.status ?? 'waiting');
   const validStatuses = ['critical', 'waiting_lab', 'in_exam', 'waiting', 'stable'] as const;
   const status = (validStatuses as readonly string[]).includes(rawStatus)
@@ -118,17 +120,17 @@ function buildParsedRow(raw: Record<string, unknown>, idx: number, shift: Clinic
   const record: PatientRecord = {
     id,
     shift,
-    fullName: fullName || '(Thiếu họ tên)',
+    fullName: fullName || '(Missing Name)',
     age,
     gender,
-    phone: String(raw.phone ?? '0901 234 567'),
-    bhytCode: String(raw.bhytCode ?? `DN479000${2691 + idx}`),
+    phone: String(raw.phone ?? '(415) 555-0100'),
+    insuranceId: String(raw.insuranceId ?? `BCBS-900${2691 + idx}`),
     bloodType: String(raw.bloodType ?? 'O+'),
     department,
     room,
     doctor,
-    chiefComplaint: String(raw.chiefComplaint ?? 'Tiếp nhận nhập liệu mới'),
-    preliminaryDiagnosis: 'Chẩn đoán sơ bộ: Chờ bác sĩ đánh giá',
+    chiefComplaint: String(raw.chiefComplaint ?? 'New outpatient triage intake'),
+    preliminaryDiagnosis: 'Preliminary: Awaiting physician evaluation',
     arrivalTime: shiftCfg.nowLabel,
     arrivalHour: defaultHour,
     waitMinutes: Math.max(0, Number(raw.waitMinutes) || 0),
@@ -138,11 +140,11 @@ function buildParsedRow(raw: Record<string, unknown>, idx: number, shift: Clinic
     hasAvatar: false,
     labOrders: [],
     history: [],
-    triageNote: 'Nhập trực tiếp qua quầy điều phối Quận 3.',
+    triageNote: 'Imported via Alder Clinical Suite 3B intake desk.',
   };
 
   if (!fullName || fullName.length < 2) {
-    return { valid: false, reason: 'Thiếu họ tên bệnh nhân', record };
+    return { valid: false, reason: 'Missing patient name', record };
   }
   return { valid: true, record };
 }
@@ -160,7 +162,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
   // Single patient quick intake form state
   const [fullName, setFullName] = useState('');
   const [age, setAge] = useState('38');
-  const [gender, setGender] = useState<'Nam' | 'Nữ'>('Nữ');
+  const [gender, setGender] = useState<'Male' | 'Female'>('Female');
   const [phone, setPhone] = useState('');
   const [department, setDepartment] = useState(DEPARTMENT_PRESETS[0].department);
   const [status, setStatus] = useState<TriageStatus>('waiting');
@@ -210,23 +212,23 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
     const numDia = Number(bpDiastolic);
 
     if (trimmedName.length < 2) {
-      setFormError('Vui lòng nhập họ tên bệnh nhân.');
+      setFormError('Please enter the patient full name.');
       return;
     }
     if (!trimmedComplaint) {
-      setFormError('Vui lòng ghi lý do đến khám để phân luồng.');
+      setFormError('Please enter a chief complaint for triage routing.');
       return;
     }
     if (!Number.isFinite(numAge) || numAge < 0 || numAge > 120) {
-      setFormError('Tuổi không hợp lệ (0–120).');
+      setFormError('Age must be between 0 and 120.');
       return;
     }
     if (!Number.isFinite(numSpo2) || numSpo2 < 70 || numSpo2 > 100) {
-      setFormError('SpO2 phải nằm trong khoảng 70–100%.');
+      setFormError('SpO2 must be between 70% and 100%.');
       return;
     }
     if (!Number.isFinite(numSys) || !Number.isFinite(numDia) || numSys <= numDia) {
-      setFormError('Huyết áp tâm thu phải lớn hơn tâm trương.');
+      setFormError('Systolic BP must be greater than diastolic BP.');
       return;
     }
 
@@ -237,19 +239,19 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
     const seq = Math.floor(70 + Math.random() * 25);
 
     const record: PatientRecord = {
-      id: `AT-260${seq}`,
+      id: `AC-260${seq}`,
       shift,
       fullName: trimmedName,
       age: Math.round(numAge),
       gender,
-      phone: phone.trim() || '0908 112 450',
-      bhytCode: `DN479000260${seq}`,
-      bloodType: 'Chưa XN',
+      phone: phone.trim() || '(415) 555-0140',
+      insuranceId: `BCBS-900260${seq}`,
+      bloodType: 'Pending',
       department: preset.department,
       room: preset.room,
       doctor: preset.doctor,
       chiefComplaint: trimmedComplaint,
-      preliminaryDiagnosis: 'Chẩn đoán sơ bộ: Chờ bác sĩ khám lâm sàng',
+      preliminaryDiagnosis: 'Preliminary: Awaiting attending evaluation',
       arrivalTime: shiftCfg.nowLabel,
       arrivalHour: Math.floor(shiftCfg.nowHour),
       waitMinutes: 1,
@@ -265,7 +267,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
       hasAvatar: false,
       labOrders: [],
       history: [],
-      triageNote: 'Tiếp nhận trực tiếp tại bàn phân luồng Quận 3.',
+      triageNote: 'Admitted directly at Alder Clinical Suite 3B triage desk.',
     };
 
     onCommit([record]);
@@ -289,22 +291,22 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
       open={open}
       onClose={onClose}
       placement="modal-center"
-      title={mode === 'single' ? 'Tiếp nhận bệnh nhân mới' : 'Nhập hồ sơ hàng loạt'}
-      subtitle={`${shiftLabel} · Cơ sở Quận 3`}
+      title={mode === 'single' ? 'Admit New Patient' : 'Batch Import Patients'}
+      subtitle={`${shiftLabel} · Suite 3B`}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           {mode === 'batch' ? (
             <span className="tabular-mono text-xs text-ink-secondary">
-              Hợp lệ: {validRecords.length} / {parsedRows.length} dòng
+              Valid: {validRecords.length} / {parsedRows.length} rows
             </span>
           ) : (
             <span className="text-xs text-ink-muted">
-              SpO2 &lt; 95% hoặc HA ≥ 160 tự động gắn ưu tiên cấp cứu
+              SpO2 &lt; 95% or BP ≥ 160 automatically flags Urgent priority
             </span>
           )}
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={onClose}>
-              Hủy
+              Cancel
             </Button>
             {mode === 'single' ? (
               <Button
@@ -313,7 +315,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                 onClick={handleConfirmSingle}
                 icon={<UserPlus className="h-4 w-4" strokeWidth={1.5} />}
               >
-                Thêm vào hàng đợi
+                Add to Queue
               </Button>
             ) : (
               <Button
@@ -322,7 +324,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                 onClick={handleConfirmBatch}
                 icon={<Check className="h-4 w-4" strokeWidth={1.5} />}
               >
-                Nhập {validRecords.length} hồ sơ
+                Import {validRecords.length} {validRecords.length === 1 ? 'Record' : 'Records'}
               </Button>
             )}
           </div>
@@ -334,7 +336,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
           value={mode}
           options={MODE_TABS}
           onChange={setMode}
-          ariaLabel="Chọn hình thức tiếp nhận"
+          ariaLabel="Select intake method"
         />
 
         {mode === 'single' ? (
@@ -354,13 +356,13 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   htmlFor="intake-name"
                   className="block text-xs font-medium text-ink-secondary mb-1"
                 >
-                  Họ và tên bệnh nhân *
+                  Patient Full Name *
                 </label>
                 <Input
                   id="intake-name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="VD: Nguyễn Minh Hoàng"
+                  placeholder="e.g., Claire Donovan"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -368,7 +370,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   htmlFor="intake-age"
                   className="block text-xs font-medium text-ink-secondary mb-1"
                 >
-                  Tuổi *
+                  Age *
                 </label>
                 <Input
                   id="intake-age"
@@ -381,13 +383,13 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
               </div>
               <div className="sm:col-span-3">
                 <span className="block text-xs font-medium text-ink-secondary mb-1">
-                  Giới tính
+                  Sex
                 </span>
                 <Combobox
                   value={gender}
                   options={GENDER_OPTIONS}
                   onChange={setGender}
-                  ariaLabel="Chọn giới tính"
+                  ariaLabel="Select patient sex"
                   className="w-full"
                 />
               </div>
@@ -396,25 +398,25 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-6">
                 <span className="block text-xs font-medium text-ink-secondary mb-1">
-                  Phân khoa &amp; Phòng khám
+                  Department &amp; Exam Room
                 </span>
                 <Combobox
                   value={department}
                   options={DEPT_OPTIONS}
                   onChange={setDepartment}
-                  ariaLabel="Chọn phòng khám"
+                  ariaLabel="Select department and exam room"
                   className="w-full"
                 />
               </div>
               <div className="sm:col-span-6">
                 <span className="block text-xs font-medium text-ink-secondary mb-1">
-                  Mức phân luồng
+                  Triage Priority
                 </span>
                 <Combobox
                   value={status}
                   options={TRIAGE_OPTIONS}
                   onChange={setStatus}
-                  ariaLabel="Chọn mức phân luồng"
+                  ariaLabel="Select triage priority"
                   menuAlign="right"
                   className="w-full"
                 />
@@ -426,13 +428,13 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                 htmlFor="intake-complaint"
                 className="block text-xs font-medium text-ink-secondary mb-1"
               >
-                Lý do đến khám / Triệu chứng chính *
+                Chief Complaint / Primary Symptoms *
               </label>
               <Input
                 id="intake-complaint"
                 value={chiefComplaint}
                 onChange={(e) => setChiefComplaint(e.target.value)}
-                placeholder="VD: Đau đầu âm ỉ 2 ngày, chóng mặt nhẹ"
+                placeholder="e.g., Persistent dull headache for 2 days, mild dizziness"
               />
             </div>
 
@@ -458,7 +460,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   htmlFor="intake-sys"
                   className="block text-xs font-medium text-ink-secondary mb-1"
                 >
-                  HA tâm thu
+                  Systolic BP
                 </label>
                 <Input
                   id="intake-sys"
@@ -474,7 +476,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   htmlFor="intake-dia"
                   className="block text-xs font-medium text-ink-secondary mb-1"
                 >
-                  HA tâm trương
+                  Diastolic BP
                 </label>
                 <Input
                   id="intake-dia"
@@ -490,13 +492,13 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   htmlFor="intake-phone"
                   className="block text-xs font-medium text-ink-secondary mb-1"
                 >
-                  Số điện thoại
+                  Phone Number
                 </label>
                 <Input
                   id="intake-phone"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="090x xxx xxx"
+                  placeholder="(415) 555-0100"
                 />
               </div>
             </div>
@@ -506,7 +508,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex h-11 sm:h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border border-line bg-surface px-3 text-xs font-medium leading-[1.4] text-ink-primary transition-colors hover:border-line-strong hover:bg-subtle">
                 <Upload className="h-3.5 w-3.5 text-clinical" strokeWidth={1.5} aria-hidden="true" />
-                <span>{fileName ?? 'Chọn tệp .csv / .json'}</span>
+                <span>{fileName ?? 'Choose .csv / .json file'}</span>
                 <input
                   type="file"
                   accept=".csv,.tsv,.json,.txt"
@@ -522,7 +524,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                 }}
                 icon={<FileUp className="h-3.5 w-3.5" strokeWidth={1.5} />}
               >
-                Dùng dữ liệu mẫu
+                Load Sample Data
               </Button>
             </div>
 
@@ -531,14 +533,14 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                 htmlFor="import-paste-area"
                 className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
-                Cột: Mã BN, Họ tên, Tuổi, Giới tính, SĐT, Phân khoa, Triệu chứng, Chờ (phút), Trạng thái
+                Columns: MRN, Full Name, Age, Sex, Phone, Department, Chief Complaint, Wait (min), Status
               </label>
               <textarea
                 id="import-paste-area"
                 rows={4}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder="Dán dòng từ Excel (TSV), CSV hoặc mảng JSON..."
+                placeholder="Paste rows from Excel (TSV), CSV, or a JSON array..."
                 className="w-full rounded-[6px] border border-line bg-canvas p-2.5 font-mono text-base sm:text-sm leading-[1.5] text-ink-primary placeholder:text-ink-muted focus:border-clinical focus:outline-none focus:ring-2 focus:ring-clinical/20"
               />
             </div>
@@ -546,23 +548,23 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
             <div className="border-t border-line pt-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                  Xem trước kiểm tra ({parsedRows.length})
+                  Validation Preview ({parsedRows.length})
                 </span>
               </div>
               {parsedRows.length === 0 ? (
                 <p className="rounded-[6px] border border-line bg-canvas px-3 py-4 text-center text-xs text-ink-muted">
-                  Chưa có dữ liệu hợp lệ để xem trước.
+                  No valid rows to preview yet.
                 </p>
               ) : (
                 <div className="max-h-[200px] overflow-auto rounded-[6px] border border-line">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="sticky top-0 bg-band text-ink-secondary">
                       <tr className="border-b border-line">
-                        <th className="px-2.5 py-2 font-semibold">Mã BN</th>
-                        <th className="px-2.5 py-2 font-semibold">Họ tên</th>
-                        <th className="px-2.5 py-2 font-semibold">Phân khoa</th>
-                        <th className="px-2.5 py-2 font-semibold text-right tabular-nums">Chờ</th>
-                        <th className="px-2.5 py-2 font-semibold">Kiểm tra</th>
+                        <th className="px-2.5 py-2 font-semibold">MRN</th>
+                        <th className="px-2.5 py-2 font-semibold">Patient</th>
+                        <th className="px-2.5 py-2 font-semibold">Department</th>
+                        <th className="px-2.5 py-2 font-semibold text-right tabular-nums">Wait</th>
+                        <th className="px-2.5 py-2 font-semibold">Check</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line bg-surface">
@@ -578,11 +580,11 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                             {row.record.department}
                           </td>
                           <td className="px-2.5 py-2 text-right tabular-mono">
-                            {row.record.waitMinutes}p
+                            {row.record.waitMinutes}m
                           </td>
                           <td className="px-2.5 py-2">
                             {row.valid ? (
-                              <span className="text-status-okInk font-medium">Hợp lệ</span>
+                              <span className="text-status-okInk font-medium">Valid</span>
                             ) : (
                               <span className="text-status-badInk font-medium">{row.reason}</span>
                             )}

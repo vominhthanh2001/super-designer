@@ -55,7 +55,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
               {orderCode} · {warmthCue}
             </span>
             <span className="media-card-cue inline-flex items-center gap-1 text-xs font-medium text-[#FCFBF8] leading-[1.42]">
-              <span>Xem hương vị</span>
+              <span>Tasting notes</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />
             </span>
           </div>
@@ -138,10 +138,10 @@ export const EditorialCourseCard: React.FC<EditorialCourseCardProps> = ({
 
         <div className="mt-8 pt-4 border-t border-hairline flex items-center justify-between gap-3">
           <span className="text-xs text-ink-muted leading-[1.45]">
-            Chạm xem nguồn gốc & cách ủ vị
+            Provenance &amp; preparation
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-primary group-hover:text-lacquer transition-colors duration-150 leading-[1.42]">
-            <span>Xem hương vị</span>
+            <span>Tasting notes</span>
             <ArrowUpRight className="folio-card-arrow h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />
           </span>
         </div>

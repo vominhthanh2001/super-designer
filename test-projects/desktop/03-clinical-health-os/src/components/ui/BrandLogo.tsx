@@ -47,11 +47,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
       </svg>
       <div className="flex items-baseline gap-1.5 leading-[1.35]">
         <span className="font-display font-semibold text-[17px] tracking-[-0.02em] text-ink-primary">
-          AnTâm
+          Alder
         </span>
         {!compact && (
           <span className="tabular-mono text-[11px] font-medium uppercase tracking-[0.06em] text-clinical-ink">
-            Clinic OS
+            Clinical
           </span>
         )}
       </div>

@@ -20,7 +20,7 @@ import {
   TransactionStatus,
   WealthTransaction,
 } from '../../data/wealthData';
-import { formatVnd } from '../../lib/format';
+import { formatUsd } from '../../lib/format';
 import { Button, ButtonActionState } from './Button';
 import { Combobox } from './Combobox';
 import { CopyableValue, writeClipboardSafe } from './CopyableValue';
@@ -61,7 +61,7 @@ interface ColumnDef {
 const COLUMNS: ColumnDef[] = [
   {
     key: 'id',
-    label: 'Mã lệnh',
+    label: 'Entry ID',
     align: 'left',
     defaultVisible: true,
     stickyLeft: true,
@@ -69,49 +69,49 @@ const COLUMNS: ColumnDef[] = [
   },
   {
     key: 'category',
-    label: 'Hạng mục / Quỹ',
+    label: 'Description',
     align: 'left',
     defaultVisible: true,
     extractText: (tx) => `${tx.category} (${tx.fundOrCounterparty})`,
   },
   {
     key: 'account',
-    label: 'Tài khoản',
+    label: 'Account',
     align: 'left',
     defaultVisible: true,
     extractText: (tx) => tx.accountName,
   },
   {
     key: 'recordedAt',
-    label: 'Thời gian',
+    label: 'Date',
     align: 'right',
     defaultVisible: true,
     extractText: (tx) => tx.recordedAt,
   },
   {
     key: 'amount',
-    label: 'Số tiền (₫)',
+    label: 'Amount (USD)',
     align: 'right',
     defaultVisible: true,
-    extractText: (tx) => formatVnd(tx.amountVnd, true),
+    extractText: (tx) => formatUsd(tx.amountUsd, true),
   },
   {
     key: 'status',
-    label: 'Trạng thái',
+    label: 'Status',
     align: 'left',
     defaultVisible: true,
     extractText: (tx) => STATUS_META[tx.status].label,
   },
   {
     key: 'fee',
-    label: 'Phí giao dịch',
+    label: 'Fee',
     align: 'right',
     defaultVisible: false,
-    extractText: (tx) => formatVnd(tx.feeVnd),
+    extractText: (tx) => formatUsd(tx.feeUsd, false, true),
   },
   {
     key: 'taxNote',
-    label: 'Ghi chú thuế',
+    label: 'Tax Note',
     align: 'left',
     defaultVisible: false,
     extractText: (tx) => tx.taxNote,
@@ -365,7 +365,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     pulseAction(setter, () => {
       triggerDownload(
         rowsToCsv(targetRows, activeColumns),
-        'von-loi-so-giao-dich.csv',
+        'ledgerline-transactions.csv',
         'text/csv;charset=utf-8;'
       );
       return true;
@@ -377,7 +377,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     pulseAction(setDataActionState, () => {
       triggerDownload(
         JSON.stringify(targetRows, null, 2),
-        'von-loi-so-giao-dich.json',
+        'ledgerline-transactions.json',
         'application/json;charset=utf-8;'
       );
       return true;
@@ -396,22 +396,22 @@ export const DataTable: React.FC<DataTableProps> = ({
     onExternalStatusReset?.();
   };
 
-  const rowPadClass = density === 'compact' ? 'py-2' : 'py-3';
+  const rowPadClass = density === 'compact' ? 'py-2.5' : 'py-3.5';
   const startRowNum = filteredRows.length === 0 ? 0 : (safePage - 1) * numericPageSize + 1;
   const endRowNum = Math.min(filteredRows.length, safePage * numericPageSize);
 
   return (
     <section
-      id="so-giao-dich"
-      aria-label="Sổ giao dịch và đối soát hằng ngày"
+      id="transactions-ledger"
+      aria-label="Transaction ledger and reconciliation register"
       className="rounded-[10px] bg-surface border border-line specular-top scroll-mt-20"
     >
       {/* Action-First Single-Row Toolbar: generous search + status filter + grouped menus + 1 primary CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-          <div className="relative flex-1 min-w-[240px] max-w-[360px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 sm:px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[230px] max-w-[360px]">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-muted"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-muted"
               strokeWidth={1.4}
               aria-hidden="true"
             />
@@ -422,28 +422,28 @@ export const DataTable: React.FC<DataTableProps> = ({
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              aria-label="Tìm giao dịch, quỹ hoặc tài khoản"
-              placeholder="Tìm giao dịch, quỹ, tài khoản..."
-              className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line pl-8 pr-3 text-base sm:text-sm leading-[1.4] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
+              aria-label="Search transactions, accounts, or notes"
+              placeholder="Search entries, accounts, or notes..."
+              className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line pl-9 pr-3 text-base sm:text-sm leading-[1.4] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
             />
           </div>
 
           <Combobox<TransactionStatus | 'all'>
-            ariaLabel="Lọc trạng thái giao dịch"
+            ariaLabel="Filter transaction status"
             value={statusFilter}
             onChange={(val) => {
               setStatusFilter(val);
               setPage(1);
             }}
-            className="w-[196px]"
-            menuMinWidth="min-w-[204px]"
+            className="w-[172px]"
+            menuMinWidth="min-w-[184px]"
             options={[
-              { value: 'all', label: 'Tất cả trạng thái' },
-              { value: 'reconciled', label: 'Đã đối soát', dotColor: '#5DD39E' },
-              { value: 'pending', label: 'Chờ đối soát', dotColor: '#E8B863' },
-              { value: 'escrow', label: 'Đang tạm giữ', dotColor: '#E8B863' },
-              { value: 'reversed', label: 'Đã hoàn tiền', dotColor: '#F07F7F' },
-              { value: 'internal', label: 'Chuyển nội bộ', dotColor: '#BCC4D0' },
+              { value: 'all', label: 'All statuses' },
+              { value: 'reconciled', label: 'Reconciled', dotColor: '#5DD39E' },
+              { value: 'pending', label: 'Pending', dotColor: '#E8B863' },
+              { value: 'escrow', label: 'In Escrow', dotColor: '#E8B863' },
+              { value: 'reversed', label: 'Reversed', dotColor: '#F07F7F' },
+              { value: 'internal', label: 'Internal', dotColor: '#BCC4D0' },
             ]}
           />
         </div>
@@ -461,7 +461,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               }}
               aria-expanded={colMenuOpen}
             >
-              Hiển thị
+              Display
             </Button>
 
             {colMenuMounted && (
@@ -475,7 +475,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 ].join(' ')}
               >
                 <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
-                  Mật độ dòng
+                  Row Density
                 </div>
                 <div className="grid grid-cols-2 gap-1 px-1 pb-2 mb-1 border-b border-line">
                   {(['comfortable', 'compact'] as const).map((d) => (
@@ -489,13 +489,13 @@ export const DataTable: React.FC<DataTableProps> = ({
                           : 'text-ink-secondary hover:bg-hover hover:text-ink-primary border border-transparent'
                       }`}
                     >
-                      {d === 'comfortable' ? 'Thoáng' : 'Gọn'}
+                      {d === 'comfortable' ? 'Comfortable' : 'Compact'}
                     </button>
                   ))}
                 </div>
 
                 <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
-                  Cột hiển thị ({activeColumns.length}/{COLUMNS.length})
+                  Columns ({activeColumns.length}/{COLUMNS.length})
                 </div>
                 {COLUMNS.map((col) => {
                   const locked = col.key === 'id' || col.key === 'amount';
@@ -537,7 +537,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               }}
               aria-expanded={dataMenuOpen}
             >
-              <span>Xuất / Nhập</span>
+              <span>Export / Import</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
                   dataMenuOpen ? 'rotate-180' : 'rotate-0'
@@ -558,7 +558,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 ].join(' ')}
               >
                 <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
-                  Sao chép & Xuất sổ
+                  Copy &amp; Export
                 </div>
                 <button
                   type="button"
@@ -567,7 +567,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
                 >
                   <Copy className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
-                  <span>Sao chép bảng (dán Excel)</span>
+                  <span>Copy table (Excel TSV)</span>
                 </button>
                 <button
                   type="button"
@@ -576,7 +576,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
                 >
                   <Download className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
-                  <span>Xuất tệp CSV (UTF-8)</span>
+                  <span>Export CSV (UTF-8)</span>
                 </button>
                 <button
                   type="button"
@@ -585,7 +585,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
                 >
                   <FileJson className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
-                  <span>Xuất tệp JSON</span>
+                  <span>Export JSON</span>
                 </button>
                 <button
                   type="button"
@@ -594,7 +594,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
                 >
                   <Copy className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
-                  <span>Sao chép dạng JSON</span>
+                  <span>Copy as JSON</span>
                 </button>
 
                 <div className="my-1 border-t border-line" />
@@ -613,17 +613,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                   ) : (
                     <Upload className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                   )}
-                  <span>Nhập sao kê CSV / Excel...</span>
+                  <span>Import CSV / Excel...</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* 1 Primary Workspace CTA */}
+          {/* Single Primary Workspace CTA */}
           <Button
             variant="primary"
             disabled={isReadOnly}
-            title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Ghi nhận thu chi hoặc góp quỹ mới'}
+            title={isReadOnly ? 'Read-only mode is active' : 'Record a new ledger entry'}
             icon={
               isReadOnly ? (
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -633,20 +633,20 @@ export const DataTable: React.FC<DataTableProps> = ({
             }
             onClick={onOpenRecordModal}
           >
-            Ghi giao dịch
+            Record Entry
           </Button>
         </div>
       </div>
 
       {/* Contextual Bulk Action Bar (appears strictly when >= 1 row selected) */}
       {selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brass-border bg-brass-soft px-4 py-2 reveal-fade">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brass-border bg-brass-soft px-4 sm:px-5 py-2.5 reveal-fade">
           <div className="flex items-center gap-3 text-xs">
             <span className="font-mono tabular-nums font-semibold text-brass">
-              Đã chọn {selectedRows.length} giao dịch
+              {selectedRows.length} {selectedRows.length === 1 ? 'entry' : 'entries'} selected
             </span>
             <span className="hidden sm:inline text-ink-secondary">
-              Giữ Shift khi bấm để chọn dải liên tiếp
+              Hold Shift while clicking to select a range
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -661,7 +661,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   setSelectedIds(new Set());
                 }}
               >
-                Xác nhận đối soát ({selectedPendingIds.length})
+                Reconcile ({selectedPendingIds.length})
               </Button>
             )}
             <Button
@@ -675,7 +675,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 )
               }
             >
-              Sao chép TSV
+              Copy TSV
             </Button>
             <Button
               variant="secondary"
@@ -684,20 +684,20 @@ export const DataTable: React.FC<DataTableProps> = ({
               icon={<Download className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
               onClick={() => handleExportCsv(selectedRows, setExportSelectedState)}
             >
-              Xuất CSV chọn
+              Export Selected
             </Button>
             <Button
               variant="secondary"
               size="compact"
               disabled={isReadOnly}
-              title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Đánh dấu khấu trừ thuế'}
+              title={isReadOnly ? 'Read-only mode is active' : 'Toggle tax-deductible tag'}
               icon={<Tag className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
               onClick={() => {
                 onBulkToggleTax(selectedRows.map((r) => r.id));
                 setSelectedIds(new Set());
               }}
             >
-              Thẻ thuế
+              Tax Tag
             </Button>
             <Button
               variant="ghost"
@@ -705,7 +705,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               icon={<X className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
               onClick={() => setSelectedIds(new Set())}
             >
-              Bỏ chọn
+              Clear
             </Button>
           </div>
         </div>
@@ -716,36 +716,36 @@ export const DataTable: React.FC<DataTableProps> = ({
         <div className="px-6 py-12 text-center">
           <p className="text-sm font-medium text-ink-primary">
             {statusFilter === 'pending' && !query
-              ? 'Tất cả giao dịch trong kỳ đã được đối soát xong'
-              : 'Không tìm thấy giao dịch khớp với bộ lọc hiện tại'}
+              ? 'All entries in this period are reconciled'
+              : 'No ledger entries match the current filters'}
           </p>
           <p className="mt-1 text-xs leading-[1.5] text-ink-muted">
             {statusFilter === 'pending' && !query
-              ? 'Mọi khoản thu chi và góp quỹ đều đã khớp sao kê ngân hàng.'
-              : 'Thử xóa từ khóa tìm kiếm, đổi kỳ báo cáo hoặc nhập thêm sao kê mới.'}
+              ? 'Every cash flow and investment order matches its bank statement.'
+              : 'Clear your search query, switch reporting period, or import new statement rows.'}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button variant="secondary" onClick={resetFilters}>
-              {statusFilter === 'pending' && !query ? 'Xem toàn bộ sổ giao dịch' : 'Xóa bộ lọc'}
+              {statusFilter === 'pending' && !query ? 'View All Entries' : 'Reset Filters'}
             </Button>
             {!isReadOnly && (
               <Button variant="ghost" onClick={() => setImportOpen(true)}>
-                Nhập sao kê CSV / Excel
+                Import CSV / Excel
               </Button>
             )}
           </div>
         </div>
       ) : (
         <>
-          {/* Desktop High-Density Table (sticky thead + sticky left ID col + quiet hover-reveal copy) */}
-          <div className="hidden md:block overflow-x-auto ledger-scroll max-h-[540px]">
-            <table className="w-full border-collapse text-left text-sm">
+          {/* Desktop High-Clarity Table (generous horizontal spacing, tabular-nums, hover-only copy) */}
+          <div className="hidden md:block overflow-x-auto ledger-scroll max-h-[560px]">
+            <table className="w-full border-collapse text-left text-sm tabular-nums">
               <thead className="sticky top-0 z-20 bg-elevated border-b border-line">
                 <tr>
-                  <th className="sticky left-0 z-30 w-10 bg-elevated px-3 py-2.5 text-center border-r border-line">
+                  <th className="sticky left-0 z-30 w-11 bg-elevated px-3.5 py-3 text-center border-r border-line">
                     <input
                       type="checkbox"
-                      aria-label="Chọn tất cả giao dịch trong trang"
+                      aria-label="Select all entries on this page"
                       checked={allPageSelected}
                       onChange={toggleSelectPage}
                       className="h-4 w-4 rounded-[3px] accent-[#D4A359] cursor-pointer"
@@ -758,9 +758,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                         key={col.key}
                         scope="col"
                         className={[
-                          'group/th px-3.5 py-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap',
+                          'group/th px-4 py-3 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap',
                           col.align === 'right' ? 'text-right' : 'text-left',
-                          col.stickyLeft ? 'sticky left-10 z-20 bg-elevated border-r border-line' : '',
+                          col.stickyLeft ? 'sticky left-11 z-20 bg-elevated border-r border-line' : '',
                         ].join(' ')}
                       >
                         <span
@@ -772,8 +772,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                           <button
                             type="button"
                             onClick={(e) => copyColumn(col, e)}
-                            aria-label={`Sao chép cột ${col.label}`}
-                            title={`Sao chép cột ${col.label}`}
+                            aria-label={`Copy ${col.label} column`}
+                            title={`Copy ${col.label} column`}
                             className={`inline-flex h-5 w-5 items-center justify-center text-ink-muted hover:text-ink-primary transition-opacity duration-150 ${
                               isCopied
                                 ? 'opacity-100'
@@ -813,14 +813,14 @@ export const DataTable: React.FC<DataTableProps> = ({
                           }
                         }}
                         className={[
-                          'sticky left-0 z-10 w-10 px-3 text-center border-r border-line',
+                          'sticky left-0 z-10 w-11 px-3.5 text-center border-r border-line',
                           isSelected ? 'bg-[#211E19]' : 'bg-surface group-hover:bg-hover',
                           rowPadClass,
                         ].join(' ')}
                       >
                         <input
                           type="checkbox"
-                          aria-label={`Chọn giao dịch ${tx.id}`}
+                          aria-label={`Select entry ${tx.id}`}
                           checked={isSelected}
                           onClick={(e) => {
                             shiftPressedRef.current = e.shiftKey;
@@ -840,14 +840,14 @@ export const DataTable: React.FC<DataTableProps> = ({
                             <td
                               key={col.key}
                               className={[
-                                'sticky left-10 z-10 px-3.5 whitespace-nowrap border-r border-line',
+                                'sticky left-11 z-10 px-4 whitespace-nowrap border-r border-line',
                                 isSelected ? 'bg-[#211E19]' : 'bg-surface group-hover:bg-hover',
                                 rowPadClass,
                               ].join(' ')}
                             >
                               <CopyableValue
                                 value={tx.id}
-                                label={`mã giao dịch ${tx.id}`}
+                                label={`entry ID ${tx.id}`}
                                 revealOnHover
                                 className="text-xs font-medium text-ink-primary"
                               />
@@ -856,14 +856,14 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }
                         if (col.key === 'category') {
                           return (
-                            <td key={col.key} className={`px-3.5 max-w-[340px] ${rowPadClass}`}>
+                            <td key={col.key} className={`px-4 max-w-[360px] ${rowPadClass}`}>
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="font-medium text-ink-primary leading-[1.4] truncate">
                                   {tx.category}
                                 </span>
                                 {tx.taxDeductible && (
-                                  <span className="shrink-0 font-mono text-[11px] leading-[1.45] text-brass border border-brass-border px-1.5 py-1 rounded-[4px]">
-                                    Thuế
+                                  <span className="shrink-0 font-mono text-[11px] leading-[1.45] text-brass border border-brass-border px-1.5 py-0.5 rounded-[4px]">
+                                    Tax
                                   </span>
                                 )}
                               </div>
@@ -875,7 +875,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }
                         if (col.key === 'account') {
                           return (
-                            <td key={col.key} className={`px-3.5 whitespace-nowrap ${rowPadClass}`}>
+                            <td key={col.key} className={`px-4 whitespace-nowrap ${rowPadClass}`}>
                               <div className="text-[13px] leading-[1.4] text-ink-secondary">
                                 {tx.accountName}
                               </div>
@@ -889,7 +889,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           return (
                             <td
                               key={col.key}
-                              className={`px-3.5 text-right font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap ${rowPadClass}`}
+                              className={`px-4 text-right font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap ${rowPadClass}`}
                             >
                               {tx.recordedAt}
                             </td>
@@ -900,18 +900,18 @@ export const DataTable: React.FC<DataTableProps> = ({
                             <td
                               key={col.key}
                               className={[
-                                'px-3.5 text-right font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap',
-                                tx.amountVnd > 0 ? 'text-status-ok' : 'text-ink-primary',
+                                'px-4 text-right font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap',
+                                tx.amountUsd > 0 ? 'text-status-ok' : 'text-ink-primary',
                                 rowPadClass,
                               ].join(' ')}
                             >
-                              {formatVnd(tx.amountVnd, true)}
+                              {formatUsd(tx.amountUsd, true)}
                             </td>
                           );
                         }
                         if (col.key === 'status') {
                           return (
-                            <td key={col.key} className={`px-3.5 whitespace-nowrap ${rowPadClass}`}>
+                            <td key={col.key} className={`px-4 whitespace-nowrap ${rowPadClass}`}>
                               <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
                             </td>
                           );
@@ -920,16 +920,16 @@ export const DataTable: React.FC<DataTableProps> = ({
                           return (
                             <td
                               key={col.key}
-                              className={`px-3.5 text-right font-mono text-xs tabular-nums text-ink-muted whitespace-nowrap ${rowPadClass}`}
+                              className={`px-4 text-right font-mono text-xs tabular-nums text-ink-muted whitespace-nowrap ${rowPadClass}`}
                             >
-                              {formatVnd(tx.feeVnd)}
+                              {formatUsd(tx.feeUsd, false, true)}
                             </td>
                           );
                         }
                         return (
                           <td
                             key={col.key}
-                            className={`px-3.5 text-xs leading-[1.45] text-ink-secondary max-w-[260px] truncate ${rowPadClass}`}
+                            className={`px-4 text-xs leading-[1.45] text-ink-secondary max-w-[260px] truncate ${rowPadClass}`}
                           >
                             {tx.taxNote}
                           </td>
@@ -942,7 +942,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             </table>
           </div>
 
-          {/* Mobile Stacked Cards (<= 3 human cues per card, >= 44px touch targets) */}
+          {/* Mobile Stacked Cards (<= 3 cues per card, >= 44px touch targets) */}
           <div className="md:hidden divide-y divide-line">
             {pagedRows.map((tx, idx) => {
               const isSelected = selectedIds.has(tx.id);
@@ -963,7 +963,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           e.stopPropagation();
                           toggleSelectRow(tx.id, idx, e.shiftKey);
                         }}
-                        aria-label={`Chọn giao dịch ${tx.id}`}
+                        aria-label={`Select entry ${tx.id}`}
                         className="inline-flex h-11 w-8 -ml-1.5 -mt-2 items-center justify-center shrink-0"
                       >
                         <span
@@ -980,7 +980,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         <div className="font-medium text-sm leading-[1.4] text-ink-primary">
                           {tx.category}
                         </div>
-                        <div className="mt-0.5 text-xs text-ink-muted truncate">
+                        <div className="mt-0.5 text-xs text-ink-muted truncate font-mono tabular-nums">
                           {tx.accountName} · {tx.isoDate}
                         </div>
                       </div>
@@ -988,14 +988,15 @@ export const DataTable: React.FC<DataTableProps> = ({
                     <div className="text-right shrink-0">
                       <div
                         className={`font-mono text-sm font-semibold tabular-nums ${
-                          tx.amountVnd > 0 ? 'text-status-ok' : 'text-ink-primary'
+                          tx.amountUsd > 0 ? 'text-status-ok' : 'text-ink-primary'
                         }`}
                       >
-                        {formatVnd(tx.amountVnd, true)}
+                        {formatUsd(tx.amountUsd, true)}
                       </div>
                     </div>
                   </div>
-                  <div className="mt-2 pl-7 flex items-center justify-end">
+                  <div className="mt-2.5 pl-7 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">{tx.id}</span>
                     <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
                   </div>
                 </div>
@@ -1004,26 +1005,26 @@ export const DataTable: React.FC<DataTableProps> = ({
           </div>
 
           {/* Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 sm:px-5 py-3 text-xs">
             <span className="font-mono tabular-nums text-ink-muted">
-              Hiển thị {startRowNum}–{endRowNum} / {filteredRows.length} giao dịch
+              Showing {startRowNum}–{endRowNum} of {filteredRows.length} entries
             </span>
 
             <div className="flex items-center gap-2">
               <Combobox<'10' | '25' | '50'>
-                ariaLabel="Số dòng mỗi trang"
+                ariaLabel="Rows per page"
                 value={pageSize}
                 onChange={(val) => {
                   setPageSize(val);
                   setPage(1);
                 }}
                 align="right"
-                className="w-[122px]"
-                menuMinWidth="min-w-[128px]"
+                className="w-[116px]"
+                menuMinWidth="min-w-[124px]"
                 options={[
-                  { value: '10', label: '10 / trang' },
-                  { value: '25', label: '25 / trang' },
-                  { value: '50', label: '50 / trang' },
+                  { value: '10', label: '10 / page' },
+                  { value: '25', label: '25 / page' },
+                  { value: '50', label: '50 / page' },
                 ]}
               />
 
@@ -1034,7 +1035,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  Trước
+                  Prev
                 </Button>
                 <span className="font-mono tabular-nums text-ink-secondary px-2">
                   {safePage}/{totalPages}
@@ -1045,7 +1046,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 >
-                  Sau
+                  Next
                 </Button>
               </div>
             </div>

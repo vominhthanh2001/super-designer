@@ -26,8 +26,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           width="26.5"
           height="26.5"
           rx="7"
-          fill="#FCFBF8"
-          stroke="rgba(27,25,23,0.14)"
+          fill="#FDFCF9"
+          stroke="rgba(27,25,23,0.13)"
           strokeWidth="1.25"
         />
         <path
@@ -47,10 +47,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {!compact && (
         <div className="flex items-baseline gap-1.5 leading-[1.4]">
           <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-            Tổ Ấm
+            Hearth
           </span>
           <span className="font-mono text-[11px] font-semibold tracking-[0.06em] text-accent">
-            OS
+            HOME
           </span>
         </div>
       )}

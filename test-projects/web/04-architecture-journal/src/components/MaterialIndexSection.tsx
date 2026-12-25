@@ -43,7 +43,7 @@ async function copyCitationQuietly(text: string): Promise<boolean> {
 /**
  * Human-First Editorial Material Dossier & Story-First Thermal Comparison:
  * - Pairs the visual story-first chart with a calm 5-column Read-mode editorial ledger
- *   putting lived sensory meaning ("Cảm giác không gian") right beside measured specs.
+ *   putting lived sensory meaning right beside measured specs.
  * - Zero admin table checkboxes, zero CSV import/export toolbars, zero traffic-light badges.
  * - Exact toolbar control parity (Combobox + Button both h-11 sm:h-9, items-center).
  * - Inline icon morph on Citation button (Bookmark -> Spinner -> Check -> Bookmark, zero toast spam).
@@ -51,8 +51,8 @@ async function copyCitationQuietly(text: string): Promise<boolean> {
 export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
   activeIssue,
 }) => {
-  const [category, setCategory] = useState<MaterialCategory>('tat-ca');
-  const [expandedRowId, setExpandedRowId] = useState<string | null>('vl-01');
+  const [category, setCategory] = useState<MaterialCategory>('all');
+  const [expandedRowId, setExpandedRowId] = useState<string | null>('mat-01');
   const [bookmarked, setBookmarked] = useState(false);
   const [saveState, setSaveState] = useState<ButtonActionState>('idle');
   const timersRef = useRef<number[]>([]);
@@ -64,13 +64,13 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
   }, []);
 
   const filteredMaterials =
-    category === 'tat-ca'
+    category === 'all'
       ? MATERIALS
       : MATERIALS.filter((item) => item.category === category);
 
   const handleChartSelect = (id: string) => {
-    if (category !== 'tat-ca') {
-      setCategory('tat-ca');
+    if (category !== 'all') {
+      setCategory('all');
     }
     setExpandedRowId(id);
   };
@@ -96,7 +96,7 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
 
   return (
     <section
-      id="ho-so-vat-lieu"
+      id="material-dossier"
       aria-labelledby="material-index-heading"
       className="chapter-anchor border-y border-hairline bg-paper-folio"
     >
@@ -104,13 +104,13 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-strong">
           <div>
             <p className="folio-label text-laterite font-medium">
-              Hồ sơ vật liệu bản địa · {activeIssue.code}
+              Material Dossier · {activeIssue.code}
             </p>
             <h2
               id="material-index-heading"
               className="display-chapter mt-3 font-normal text-ink-primary"
             >
-              Thông số nhiệt ẩm &amp; cảm giác thực tế
+              Thermal Performance &amp; Lived Comfort
             </h2>
           </div>
 
@@ -120,7 +120,7 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
               value={category}
               options={MATERIAL_FILTER_OPTIONS}
               onChange={(val) => setCategory(val as MaterialCategory)}
-              ariaLabel="Lọc nhóm vật liệu"
+              ariaLabel="Filter material family"
               menuAlign="right"
               className="w-full sm:w-[232px]"
             />
@@ -137,9 +137,9 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
                   aria-hidden="true"
                 />
               }
-              className="w-full sm:w-auto min-w-[176px]"
+              className="w-full sm:w-auto min-w-[164px]"
             >
-              {bookmarked ? 'Đã lưu trích dẫn' : 'Lưu trích dẫn'}
+              {bookmarked ? 'Citation Saved' : 'Save Citation'}
             </Button>
           </div>
         </div>
@@ -154,20 +154,20 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
         {filteredMaterials.length === 0 ? (
           <div key={category} className="page-transition-fade mt-8">
             <div className="border border-hairline bg-paper-mount px-6 py-12 text-center">
-              <p className="folio-label text-ink-muted">00 mẫu đối chiếu</p>
+              <p className="folio-label text-ink-muted">00 Field Specimens</p>
               <p className="mt-2 font-serif text-xl text-ink-primary">
-                Nhóm gốm nung mặt đứng đang trong giai đoạn đo đạc thực địa
+                Facade terracotta assemblies are currently under field instrumentation
               </p>
-              <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-[1.6] text-ink-secondary">
-                Hồ sơ cảm nhận và thông số nhiệt ẩm cho nhóm vật liệu này dự kiến phát hành ở Số 15 · Mùa Xuân.
+              <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-[1.62] text-ink-secondary">
+                Hygrothermal readings and weathering logs for fired clay screens are scheduled for publication in Issue 15 · Spring.
               </p>
               <div className="mt-6 flex justify-center">
                 <Button
                   variant="primary"
-                  onClick={() => setCategory('tat-ca')}
+                  onClick={() => setCategory('all')}
                   icon={<RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
                 >
-                  Xem lại cả 4 vật liệu
+                  View all 4 materials
                 </Button>
               </div>
             </div>
@@ -175,7 +175,7 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
         ) : (
           <div
             role="table"
-            aria-label="Bảng đối chiếu cảm giác không gian và thông số vật liệu bản địa"
+            aria-label="Comparative dossier of thermal comfort and field-measured material properties"
             className="mt-8 border border-hairline bg-paper-mount"
           >
             {/* Desktop 5-column human-first archival header */}
@@ -188,25 +188,25 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
                 className="grid grid-cols-12 gap-4 px-5 py-3.5 items-center"
               >
                 <div role="columnheader" className="col-span-3 folio-label text-ink-secondary">
-                  Vật liệu
+                  Material
                 </div>
                 <div role="columnheader" className="col-span-4 folio-label text-ink-secondary">
-                  Cảm giác không gian
+                  Spatial &amp; Thermal Feel
                 </div>
                 <div
                   role="columnheader"
                   className="col-span-2 folio-label text-ink-secondary text-right"
                 >
-                  Độ dẫn nhiệt
+                  Conductivity
                 </div>
                 <div
                   role="columnheader"
                   className="col-span-1 folio-label text-ink-secondary text-right"
                 >
-                  Khối lượng
+                  Density
                 </div>
                 <div role="columnheader" className="col-span-2 folio-label text-ink-secondary">
-                  Vùng khai thác
+                  Provenance
                 </div>
               </div>
             </div>
@@ -311,7 +311,7 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
 
                         <div className="flex items-center justify-between gap-4 border-t border-hairline pt-2 text-xs text-ink-secondary">
                           <span>
-                            Dẫn nhiệt:{' '}
+                            Conductivity:{' '}
                             <strong className="tabular-mono font-medium text-ink-primary">
                               {item.conductivity}
                             </strong>
@@ -330,20 +330,20 @@ export const MaterialIndexSection: React.FC<MaterialIndexSectionProps> = ({
                     >
                       <div className="overflow-hidden">
                         <div className="px-4 sm:px-5 pb-5 pt-2">
-                          <div className="ml-2 pl-4 border-l-2 border-laterite grid grid-cols-1 md:grid-cols-12 gap-5 text-xs sm:text-sm leading-[1.6]">
+                          <div className="ml-2 pl-4 border-l-2 border-laterite grid grid-cols-1 md:grid-cols-12 gap-5 text-xs sm:text-sm leading-[1.62]">
                             <div className="md:col-span-5">
-                              <p className="folio-label text-ink-muted">Cơ chế giữ mát &amp; hút ẩm</p>
+                              <p className="folio-label text-ink-muted">Thermal &amp; Moisture Mechanism</p>
                               <p className="mt-1 text-ink-primary">{item.archivalNote}</p>
                             </div>
                             <div className="md:col-span-4">
-                              <p className="folio-label text-ink-muted">Ứng dụng &amp; lão hóa bề mặt</p>
+                              <p className="folio-label text-ink-muted">Application &amp; Weathering</p>
                               <p className="mt-1 text-ink-primary">{item.application}</p>
                               <p className="mt-1.5 text-xs text-ink-secondary">
                                 {item.weatheringBehavior}
                               </p>
                             </div>
                             <div className="md:col-span-3 md:text-right">
-                              <p className="folio-label text-ink-muted">Mẫu lưu thực địa</p>
+                              <p className="folio-label text-ink-muted">Field Specimen</p>
                               <p className="mt-1 tabular-mono text-xs text-ink-secondary">
                                 {item.fieldSample}
                               </p>

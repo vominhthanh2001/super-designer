@@ -5,37 +5,41 @@ export default {
     extend: {
       fontFamily: {
         serif: ['"Newsreader"', 'Georgia', '"Times New Roman"', 'serif'],
-        sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
         paper: {
           canvas: '#F6F4EF',
-          folio: '#EDEAE2',
+          folio: '#ECE8DF',
           mount: '#FAF9F5',
         },
         ink: {
-          primary: '#191715',
-          secondary: '#4E4A44',
-          muted: '#5C5750',
+          primary: '#181614',
+          secondary: '#4A4640',
+          muted: '#5A554E',
         },
         laterite: {
-          DEFAULT: '#8A3B24',
-          hover: '#712F1C',
-          soft: 'rgba(138, 59, 36, 0.09)',
+          DEFAULT: '#8C3A23',
+          hover: '#6E2C1A',
+          soft: 'rgba(140, 58, 35, 0.09)',
         },
       },
       borderColor: {
-        hairline: 'rgba(26, 24, 21, 0.11)',
-        strong: 'rgba(26, 24, 21, 0.22)',
+        hairline: 'rgba(24, 22, 20, 0.14)',
+        strong: 'rgba(24, 22, 20, 0.28)',
       },
       ringColor: {
-        hairline: 'rgba(26, 24, 21, 0.11)',
-        strong: 'rgba(26, 24, 21, 0.22)',
+        hairline: 'rgba(24, 22, 20, 0.14)',
+        strong: 'rgba(24, 22, 20, 0.28)',
+      },
+      divideColor: {
+        hairline: 'rgba(24, 22, 20, 0.14)',
+        strong: 'rgba(24, 22, 20, 0.28)',
       },
       boxShadow: {
-        popover: '0 10px 28px -8px rgba(25, 23, 21, 0.14), 0 2px 6px -2px rgba(25, 23, 21, 0.06)',
-        modal: '0 24px 56px -14px rgba(25, 23, 21, 0.24), 0 4px 14px -4px rgba(25, 23, 21, 0.08)',
+        popover: '0 10px 28px -8px rgba(24, 22, 20, 0.14), 0 2px 6px -2px rgba(24, 22, 20, 0.06)',
+        modal: '0 24px 56px -14px rgba(24, 22, 20, 0.24), 0 4px 14px -4px rgba(24, 22, 20, 0.08)',
       },
     },
   },

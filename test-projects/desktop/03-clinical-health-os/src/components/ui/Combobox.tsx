@@ -110,7 +110,7 @@ export function Combobox<T extends string>({
         aria-controls={listboxId}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-11 sm:h-9 w-full items-center justify-between gap-2 rounded-[6px] border border-line bg-surface px-2.5 text-base sm:text-sm font-medium leading-[1.4] text-ink-primary transition-colors duration-150 hover:border-line-strong hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/30"
+        className="inline-flex h-11 sm:h-9 w-full items-center justify-between gap-2 rounded-[6px] border border-line bg-surface px-2.5 text-xs sm:text-sm font-medium leading-[1.4] text-ink-primary transition-colors duration-150 hover:border-line-strong hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/30"
       >
         <span className="inline-flex min-w-0 items-center gap-1.5">
           {leadingIcon && (

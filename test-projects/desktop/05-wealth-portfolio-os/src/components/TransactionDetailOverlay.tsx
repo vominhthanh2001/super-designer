@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Download, Lock, Tag } from 'lucide-react';
 import { RoleKey, STATUS_META, WealthTransaction } from '../data/wealthData';
-import { formatVnd, vndToVietnameseWords } from '../lib/format';
+import { formatUsd, usdToEnglishWords } from '../lib/format';
 import { Button, ButtonActionState } from './ui/Button';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface, useRetainedValue } from './ui/OverlaySurface';
@@ -35,24 +35,24 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
     setReceiptState('loading');
     window.setTimeout(() => {
       const receipt = [
-        `BIÊN LAI ĐỐI SOÁT — VỐN LÕI`,
-        `Mã giao dịch: ${retainedTx.id}`,
-        `Hạng mục: ${retainedTx.category}`,
-        `Diễn giải: ${retainedTx.fundOrCounterparty}`,
-        `Tài khoản: ${retainedTx.accountName} (${retainedTx.accountCode})`,
-        `Thời gian: ${retainedTx.recordedAt}`,
-        `Số tiền: ${formatVnd(retainedTx.amountVnd, true)} (${vndToVietnameseWords(retainedTx.amountVnd)})`,
-        `Phí giao dịch: ${formatVnd(retainedTx.feeVnd)}`,
-        `Trạng thái: ${STATUS_META[retainedTx.status].label}`,
-        `Mã tham chiếu NH: ${retainedTx.bankRef}`,
-        `Khấu trừ thuế: ${retainedTx.taxDeductible ? 'Có' : 'Không'}`,
+        'LEDGERLINE RECONCILIATION RECEIPT',
+        `Entry ID: ${retainedTx.id}`,
+        `Description: ${retainedTx.category}`,
+        `Memo: ${retainedTx.fundOrCounterparty}`,
+        `Account: ${retainedTx.accountName} (${retainedTx.accountCode})`,
+        `Recorded: ${retainedTx.recordedAt}`,
+        `Amount: ${formatUsd(retainedTx.amountUsd, true)} (${usdToEnglishWords(retainedTx.amountUsd)})`,
+        `Fee: ${formatUsd(retainedTx.feeUsd, false, true)}`,
+        `Status: ${STATUS_META[retainedTx.status].label}`,
+        `Bank Ref: ${retainedTx.bankRef}`,
+        `Tax Deductible: ${retainedTx.taxDeductible ? 'Yes' : 'No'}`,
       ].join('\n');
 
       const blob = new Blob([`\uFEFF${receipt}`], { type: 'text/plain;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `bien-lai-${retainedTx.id.toLowerCase()}.txt`;
+      a.download = `ledgerline-receipt-${retainedTx.id.toLowerCase()}.txt`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -69,7 +69,7 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
       onClose={onClose}
       placement="drawer-right"
       size="md"
-      title={retainedTx ? retainedTx.category : 'Chi tiết giao dịch'}
+      title={retainedTx ? retainedTx.category : 'Entry Details'}
       subtitle={retainedTx ? `${retainedTx.id} · ${retainedTx.recordedAt}` : undefined}
       footer={
         retainedTx ? (
@@ -77,7 +77,7 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
             <Button
               variant="secondary"
               disabled={isReadOnly}
-              title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Đổi trạng thái khấu trừ thuế'}
+              title={isReadOnly ? 'Read-only mode is active' : 'Toggle tax-deductible tag'}
               icon={
                 isReadOnly ? (
                   <Lock className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />
@@ -87,7 +87,7 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
               }
               onClick={() => onToggleTaxDeductible(retainedTx.id)}
             >
-              {retainedTx.taxDeductible ? 'Bỏ thẻ thuế' : 'Lưu thẻ thuế'}
+              {retainedTx.taxDeductible ? 'Remove Tax Tag' : 'Tag Tax Deductible'}
             </Button>
 
             <div className="flex items-center gap-2">
@@ -95,11 +95,11 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
                 <Button
                   variant="primary"
                   disabled={isReadOnly}
-                  title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Đánh dấu đã khớp sao kê'}
+                  title={isReadOnly ? 'Read-only mode is active' : 'Mark statement matched'}
                   icon={<CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
                   onClick={() => onMarkReconciled(retainedTx.id)}
                 >
-                  Xác nhận đối soát
+                  Confirm Reconciled
                 </Button>
               )}
 
@@ -109,7 +109,7 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
                 icon={<Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
                 onClick={handleExportReceipt}
               >
-                Xuất biên lai
+                Download Receipt
               </Button>
             </div>
           </div>
@@ -118,20 +118,20 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
     >
       {retainedTx && (
         <div className="space-y-5">
-          {/* Primary Amount + Vietnamese Words + Upfront Fee Clarity */}
+          {/* Primary Amount + English Words + Fee Clarity */}
           <div className="rounded-[8px] bg-elevated border border-line specular-top p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs text-ink-muted">Giá trị giao dịch</div>
+                <div className="text-xs text-ink-muted">Transaction Amount</div>
                 <div
                   className={`mt-1 font-mono text-2xl font-semibold tabular-nums leading-[1.25] ${
-                    retainedTx.amountVnd > 0 ? 'text-status-ok' : 'text-ink-primary'
+                    retainedTx.amountUsd > 0 ? 'text-status-ok' : 'text-ink-primary'
                   }`}
                 >
-                  {formatVnd(retainedTx.amountVnd, true)}
+                  {formatUsd(retainedTx.amountUsd, true)}
                 </div>
                 <div className="mt-1 text-xs leading-[1.45] text-brass">
-                  {vndToVietnameseWords(retainedTx.amountVnd)}
+                  {usdToEnglishWords(retainedTx.amountUsd)}
                 </div>
               </div>
               <StatusBadge
@@ -147,52 +147,52 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
           {/* Settlement Metadata (Indented structural grouping; paste-worthy codes live cleanly here) */}
           <div>
             <h3 className="text-xs font-semibold text-ink-primary mb-2">
-              Thông tin đối soát
+              Reconciliation Details
             </h3>
             <dl className="ml-1 pl-3.5 border-l border-line space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Mã giao dịch</dt>
+                <dt className="text-ink-muted">Entry ID</dt>
                 <dd className="text-ink-primary">
-                  <CopyableValue value={retainedTx.id} label="mã giao dịch" />
+                  <CopyableValue value={retainedTx.id} label="entry ID" />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Mã tham chiếu ngân hàng</dt>
+                <dt className="text-ink-muted">Bank Reference</dt>
                 <dd className="text-ink-primary">
-                  <CopyableValue value={retainedTx.bankRef} label="mã tham chiếu ngân hàng" />
+                  <CopyableValue value={retainedTx.bankRef} label="bank reference" />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Số tài khoản</dt>
+                <dt className="text-ink-muted">Account Number</dt>
                 <dd className="text-ink-primary">
-                  <CopyableValue value={retainedTx.accountCode} label="số tài khoản" />
+                  <CopyableValue value={retainedTx.accountCode} label="account number" />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Tài khoản thực hiện</dt>
+                <dt className="text-ink-muted">Account</dt>
                 <dd className="text-ink-primary text-right font-medium">
                   {retainedTx.accountName}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Kênh thanh toán</dt>
+                <dt className="text-ink-muted">Settlement Rail</dt>
                 <dd className="text-ink-secondary text-right">{retainedTx.settlementChannel}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-muted">Phí giao dịch</dt>
+                <dt className="text-ink-muted">Transaction Fee</dt>
                 <dd className="font-mono tabular-nums text-ink-primary">
-                  {formatVnd(retainedTx.feeVnd)}
+                  {formatUsd(retainedTx.feeUsd, false, true)}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">Hồ sơ thuế</dt>
+                <dt className="text-ink-muted shrink-0">Tax Record</dt>
                 <dd className="text-right">
                   <span
                     className={`font-medium ${
                       retainedTx.taxDeductible ? 'text-brass' : 'text-ink-secondary'
                     }`}
                   >
-                    {retainedTx.taxDeductible ? 'Đủ điều kiện giảm trừ' : 'Không áp dụng'}
+                    {retainedTx.taxDeductible ? 'Tax-deductible' : 'Standard entry'}
                   </span>
                   <div className="text-[11px] text-ink-muted mt-0.5 leading-[1.45]">
                     {retainedTx.taxNote}
@@ -204,9 +204,7 @@ export const TransactionDetailOverlay: React.FC<TransactionDetailOverlayProps> =
 
           {/* Audit Timeline */}
           <div>
-            <h3 className="text-xs font-semibold text-ink-primary mb-2">
-              Tiến trình ghi nhận
-            </h3>
+            <h3 className="text-xs font-semibold text-ink-primary mb-2">Settlement Timeline</h3>
             <ol className="ml-1 pl-3.5 border-l border-line space-y-3">
               {retainedTx.auditTrail.map((entry, idx) => (
                 <li key={`${entry.time}-${idx}`} className="relative text-xs">

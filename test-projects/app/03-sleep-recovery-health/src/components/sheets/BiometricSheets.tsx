@@ -4,6 +4,7 @@ import {
   formatDuration,
   type HeartHighlight,
   type NightRecord,
+  type PeriodId,
 } from '../../data/biometrics';
 import { Button, type ButtonActionState } from '../ui/Button';
 import { CopyableValue } from '../ui/CopyableValue';
@@ -14,9 +15,9 @@ import { useRetainedValue } from '../ui/useRetainedValue';
 interface NightPickerSheetProps {
   open: boolean;
   nights: NightRecord[];
-  selectedNightId: string;
+  selectedNightId: PeriodId;
   privacyLocked: boolean;
-  onSelect: (nightId: string) => void;
+  onSelect: (periodId: PeriodId) => void;
   onClose: () => void;
 }
 
@@ -32,8 +33,8 @@ export function NightPickerSheet({
     <OverlaySurface
       open={open}
       onClose={onClose}
-      title="Chọn đêm muốn xem"
-      subtitle="Chạm vào một đêm để xem lại giấc ngủ và sức phục hồi"
+      title="Time window"
+      subtitle="Switch between last night and rolling trends"
     >
       <div className="space-y-2">
         {nights.map((item) => {
@@ -60,6 +61,9 @@ export function NightPickerSheet({
                   <span className="text-[14px] font-semibold leading-[1.4] text-ink">
                     {item.selectorLabel}
                   </span>
+                  <span className="text-[12px] text-ink-3 leading-[1.4]">
+                    {item.selectorMeta}
+                  </span>
                   {active && (
                     <Check
                       className="h-4 w-4 text-accent shrink-0"
@@ -74,7 +78,7 @@ export function NightPickerSheet({
               </div>
               <div className="text-right shrink-0">
                 <p className="font-mono text-[13px] font-semibold tabular-nums text-ink">
-                  {privacyLocked ? '••g ••p' : formatDuration(item.sleepDurationMin)}
+                  {privacyLocked ? '••h ••m' : formatDuration(item.sleepDurationMin)}
                 </p>
                 <p className="text-[11.5px] leading-[1.4] text-ink-3">
                   {item.sleepDurationVerdict}
@@ -107,11 +111,15 @@ export function MetricsExplainerSheet({
     <OverlaySurface
       open={Boolean(night)}
       onClose={onClose}
-      title="Chi tiết chỉ số & ý nghĩa"
-      subtitle={displayNight ? `${displayNight.dateFull} · Điểm phục hồi ${privacyLocked ? '••' : displayNight.readinessScore}/100` : undefined}
+      title="Detailed biometrics & plain guide"
+      subtitle={
+        displayNight
+          ? `${displayNight.dateFull} · Recovery ${privacyLocked ? '••' : displayNight.readinessScore}/100`
+          : undefined
+      }
       footer={
         <Button variant="secondary" fullWidth onClick={onClose}>
-          Đã hiểu
+          Got it
         </Button>
       }
     >
@@ -120,10 +128,10 @@ export function MetricsExplainerSheet({
           {privacyLocked && (
             <div className="rounded-xl bg-elevated border border-line-strong p-3 flex items-center justify-between gap-2">
               <span className="text-[12.5px] leading-[1.45] text-ink-2">
-                Số liệu chi tiết đang được che riêng tư.
+                Detailed metrics are hidden in privacy mode.
               </span>
               <Button variant="ghost" compact onClick={onUnlockPrivacy}>
-                Hiện lại
+                Show
               </Button>
             </div>
           )}
@@ -158,7 +166,7 @@ export function MetricsExplainerSheet({
 
               <div className="ml-1.5 pl-3 border-l border-line-strong pt-0.5">
                 <p className="text-[11.5px] font-medium text-ink-3 leading-[1.4]">
-                  Vì sao chỉ số này quan trọng?
+                  What this means
                 </p>
                 <p className="mt-0.5 text-[12.5px] leading-[1.52] text-ink-2">
                   {metric.whyItMatters}
@@ -176,12 +184,12 @@ interface JournalSheetProps {
   night: NightRecord | null;
   draft: string;
   onDraftChange: (value: string) => void;
-  onSave: (nightId: string, value: string) => void;
+  onSave: (nightId: PeriodId, value: string) => void;
   onClose: () => void;
   offlineOrDisconnected: boolean;
 }
 
-const QUICK_TAGS = ['Tắt màn hình sớm', 'Đi bộ tối', 'Uống cà phê chiều', 'Tập nặng'];
+const QUICK_TAGS = ['Screens off early', 'Evening walk', 'Late caffeine', 'Hard workout'];
 
 export function JournalSheet({
   night,
@@ -225,12 +233,12 @@ export function JournalSheet({
     <OverlaySurface
       open={Boolean(night)}
       onClose={onClose}
-      title={displayNight ? `Ghi chú đêm ${displayNight.shortDate}` : 'Ghi chú giấc ngủ'}
+      title={displayNight ? `Note · ${displayNight.shortDate}` : 'Sleep note'}
       subtitle={displayNight ? `${displayNight.bedtimeLabel} → ${displayNight.waketimeLabel}` : undefined}
       footer={
         <div className="flex items-center gap-2.5">
           <Button variant="ghost" onClick={onClose} className="flex-1">
-            Đóng
+            Close
           </Button>
           <Button
             variant="primary"
@@ -240,10 +248,10 @@ export function JournalSheet({
             className="flex-[1.5]"
           >
             {saveState === 'loading'
-              ? 'Đang lưu…'
+              ? 'Saving…'
               : saveState === 'success'
-                ? 'Đã lưu'
-                : 'Lưu ghi chú'}
+                ? 'Saved'
+                : 'Save note'}
           </Button>
         </div>
       }
@@ -252,7 +260,7 @@ export function JournalSheet({
         <div className="space-y-3.5">
           {offlineOrDisconnected && (
             <div className="rounded-xl bg-accent/10 border border-accent-line px-3 py-2 text-[12.5px] leading-[1.45] text-accent">
-              Chưa có kết nối — ghi chú của bạn vẫn được lưu an toàn ngay trên máy.
+              Offline right now — your note stays safely saved on this device.
             </div>
           )}
 
@@ -261,20 +269,20 @@ export function JournalSheet({
               htmlFor="sleep-journal-input"
               className="block text-[12.5px] font-medium text-ink-2 mb-1.5 leading-[1.4]"
             >
-              Sáng nay bạn thấy cơ thể thế nào?
+              How did you feel waking up today?
             </label>
             <textarea
               id="sleep-journal-input"
               rows={4}
               value={draft}
               onChange={(e) => onDraftChange(e.target.value)}
-              placeholder="Ví dụ: ngủ thẳng giấc tới sáng, thức dậy nhẹ đầu..."
+              placeholder="e.g., slept straight through, woke up clear-headed..."
               className="w-full rounded-xl bg-canvas border border-line-strong px-3.5 py-2.5 text-base leading-[1.5] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent/70 resize-none"
             />
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[12px] text-ink-3 leading-[1.4]">Chọn nhanh thói quen tối qua</p>
+            <p className="text-[12px] text-ink-3 leading-[1.4]">Quick evening tags</p>
             <div className="flex flex-wrap gap-2">
               {QUICK_TAGS.map((tag) => (
                 <button
@@ -311,11 +319,11 @@ export function HighlightDetailSheet({
     <OverlaySurface
       open={Boolean(highlight)}
       onClose={onClose}
-      title="Chi tiết ghi nhận"
+      title="Highlight details"
       subtitle={displayItem?.whenLabel}
       footer={
         <Button variant="secondary" fullWidth onClick={onClose}>
-          Đã hiểu
+          Got it
         </Button>
       }
     >
@@ -338,33 +346,33 @@ export function HighlightDetailSheet({
 
           <div className="rounded-xl bg-canvas border border-line p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2 text-[12.5px]">
-              <span className="text-ink-3">Số đo cụ thể</span>
+              <span className="text-ink-3">Measured</span>
               <span className="font-mono font-medium tabular-nums text-ink">
-                {privacyLocked ? 'Đang ẩn' : displayItem.metricSummary}
+                {privacyLocked ? 'Hidden' : displayItem.metricSummary}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-[12.5px]">
-              <span className="text-ink-3">So với thường ngày</span>
+              <span className="text-ink-3">Vs. baseline</span>
               <span className="text-[12.5px] font-medium text-accent text-right">
                 {privacyLocked ? '••' : displayItem.baselineComparison}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-[12.5px] pt-1 border-t border-line">
-              <span className="text-ink-3">Mã tham chiếu bác sĩ</span>
-              <CopyableValue value={displayItem.code} label="mã tham chiếu ghi nhận" />
+              <span className="text-ink-3">Clinician reference</span>
+              <CopyableValue value={displayItem.code} label="clinician reference code" />
             </div>
           </div>
 
           <div className="ml-2 pl-3.5 border-l border-line-strong space-y-3 text-[13px] leading-[1.55]">
             <div>
               <p className="text-[11.5px] font-medium uppercase tracking-[0.05em] text-ink-3">
-                Vì sao xảy ra?
+                Why it happened
               </p>
               <p className="mt-1 text-ink-2">{displayItem.whyItHappened}</p>
             </div>
             <div>
               <p className="text-[11.5px] font-medium uppercase tracking-[0.05em] text-ink-3">
-                Gợi ý nhẹ nhàng cho bạn
+                Gentle next step
               </p>
               <p className="mt-1 text-ink">{displayItem.nextStep}</p>
             </div>

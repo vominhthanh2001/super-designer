@@ -37,10 +37,10 @@ interface PatientInspectorDrawerProps {
 }
 
 const LAB_STATUS_TONE: Record<LabOrder['status'], { label: string; tone: StatusTone }> = {
-  critical_flag: { label: 'Vượt ngưỡng', tone: 'critical' },
-  pending_review: { label: 'Chờ duyệt', tone: 'warn' },
-  processing: { label: 'Đang chạy', tone: 'neutral' },
-  approved: { label: 'Đã duyệt', tone: 'ok' },
+  critical_flag: { label: 'Critical Flag', tone: 'critical' },
+  pending_review: { label: 'Pending Review', tone: 'warn' },
+  processing: { label: 'Processing', tone: 'neutral' },
+  approved: { label: 'Signed Off', tone: 'ok' },
 };
 
 const LabApproveAction: React.FC<{
@@ -51,7 +51,7 @@ const LabApproveAction: React.FC<{
   const morph = useActionMorph();
   if (lab.status === 'approved') {
     return (
-      <span className="tabular-mono text-[11px] font-medium text-status-okInk">Đã ký duyệt</span>
+      <span className="tabular-mono text-[11px] font-medium text-status-okInk">Signed Off</span>
     );
   }
   return (
@@ -69,7 +69,7 @@ const LabApproveAction: React.FC<{
         )
       }
     >
-      Duyệt KQ
+      Sign Off
     </Button>
   );
 };
@@ -101,7 +101,9 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
   const callMorph = useActionMorph();
   const saveMorph = useActionMorph();
   const vitalMorph = useActionMorph();
-  const readOnly = role === 'receptionist';
+
+  const triageReadOnly = role === 'lab_director';
+  const labSignOffReadOnly = role === 'nurse';
 
   useEffect(() => {
     if (!patient) return;
@@ -124,9 +126,9 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
   ).length;
 
   const drawerTabs: TabOption<DrawerTab>[] = [
-    { value: 'vitals', label: 'Sinh hiệu & Khám' },
-    { value: 'labs', label: 'Xét nghiệm', count: pendingLabs || displayPatient.labOrders.length },
-    { value: 'history', label: 'Tiền sử & BHYT' },
+    { value: 'vitals', label: 'Vitals & Triage' },
+    { value: 'labs', label: 'Lab Orders', count: pendingLabs || displayPatient.labOrders.length },
+    { value: 'history', label: 'History & Coverage' },
   ];
 
   const handleCommitVitals = (): boolean => {
@@ -150,7 +152,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
       tempC < 34 ||
       tempC > 42
     ) {
-      setVitalErr('Giá trị sinh hiệu ngoài ngưỡng hợp lệ hoặc HA tâm thu ≤ tâm trương.');
+      setVitalErr('Vitals out of valid clinical range, or systolic BP ≤ diastolic BP.');
       return false;
     }
 
@@ -181,12 +183,12 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <CopyableValue
             value={displayPatient.id}
-            label={`Chép mã ${displayPatient.id}`}
+            label={`Copy MRN ${displayPatient.id}`}
             className="text-xs font-medium text-ink-secondary"
           />
           <span>·</span>
           <span>
-            {displayPatient.age} tuổi · {displayPatient.gender} · {displayPatient.department}
+            {displayPatient.age}y · {displayPatient.gender} · {displayPatient.department}
           </span>
         </div>
       }
@@ -195,66 +197,79 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button
             variant="secondary"
-            disabled={readOnly}
+            disabled={triageReadOnly}
             actionState={callMorph.state}
             onClick={() => callMorph.trigger(() => onCallIntoRoom(displayPatient.id), 300)}
             icon={
-              readOnly ? (
+              triageReadOnly ? (
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
               ) : (
                 <BellRing className="h-4 w-4" strokeWidth={1.5} />
               )
             }
           >
-            Gọi vào {displayPatient.room}
+            Call to {displayPatient.room}
           </Button>
 
           <div className="flex items-center gap-2">
             <Button
               variant="secondary"
-              disabled={readOnly}
+              disabled={triageReadOnly}
               actionState={saveMorph.state}
               onClick={() =>
                 saveMorph.trigger(() => onSaveNote(displayPatient.id, currentNote), 300)
               }
               icon={
-                readOnly ? (
+                triageReadOnly ? (
                   <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
                 ) : (
                   <Save className="h-4 w-4" strokeWidth={1.5} />
                 )
               }
             >
-              Lưu ghi chú
+              Save Note
             </Button>
             <Button
               variant="primary"
-              disabled={readOnly || isOffline}
+              disabled={triageReadOnly || isOffline}
               onClick={() => onDischargeOrTransfer(displayPatient)}
               icon={
-                readOnly ? (
+                triageReadOnly ? (
                   <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
                 ) : (
                   <Send className="h-4 w-4" strokeWidth={1.5} />
                 )
               }
             >
-              Hoàn tất khám
+              Complete Visit
             </Button>
           </div>
         </div>
       }
     >
       <div className="space-y-4">
-        {readOnly && (
+        {triageReadOnly && (
           <div
             role="note"
             className="flex items-start gap-2 rounded-[8px] border border-status-warnBorder bg-status-warnBg px-3 py-2.5 text-xs leading-[1.5] text-status-warnInk"
           >
             <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <span>
-              Vai trò <strong>Lễ tân — Chỉ xem</strong> không thể ký duyệt xét nghiệm, cập nhật
-              sinh hiệu hoặc thay đổi trạng thái phân luồng.
+              <strong>Lab Director</strong> role can sign off diagnostic orders; bedside vitals,
+              triage notes, and room calls are read-only.
+            </span>
+          </div>
+        )}
+
+        {labSignOffReadOnly && activeTab === 'labs' && (
+          <div
+            role="note"
+            className="flex items-start gap-2 rounded-[8px] border border-status-warnBorder bg-status-warnBg px-3 py-2.5 text-xs leading-[1.5] text-status-warnInk"
+          >
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              <strong>Triage Nurse</strong> role can review lab results; final diagnostic sign-off
+              requires an Attending Physician or Lab Director.
             </span>
           </div>
         )}
@@ -264,7 +279,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
             value={activeTab}
             options={drawerTabs}
             onChange={setActiveTab}
-            ariaLabel="Chuyển mục hồ sơ bệnh nhân"
+            ariaLabel="Switch patient chart section"
             className="w-max"
           />
         </div>
@@ -272,7 +287,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
         {activeTab === 'vitals' && (
           <div className="space-y-5">
             {/* Verdict-First Clinical Vitals Summary */}
-            <section aria-label="Đánh giá sinh hiệu">
+            <section aria-label="Vitals assessment">
               <div
                 className={`mb-2.5 flex items-start gap-2 rounded-[8px] border px-3 py-2 text-xs font-medium leading-[1.45] ${assessmentStyle}`}
               >
@@ -285,7 +300,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
               </div>
 
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted mb-2">
-                Sinh hiệu ghi nhận lúc {displayPatient.arrivalTime}
+                Vitals recorded at {displayPatient.arrivalTime}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line rounded-[8px] border border-line bg-canvas">
                 <div className="px-3 py-2.5">
@@ -299,7 +314,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                   </div>
                 </div>
                 <div className="px-3 py-2.5">
-                  <div className="text-[11px] text-ink-muted">Huyết áp (&lt;140/90)</div>
+                  <div className="text-[11px] text-ink-muted">Blood Pressure</div>
                   <div
                     className={`mt-0.5 tabular-mono text-base font-semibold ${
                       displayPatient.vitals.bpSystolic >= 150
@@ -311,7 +326,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                   </div>
                 </div>
                 <div className="px-3 py-2.5">
-                  <div className="text-[11px] text-ink-muted">Nhịp tim (60–100)</div>
+                  <div className="text-[11px] text-ink-muted">Heart Rate</div>
                   <div
                     className={`mt-0.5 tabular-mono text-base font-semibold ${
                       displayPatient.vitals.heartRate > 105
@@ -320,11 +335,11 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                     }`}
                   >
                     {displayPatient.vitals.heartRate}{' '}
-                    <span className="text-xs font-normal">l/p</span>
+                    <span className="text-xs font-normal">bpm</span>
                   </div>
                 </div>
                 <div className="px-3 py-2.5">
-                  <div className="text-[11px] text-ink-muted">Thân nhiệt</div>
+                  <div className="text-[11px] text-ink-muted">Temperature</div>
                   <div
                     className={`mt-0.5 tabular-mono text-base font-semibold ${
                       displayPatient.vitals.tempC >= 38.0
@@ -337,9 +352,9 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                 </div>
               </div>
 
-              {!readOnly && (
+              {!triageReadOnly && (
                 <div className="mt-2">
-                  <Collapsible title="Cập nhật đo sinh hiệu mới" meta="Điều dưỡng / Bác sĩ" indent>
+                  <Collapsible title="Record Updated Vitals" meta="Nursing / MD" indent>
                     <div className="space-y-2.5">
                       {vitalErr && (
                         <p className="text-xs font-medium text-status-badInk">{vitalErr}</p>
@@ -358,7 +373,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                         </div>
                         <div>
                           <label htmlFor="v-sys" className="block text-[11px] text-ink-muted mb-1">
-                            HA thu
+                            Systolic
                           </label>
                           <Input
                             id="v-sys"
@@ -369,7 +384,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                         </div>
                         <div>
                           <label htmlFor="v-dia" className="block text-[11px] text-ink-muted mb-1">
-                            HA trương
+                            Diastolic
                           </label>
                           <Input
                             id="v-dia"
@@ -380,7 +395,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                         </div>
                         <div>
                           <label htmlFor="v-hr" className="block text-[11px] text-ink-muted mb-1">
-                            Mạch
+                            Pulse
                           </label>
                           <Input
                             id="v-hr"
@@ -391,7 +406,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                         </div>
                         <div>
                           <label htmlFor="v-temp" className="block text-[11px] text-ink-muted mb-1">
-                            Nhiệt °C
+                            Temp °C
                           </label>
                           <Input
                             id="v-temp"
@@ -410,7 +425,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                         onClick={() => vitalMorph.trigger(handleCommitVitals, 280)}
                         icon={<Activity className="h-3.5 w-3.5" strokeWidth={1.5} />}
                       >
-                        Lưu chỉ số mới
+                        Save Vitals
                       </Button>
                     </div>
                   </Collapsible>
@@ -419,19 +434,19 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
             </section>
 
             {/* Left-indented Clinical Assessment */}
-            <section aria-label="Đánh giá lâm sàng">
+            <section aria-label="Clinical assessment">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted mb-2">
-                Phân luồng &amp; Chẩn đoán sơ bộ
+                Triage &amp; Preliminary Assessment
               </h3>
               <div className="ml-1 pl-3 border-l border-line space-y-2.5">
                 <div>
-                  <div className="text-xs text-ink-muted">Lý do đến khám</div>
+                  <div className="text-xs text-ink-muted">Chief Complaint</div>
                   <p className="text-sm font-medium leading-[1.5] text-ink-primary">
                     {displayPatient.chiefComplaint}
                   </p>
                 </div>
                 <div>
-                  <div className="text-xs text-ink-muted">Đánh giá ban đầu</div>
+                  <div className="text-xs text-ink-muted">Preliminary Impression</div>
                   <p className="text-sm leading-[1.5] text-ink-secondary">
                     {displayPatient.preliminaryDiagnosis}
                   </p>
@@ -441,12 +456,12 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                     htmlFor="triage-note-field"
                     className="block text-xs text-ink-muted mb-1"
                   >
-                    Ghi chú điều phối · lưu nháp cục bộ
+                    Triage Note · local draft saved
                   </label>
                   <textarea
                     id="triage-note-field"
                     rows={3}
-                    disabled={readOnly}
+                    disabled={triageReadOnly}
                     value={currentNote}
                     onChange={(e) => onDraftNoteChange(displayPatient.id, e.target.value)}
                     className="w-full rounded-[6px] border border-line bg-canvas p-2.5 text-base sm:text-sm leading-[1.5] text-ink-primary placeholder:text-ink-muted disabled:opacity-65 focus:border-clinical focus:outline-none focus:ring-2 focus:ring-clinical/20"
@@ -458,21 +473,21 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
         )}
 
         {activeTab === 'labs' && (
-          <section aria-label="Chỉ định xét nghiệm">
+          <section aria-label="Diagnostic lab orders">
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
-                Chỉ định cận lâm sàng ({displayPatient.labOrders.length})
+                Diagnostic Orders ({displayPatient.labOrders.length})
               </h3>
               {pendingLabs > 0 && (
                 <span className="tabular-mono text-xs font-semibold text-status-warnInk">
-                  {pendingLabs} mẫu chờ duyệt
+                  {pendingLabs} pending sign-off
                 </span>
               )}
             </div>
             <div className="ml-1 pl-3 border-l border-line space-y-3">
               {displayPatient.labOrders.length === 0 ? (
                 <p className="text-xs leading-[1.5] text-ink-muted py-2">
-                  Chưa có chỉ định xét nghiệm cho hồ sơ này trong ca trực.
+                  No diagnostic lab orders placed for this visit.
                 </p>
               ) : (
                 displayPatient.labOrders.map((lab) => {
@@ -502,14 +517,14 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                           </span>
                         </div>
                         <div className="mt-0.5 tabular-mono text-[11px] text-ink-muted">
-                          Ngưỡng chuẩn: {lab.referenceRange} · {lab.technician}
+                          Ref: {lab.referenceRange} · {lab.technician}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <StatusBadge tone={labTone.tone} label={labTone.label} />
                         <LabApproveAction
                           lab={lab}
-                          disabled={readOnly || isOffline}
+                          disabled={labSignOffReadOnly || isOffline}
                           onApprove={() => onApproveLab(displayPatient.id, lab.id)}
                         />
                       </div>
@@ -524,18 +539,18 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
         {activeTab === 'history' && (
           <div className="space-y-4">
             <Collapsible
-              title="Tiền sử bệnh lý & Dị ứng"
-              meta={`${displayPatient.history.length} lần khám`}
+              title="Medical History & Allergies"
+              meta={`${displayPatient.history.length} prior ${displayPatient.history.length === 1 ? 'visit' : 'visits'}`}
               defaultOpen
               indent
             >
               <div className="space-y-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-ink-muted">Dị ứng ghi nhận:</span>
+                  <span className="text-ink-muted">Recorded Allergies:</span>
                   {displayPatient.allergies.length === 0 ? (
                     <span className="font-medium text-status-okInk inline-flex items-center gap-1">
                       <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                      Chưa ghi nhận dị ứng
+                      No known drug allergies (NKDA)
                     </span>
                   ) : (
                     <span className="font-semibold text-status-badInk">
@@ -545,7 +560,7 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
                 </div>
 
                 {displayPatient.history.length === 0 ? (
-                  <p className="text-ink-muted">Khám lần đầu tại Phòng khám An Tâm Q3.</p>
+                  <p className="text-ink-muted">First visit at Alder Clinical · Suite 3B.</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {displayPatient.history.map((h, i) => (
@@ -563,30 +578,33 @@ export const PatientInspectorDrawer: React.FC<PatientInspectorDrawerProps> = ({
             </Collapsible>
 
             <Collapsible
-              title="Thông tin hành chính & Quỹ BHYT"
+              title="Demographics & Coverage"
               meta={displayPatient.bloodType}
               defaultOpen
               indent
             >
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
                 <div>
-                  <dt className="text-ink-muted">Số thẻ BHYT</dt>
+                  <dt className="text-ink-muted">Insurance Member ID</dt>
                   <dd className="mt-0.5 font-medium text-ink-primary">
-                    <CopyableValue value={displayPatient.bhytCode} label="Chép mã thẻ BHYT" />
+                    <CopyableValue
+                      value={displayPatient.insuranceId}
+                      label="Copy insurance member ID"
+                    />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-ink-muted">Số điện thoại</dt>
+                  <dt className="text-ink-muted">Phone Number</dt>
                   <dd className="mt-0.5 font-medium text-ink-primary">
-                    <CopyableValue value={displayPatient.phone} label="Chép số điện thoại" />
+                    <CopyableValue value={displayPatient.phone} label="Copy phone number" />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-ink-muted">Bác sĩ phụ trách</dt>
+                  <dt className="text-ink-muted">Attending Physician</dt>
                   <dd className="mt-0.5 font-medium text-ink-primary">{displayPatient.doctor}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-muted">Nhóm máu</dt>
+                  <dt className="text-ink-muted">Blood Type</dt>
                   <dd className="mt-0.5 tabular-mono font-medium text-ink-primary">
                     {displayPatient.bloodType}
                   </dd>

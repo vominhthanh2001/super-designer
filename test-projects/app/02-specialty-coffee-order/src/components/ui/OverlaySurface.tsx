@@ -108,7 +108,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
           <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-ink/15" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pt-0.5">
-              <h2 className="font-display-vi text-[19px] font-semibold text-ink">{title}</h2>
+              <h2 className="font-display-editorial text-[19px] font-semibold text-ink">{title}</h2>
               {subtitle && (
                 <p className="text-[13px] text-ink-secondary leading-[1.45] mt-0.5">{subtitle}</p>
               )}
@@ -117,7 +117,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              aria-label="Đóng bảng chọn"
+              aria-label="Close sheet"
               className="h-11 w-11 min-h-[44px] min-w-[44px] -mt-1 -mr-1.5 shrink-0 inline-flex items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <X className="h-5 w-5" strokeWidth={1.5} />

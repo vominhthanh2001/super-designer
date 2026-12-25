@@ -39,7 +39,7 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
   portalContainer,
   onSavedOffline,
 }) => {
-  // Retain last non-null payload so sheet exits intact in one single rigid motion
+  // Retain last non-null payload so sheet exits intact in one rigid motion
   const displayPass = useRetainedValue(pass);
   const [saveState, setSaveState] = useState<ButtonActionState>('idle');
 
@@ -63,7 +63,7 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
     <OverlaySurface
       open={Boolean(pass)}
       onClose={onClose}
-      title="Đưa mã này sát đầu đọc cổng"
+      title="Hold near gate scanner"
       subtitle={displayPass ? `${displayPass.routeLine} · ${displayPass.operator}` : undefined}
       placement="bottom-sheet"
       portalContainer={portalContainer}
@@ -74,28 +74,32 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
           <div className="flex items-center justify-between gap-2 rounded-[10px] bg-subtle border border-line px-3 py-2">
             <div className="inline-flex items-center gap-2 text-[12.5px] font-medium text-ink leading-[1.4]">
               <Sun className="w-4 h-4 text-accent-ink shrink-0" strokeWidth={1.6} aria-hidden="true" />
-              <span>Màn hình sáng rõ để cổng quét nhanh</span>
+              <span>Display brightness boosted for fast scanning</span>
             </div>
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft text-accent-ink px-2.5 py-1 text-[11px] font-semibold leading-[1.4] shrink-0">
                 <WifiOff className="w-3 h-3" strokeWidth={1.5} aria-hidden="true" />
-                Ngoại tuyến
+                Offline
               </span>
             )}
           </div>
 
           {/* Crisp QR Ticket Card */}
           <div className="rounded-[16px] overflow-hidden border border-line-strong bg-card shadow-card">
-            <div className="graphite-pass px-4 py-3 flex items-center justify-between gap-2">
+            <div className="graphite-pass px-4 py-3 flex items-center justify-between gap-2 relative">
+              <span
+                className="metallic-amber-hairline absolute inset-x-0 top-0 h-[2px] pointer-events-none"
+                aria-hidden="true"
+              />
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-graphite-muted leading-[1.4]">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-graphite-muted leading-[1.4]">
                   {displayPass.title}
                 </div>
                 <div className="text-[16px] font-bold tracking-[-0.015em] text-graphite-ink leading-[1.35] truncate">
                   {displayPass.routeLine}
                 </div>
               </div>
-              <span className="font-mono text-[12.5px] font-bold px-2.5 py-1 rounded-[7px] bg-accent text-[#14171C] leading-[1.4] tabular-nums shrink-0">
+              <span className="font-mono text-[12.5px] font-bold px-2.5 py-1 rounded-[7px] bg-accent text-[#12151A] leading-[1.4] tabular-nums shrink-0">
                 {displayPass.code}
               </span>
             </div>
@@ -106,10 +110,10 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
               </div>
 
               <div className="mt-3 flex items-center gap-2 text-[12.5px] text-ink-muted leading-[1.4]">
-                <span>Mã vé:</span>
+                <span>Pass code:</span>
                 <CopyableValue
                   value={displayPass.pnr}
-                  label="mã vé"
+                  label="pass code"
                   tone="light"
                   className="text-[13.5px]"
                 />
@@ -148,25 +152,25 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
           <div className="text-[12.5px] text-ink-muted flex items-center justify-between gap-2 px-0.5 leading-[1.4]">
             <span className="truncate font-medium text-ink-secondary">{displayPass.passenger}</span>
             <span className="shrink-0 font-semibold text-status-ok">
-              {displayPass.offlineReady ? 'Đã lưu máy' : 'Chưa lưu'}
+              {displayPass.offlineReady ? 'Offline ready' : 'Not cached'}
             </span>
           </div>
 
-          {/* Width-locked inline morph action buttons (zero toast spam) */}
+          {/* Inline morph action buttons */}
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <Button
               variant="primary"
               fullWidth
               icon={<Download className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />}
               actionState={saveState}
-              loadingLabel="Đang lưu..."
-              successLabel="Đã lưu máy"
+              loadingLabel="Saving..."
+              successLabel="Saved Offline"
               onClick={handleSaveOffline}
             >
-              Lưu vào máy
+              Save Offline
             </Button>
             <Button variant="secondary" fullWidth onClick={onClose}>
-              Đóng lại
+              Done
             </Button>
           </div>
         </div>

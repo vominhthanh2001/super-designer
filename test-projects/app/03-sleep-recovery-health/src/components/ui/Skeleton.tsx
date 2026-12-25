@@ -8,7 +8,7 @@ export function SkeletonBlock({ className = '' }: SkeletonProps) {
 
 export function SyncingFeedSkeleton() {
   return (
-    <div className="space-y-3.5" aria-busy="true" aria-label="Đang cập nhật dữ liệu từ vòng tay">
+    <div className="space-y-3.5" aria-busy="true" aria-label="Syncing latest data from band">
       {/* Verdict-First Hero geometry match */}
       <div className="rounded-2xl bg-surface border border-line p-4 specular-top space-y-3.5">
         <div className="flex items-center justify-between">

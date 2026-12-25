@@ -22,7 +22,7 @@ export const App: React.FC = () => {
   useSmoothScroll();
   const isOnline = useNetworkStatus();
 
-  const [season, setSeason] = useState<SeasonId>('mua-ha');
+  const [season, setSeason] = useState<SeasonId>('summer');
   const [selectedCourse, setSelectedCourse] = useState<CourseItem | null>(null);
   const [reservationContext, setReservationContext] =
     useState<ReservationDraftContext | null>(null);
@@ -66,7 +66,7 @@ export const App: React.FC = () => {
           <div className="mx-auto max-w-[1280px] flex items-center gap-2 text-xs text-ink-primary leading-[1.45]">
             <WifiOff className="h-3.5 w-3.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
             <span>
-              Mạng đang tạm gián đoạn — thực đơn và bản nháp đặt bàn của bạn vẫn được giữ an toàn.
+              Connection interrupted — your menu view and reservation draft remain saved locally.
             </span>
           </div>
         </div>

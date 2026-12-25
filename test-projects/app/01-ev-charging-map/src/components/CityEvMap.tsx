@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { EvStation } from '../data/evData';
 
 export type MapSheetDetent = 'peek' | 'half' | 'full';
@@ -13,46 +13,10 @@ interface CityEvMapProps {
   onTapMapBackground?: () => void;
 }
 
-interface PinHitBox {
-  station: EvStation;
-  cx: number;
-  cy: number;
-  w: number;
-  h: number;
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
-}
-
-function pinText(station: EvStation, isSelected: boolean): string {
-  if (station.availablePorts === 0) {
-    return isSelected ? `Hết chỗ · ${station.driveMinutes}p` : 'Hết chỗ';
-  }
-  if (station.availablePorts === 1) {
-    return isSelected ? `Còn 1 chỗ · ${station.driveMinutes}p` : `Còn 1 · ${station.driveMinutes}p`;
-  }
-  return isSelected
-    ? `Trống ${station.availablePorts} chỗ · ${station.driveMinutes}p`
-    : `Trống ${station.availablePorts} · ${station.driveMinutes}p`;
+function pinText(station: EvStation): string {
+  if (station.availablePorts === 0) return 'Full';
+  if (station.availablePorts === 1) return `1 left · ${station.driveMinutes}m`;
+  return `${station.availablePorts} open · ${station.driveMinutes}m`;
 }
 
 export function CityEvMap({
@@ -65,10 +29,9 @@ export function CityEvMap({
   onTapMapBackground,
 }: CityEvMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hitBoxesRef = useRef<PinHitBox[]>([]);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [size, setSize] = useState({ width: 375, height: 746 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [recenterHighlight, setRecenterHighlight] = useState(false);
 
   const dragRef = useRef<{
@@ -78,6 +41,7 @@ export function CityEvMap({
     startY: number;
     originX: number;
     originY: number;
+    startedOnPin: boolean;
   }>({
     active: false,
     moved: false,
@@ -85,377 +49,169 @@ export function CityEvMap({
     startY: 0,
     originX: 0,
     originY: 0,
+    startedOnPin: false,
   });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const sync = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        setSize({ width: el.clientWidth, height: el.clientHeight });
+      }
+    };
+    sync();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (recenterTick === 0) return;
     setPan({ x: 0, y: 0 });
     setRecenterHighlight(true);
-    const timer = window.setTimeout(() => setRecenterHighlight(false), 950);
+    const timer = window.setTimeout(() => setRecenterHighlight(false), 900);
     return () => window.clearTimeout(timer);
   }, [recenterTick]);
 
-  const drawMap = useCallback(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
+  const { width, height } = size;
 
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-    if (width <= 0 || height <= 0) return;
+  // Frame San Francisco cartography strictly inside the clear window
+  // between floating search/chips (~118px) and the bottom peek sheet.
+  const topSafe = 118;
+  const bottomSafe =
+    sheetDetent === 'peek' ? 168 : sheetDetent === 'half' ? Math.round(height * 0.5) : 168;
+  const safeH = Math.max(210, height - topSafe - bottomSafe);
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const targetW = Math.round(width * dpr);
-    const targetH = Math.round(height * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-    }
+  const sx = (nx: number) => width * (0.04 + nx * 0.92);
+  const sy = (ny: number) => topSafe + safeH * (0.06 + ny * 0.88);
+  const pt = (nx: number, ny: number) => `${sx(nx).toFixed(1)},${sy(ny).toFixed(1)}`;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  // User vehicle location near Market St & 2nd St (Financial District / SoMa edge)
+  const ux = sx(0.44);
+  const uy = sy(0.32);
 
-    // Frame the interactive city map strictly inside the visible window between
-    // top floating search+chips (~120px) and bottom peek sheet.
-    const topSafe = 122;
-    const bottomSafe =
-      sheetDetent === 'peek' ? 170 : sheetDetent === 'half' ? Math.round(height * 0.5) : 170;
-    const safeH = Math.max(200, height - topSafe - bottomSafe);
-    const safeTop = topSafe;
+  const selectedStation = stations.find((s) => s.id === selectedStationId) ?? null;
+  const routePath = (() => {
+    if (!selectedStation) return null;
+    const tx = sx(selectedStation.mapX);
+    const ty = sy(selectedStation.mapY);
+    const midX = (ux + tx) / 2 + (tx >= ux ? -10 : 10);
+    const midY = (uy + ty) / 2 - 16;
+    return `M ${ux.toFixed(1)} ${uy.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+  })();
 
-    const mapToScreenX = (nx: number) => width * (0.04 + nx * 0.92) + pan.x;
-    const mapToScreenY = (ny: number) => safeTop + safeH * (0.06 + ny * 0.88) + pan.y;
+  // San Francisco Bay eastern shoreline + Mission Creek inlet
+  const bayWaterPath = [
+    `M ${sx(0.75).toFixed(1)} ${(-140).toFixed(1)}`,
+    `L ${sx(0.78).toFixed(1)} ${sy(0.06).toFixed(1)}`,
+    `C ${sx(0.81).toFixed(1)} ${sy(0.16).toFixed(1)}, ${sx(0.85).toFixed(1)} ${sy(0.25).toFixed(1)}, ${sx(0.87).toFixed(1)} ${sy(0.36).toFixed(1)}`,
+    `C ${sx(0.89).toFixed(1)} ${sy(0.45).toFixed(1)}, ${sx(0.9).toFixed(1)} ${sy(0.51).toFixed(1)}, ${sx(0.87).toFixed(1)} ${sy(0.55).toFixed(1)}`,
+    `L ${sx(0.76).toFixed(1)} ${sy(0.575).toFixed(1)}`,
+    `C ${sx(0.74).toFixed(1)} ${sy(0.585).toFixed(1)}, ${sx(0.745).toFixed(1)} ${sy(0.605).toFixed(1)}, ${sx(0.77).toFixed(1)} ${sy(0.605).toFixed(1)}`,
+    `L ${sx(0.88).toFixed(1)} ${sy(0.605).toFixed(1)}`,
+    `C ${sx(0.9).toFixed(1)} ${sy(0.68).toFixed(1)}, ${sx(0.89).toFixed(1)} ${sy(0.77).toFixed(1)}, ${sx(0.87).toFixed(1)} ${sy(0.86).toFixed(1)}`,
+    `L ${sx(0.85).toFixed(1)} ${sy(0.93).toFixed(1)}`,
+    `L ${sx(0.89).toFixed(1)} ${(height + 160).toFixed(1)}`,
+    `L ${(width + 160).toFixed(1)} ${(height + 160).toFixed(1)}`,
+    `L ${(width + 160).toFixed(1)} ${(-140).toFixed(1)}`,
+    'Z',
+  ].join(' ');
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
+  // Secondary arterial avenues
+  const secondaryRoads = [
+    // Van Ness / South Van Ness spine
+    `M ${pt(0.15, -0.25)} L ${pt(0.15, 1.3)}`,
+    // Octavia Blvd (Hayes Valley)
+    `M ${pt(0.22, -0.22)} L ${pt(0.22, 0.42)}`,
+    // 3rd Street (SoMa -> Mission Bay -> Dogpatch)
+    `M ${pt(0.55, 0.14)} L ${pt(0.66, 0.56)} L ${pt(0.62, 1.3)}`,
+    // 7th Street -> Owens St (Mission Bay)
+    `M ${pt(0.32, 0.28)} L ${pt(0.52, 0.64)} L ${pt(0.72, 0.66)}`,
+    // Folsom St (parallel to Market)
+    `M ${pt(-0.1, 0.62)} L ${pt(0.5, 0.36)} L ${pt(0.86, 0.26)}`,
+    // Townsend / Brannan SoMa corridor
+    `M ${pt(0.08, 0.72)} L ${pt(0.46, 0.48)} L ${pt(0.88, 0.44)}`,
+    // 16th St crosstown (Mission Bay / Dogpatch border)
+    `M ${pt(-0.12, 0.68)} L ${pt(0.88, 0.68)}`,
+    // 20th St / Mariposa (Dogpatch)
+    `M ${pt(0.14, 0.85)} L ${pt(0.86, 0.85)}`,
+    // Geary / Fell east-west (Hayes Valley)
+    `M ${pt(-0.15, 0.24)} L ${pt(0.46, 0.24)}`,
+    `M ${pt(-0.15, 0.08)} L ${pt(0.78, 0.08)}`,
+  ];
 
-    // 1. Mineral daylight base map ground (subtle botanical undertone, zero stark white)
-    ctx.fillStyle = '#EAEFE9';
-    ctx.fillRect(0, 0, width, height);
+  // Primary boulevards (Market St diagonal + Embarcadero waterfront)
+  const primaryBoulevards = [
+    `M ${pt(-0.18, 0.47)} L ${pt(0.42, 0.26)} L ${pt(0.86, 0.14)}`,
+    `M ${pt(0.72, -0.24)} Q ${pt(0.82, 0.15)} ${pt(0.85, 0.42)} L ${pt(0.82, 0.54)}`,
+  ];
 
-    // Subtle urban street blocks
-    ctx.strokeStyle = 'rgba(19, 26, 24, 0.042)';
-    ctx.lineWidth = 1;
-    const gridStep = 34;
-    const gxStart = ((pan.x % gridStep) + gridStep) % gridStep;
-    const gyStart = ((pan.y % gridStep) + gridStep) % gridStep;
-    for (let x = gxStart; x < width; x += gridStep) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-    for (let y = gyStart; y < height; y += gridStep) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
+  // Elevated freeways (I-80 Bay Bridge approach & I-280 southern sweep)
+  const highways = [
+    `M ${pt(-0.15, 0.67)} Q ${pt(0.34, 0.56)} ${pt(0.62, 0.4)} T ${pt(1.22, 0.22)}`,
+    `M ${pt(0.28, 0.58)} Q ${pt(0.35, 0.74)} ${pt(0.34, 1.32)}`,
+  ];
 
-    // 2. Botanical park patches (Tao Đàn, Thảo Cầm Viên, Công viên Sala, Hồ Bán Nguyệt)
-    const parks = [
-      { x: 0.27, y: 0.36, w: 0.12, h: 0.11, r: 10 },
-      { x: 0.45, y: 0.25, w: 0.13, h: 0.13, r: 12 },
-      { x: 0.67, y: 0.54, w: 0.18, h: 0.16, r: 14 },
-      { x: 0.34, y: 0.72, w: 0.17, h: 0.14, r: 12 },
-      { x: 0.07, y: 0.26, w: 0.12, h: 0.12, r: 10 },
-    ];
-    ctx.fillStyle = '#D5E5DB';
-    for (const p of parks) {
-      drawRoundedRect(
-        ctx,
-        mapToScreenX(p.x),
-        mapToScreenY(p.y),
-        p.w * width,
-        p.h * safeH,
-        p.r,
-      );
-      ctx.fill();
-    }
+  // Local street fabric (authentic SF orthogonal west + angled SoMa grid)
+  const localStreets = [
+    // Hayes Valley / Civic orthogonal fabric
+    `M ${pt(-0.1, 0.16)} L ${pt(0.42, 0.16)}`,
+    `M ${pt(-0.1, 0.32)} L ${pt(0.31, 0.32)}`,
+    `M ${pt(0.06, -0.18)} L ${pt(0.06, 0.44)}`,
+    `M ${pt(0.3, -0.18)} L ${pt(0.3, 0.31)}`,
+    `M ${pt(0.42, -0.18)} L ${pt(0.42, 0.26)}`,
+    `M ${pt(0.56, -0.18)} L ${pt(0.56, 0.22)}`,
+    // SoMa angled grid (parallel & perpendicular to Market)
+    `M ${pt(0.18, 0.38)} L ${pt(0.42, 0.65)}`,
+    `M ${pt(0.38, 0.29)} L ${pt(0.64, 0.57)}`,
+    `M ${pt(0.48, 0.25)} L ${pt(0.75, 0.53)}`,
+    `M ${pt(0.64, 0.19)} L ${pt(0.86, 0.41)}`,
+    `M ${pt(0.18, 0.54)} L ${pt(0.76, 0.3)}`,
+    `M ${pt(0.26, 0.63)} L ${pt(0.82, 0.38)}`,
+    // Mission Bay & Dogpatch orthogonal grid
+    `M ${pt(0.34, 0.76)} L ${pt(0.86, 0.76)}`,
+    `M ${pt(0.34, 0.94)} L ${pt(0.86, 0.94)}`,
+    `M ${pt(0.48, 0.62)} L ${pt(0.48, 1.25)}`,
+    `M ${pt(0.74, 0.6)} L ${pt(0.74, 1.2)}`,
+  ];
 
-    // 3. Saigon River corridor winding cleanly between Q1, Thủ Thiêm, Thảo Điền & Q7
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(mapToScreenX(0.95), -20);
-    ctx.bezierCurveTo(
-      mapToScreenX(0.74),
-      mapToScreenY(0.1),
-      mapToScreenX(0.68),
-      mapToScreenY(0.32),
-      mapToScreenX(0.51),
-      mapToScreenY(0.41),
-    );
-    ctx.bezierCurveTo(
-      mapToScreenX(0.45),
-      mapToScreenY(0.47),
-      mapToScreenX(0.53),
-      mapToScreenY(0.67),
-      mapToScreenX(0.69),
-      mapToScreenY(0.81),
-    );
-    ctx.bezierCurveTo(
-      mapToScreenX(0.78),
-      mapToScreenY(0.92),
-      mapToScreenX(0.73),
-      height - 10,
-      mapToScreenX(0.66),
-      height + 30,
-    );
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#BBD5D0';
-    ctx.lineWidth = 26;
-    ctx.stroke();
-    ctx.strokeStyle = '#CFE4E0';
-    ctx.lineWidth = 20;
-    ctx.stroke();
-    ctx.restore();
+  // Subtle architectural land blocks for authentic urban texture
+  const urbanBlocks = [
+    { x: 0.08, y: 0.1, w: 0.055, h: 0.045, r: 3 },
+    { x: 0.24, y: 0.1, w: 0.05, h: 0.045, r: 3 },
+    { x: 0.45, y: 0.09, w: 0.08, h: 0.055, r: 4 },
+    { x: 0.59, y: 0.09, w: 0.075, h: 0.055, r: 4 },
+    { x: 0.38, y: 0.36, w: 0.07, h: 0.055, r: 4 },
+    { x: 0.22, y: 0.46, w: 0.075, h: 0.055, r: 4 },
+    { x: 0.52, y: 0.47, w: 0.075, h: 0.05, r: 4 },
+    { x: 0.42, y: 0.61, w: 0.08, h: 0.05, r: 4 },
+    { x: 0.52, y: 0.72, w: 0.075, h: 0.055, r: 4 },
+    { x: 0.37, y: 0.78, w: 0.08, h: 0.055, r: 4 },
+    { x: 0.65, y: 0.72, w: 0.07, h: 0.06, r: 4 },
+    { x: 0.5, y: 0.88, w: 0.085, h: 0.055, r: 4 },
+  ];
 
-    // Kênh Tẻ canal separating Q1/Q4 and Q7
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(mapToScreenX(-0.08), mapToScreenY(0.66));
-    ctx.quadraticCurveTo(
-      mapToScreenX(0.31),
-      mapToScreenY(0.63),
-      mapToScreenX(0.58),
-      mapToScreenY(0.69),
-    );
-    ctx.strokeStyle = '#CFE4E0';
-    ctx.lineWidth = 8;
-    ctx.stroke();
-    ctx.restore();
+  // Soft muted sage SF parks (Patricia's Green, Yerba Buena, South Park, Mission Creek, Crane Cove)
+  const parks = [
+    { x: 0.07, y: 0.18, w: 0.12, h: 0.075, r: 7 },
+    { x: 0.47, y: 0.25, w: 0.1, h: 0.085, r: 8 },
+    { x: 0.61, y: 0.42, w: 0.085, h: 0.055, r: 10 },
+    { x: 0.64, y: 0.535, w: 0.14, h: 0.04, r: 6 },
+    { x: 0.1, y: 0.55, w: 0.13, h: 0.095, r: 9 },
+    { x: 0.7, y: 0.79, w: 0.13, h: 0.09, r: 9 },
+  ];
 
-    // 4. Arterial roads & bridges across TP.HCM
-    const roads: [number, number, number, number, number][] = [
-      // Trường Sơn -> Nam Kỳ Khởi Nghĩa -> Q1
-      [0.12, 0.06, 0.42, 0.54, 2.8],
-      // Đại lộ Võ Văn Kiệt -> Hầm Thủ Thiêm -> Mai Chí Thọ
-      [-0.04, 0.53, 1.04, 0.49, 3.0],
-      // Điện Biên Phủ -> Cầu Sài Gòn -> Xa lộ Hà Nội
-      [0.12, 0.39, 1.02, 0.16, 2.6],
-      // Cầu Ba Son -> Thủ Thiêm
-      [0.37, 0.42, 0.65, 0.45, 2.2],
-      // Nguyễn Hữu Thọ -> Nguyễn Văn Linh (Q7)
-      [0.44, 0.51, 0.48, 1.04, 2.5],
-      [0.06, 0.81, 0.92, 0.81, 2.4],
-      // Nguyễn Cơ Thạch (Sala)
-      [0.64, 0.32, 0.84, 0.78, 1.8],
-    ];
-    for (const [x1, y1, x2, y2, lw] of roads) {
-      ctx.beginPath();
-      ctx.moveTo(mapToScreenX(x1), mapToScreenY(y1));
-      ctx.lineTo(mapToScreenX(x2), mapToScreenY(y2));
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(250, 251, 251, 0.94)';
-      ctx.lineWidth = lw + 1.8;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(19, 26, 24, 0.13)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-    }
+  const orderedStations = [...stations].sort((a, b) => {
+    if (a.id === selectedStationId) return 1;
+    if (b.id === selectedStationId) return -1;
+    return 0;
+  });
 
-    // 5. Calm neighborhood orientation labels (positioned in open land corridors clear of pins)
-    ctx.font = '600 9.5px "Be Vietnam Pro", sans-serif';
-    ctx.fillStyle = 'rgba(66, 82, 77, 0.72)';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('TÂN BÌNH', mapToScreenX(0.16), mapToScreenY(0.06));
-    ctx.fillText('QUẬN 1', mapToScreenX(0.11), mapToScreenY(0.3));
-    ctx.fillText('THẢO ĐIỀN', mapToScreenX(0.86), mapToScreenY(0.08));
-    ctx.fillText('THỦ THIÊM', mapToScreenX(0.86), mapToScreenY(0.51));
-    ctx.fillText('PHÚ MỸ HƯNG', mapToScreenX(0.19), mapToScreenY(0.9));
-
-    // 6. User current vehicle location (Q1 near Bến Thành / Lê Lợi)
-    const ux = mapToScreenX(0.2);
-    const uy = mapToScreenY(0.6);
-
-    // Draw subtle route preview curve from user car to selected station
-    const selectedStation = stations.find((s) => s.id === selectedStationId);
-    if (selectedStation) {
-      const sx = mapToScreenX(selectedStation.mapX);
-      const sy = mapToScreenY(selectedStation.mapY);
-      const midX = (ux + sx) / 2;
-      const midY = (uy + sy) / 2 - 14;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(ux, uy);
-      ctx.quadraticCurveTo(midX, midY, sx, sy);
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(14, 122, 95, 0.52)';
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Calibrated static aperture marker for user position (zero idle animation)
-    ctx.beginPath();
-    ctx.arc(ux, uy, recenterHighlight ? 20 : 14, 0, Math.PI * 2);
-    ctx.fillStyle = recenterHighlight
-      ? 'rgba(14, 122, 95, 0.22)'
-      : 'rgba(14, 122, 95, 0.13)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(ux, uy, 6.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#0E7A5F';
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#FAFBFB';
-    ctx.stroke();
-
-    // 7. Render interactive human-outcome station pins
-    const boxes: PinHitBox[] = [];
-    const ordered = [...stations].sort((a, b) => {
-      if (a.id === selectedStationId) return 1;
-      if (b.id === selectedStationId) return -1;
-      return 0;
-    });
-
-    for (const st of ordered) {
-      const cx = mapToScreenX(st.mapX);
-      const cy = mapToScreenY(st.mapY);
-      const isSelected = st.id === selectedStationId;
-      const isHovered = st.id === hoveredId;
-      const isMatched = matchedStationIds.has(st.id);
-      const isFull = st.availablePorts === 0;
-
-      const label = pinText(st, isSelected);
-      ctx.font = isSelected
-        ? '600 12px "Be Vietnam Pro", sans-serif'
-        : '600 11px "Be Vietnam Pro", sans-serif';
-      const textW = ctx.measureText(label).width;
-      const pillW = Math.round(textW + (isSelected ? 30 : 26));
-      const pillH = isSelected ? 30 : 26;
-      const rawX = Math.round(cx - pillW / 2);
-      const x = Math.max(10, Math.min(width - pillW - 10, rawX));
-      const y = Math.round(cy - pillH - 6);
-      const stemX = Math.max(x + 12, Math.min(x + pillW - 12, cx));
-
-      boxes.push({
-        station: st,
-        cx: x + pillW / 2,
-        cy: y + pillH / 2,
-        w: Math.max(48, pillW + 14),
-        h: Math.max(44, pillH + 18),
-      });
-
-      ctx.save();
-      ctx.globalAlpha = isMatched || isSelected ? 1 : 0.36;
-
-      // Focus aperture ring on active/hovered pin
-      if (isSelected || isHovered) {
-        drawRoundedRect(ctx, x - 4, y - 4, pillW + 8, pillH + 8, 18);
-        ctx.fillStyle = isSelected
-          ? 'rgba(14, 122, 95, 0.22)'
-          : 'rgba(19, 26, 24, 0.10)';
-        ctx.fill();
-      }
-
-      // Soft static drop shadow under pin capsule
-      ctx.fillStyle = 'rgba(19, 26, 24, 0.14)';
-      drawRoundedRect(ctx, x, y + 2, pillW, pillH, pillH / 2);
-      ctx.fill();
-
-      // Pin capsule body
-      drawRoundedRect(ctx, x, y, pillW, pillH, pillH / 2);
-      ctx.fillStyle = isSelected ? '#0E7A5F' : '#FAFBFB';
-      ctx.fill();
-      ctx.lineWidth = isSelected ? 1.5 : 1;
-      ctx.strokeStyle = isSelected ? '#0A624C' : 'rgba(17, 24, 22, 0.20)';
-      ctx.stroke();
-
-      // Pointer stem triangle anchoring pin to exact map spot
-      ctx.beginPath();
-      ctx.moveTo(stemX - 5, y + pillH - 1);
-      ctx.lineTo(stemX + 5, y + pillH - 1);
-      ctx.lineTo(stemX, y + pillH + 5);
-      ctx.closePath();
-      ctx.fillStyle = isSelected ? '#0E7A5F' : '#FAFBFB';
-      ctx.fill();
-
-      // Anchor point dot
-      ctx.beginPath();
-      ctx.arc(stemX, cy, isSelected ? 3.5 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = isSelected ? '#0E7A5F' : 'rgba(19, 26, 24, 0.35)';
-      ctx.fill();
-
-      // Availability status dot inside pill
-      const dotColor = isSelected
-        ? '#A7F3D0'
-        : isFull
-          ? '#A62929'
-          : st.availablePorts === 1
-            ? '#B4690E'
-            : '#0E7A5F';
-      ctx.beginPath();
-      ctx.arc(x + 11, y + pillH / 2, 3.4, 0, Math.PI * 2);
-      ctx.fillStyle = dotColor;
-      ctx.fill();
-
-      // Human outcome text
-      ctx.fillStyle = isSelected ? '#FAFBFB' : '#131A18';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, x + 19, y + pillH / 2 + 0.5);
-
-      // Selected station short name tag cleanly below anchor point
-      if (isSelected) {
-        ctx.font = '600 11px "Be Vietnam Pro", sans-serif';
-        const nameW = ctx.measureText(st.shortName).width;
-        const tagW = Math.round(nameW + 14);
-        const tagH = 20;
-        const tx = Math.max(10, Math.min(width - tagW - 10, Math.round(stemX - tagW / 2)));
-        const ty = Math.round(cy + 6);
-        drawRoundedRect(ctx, tx, ty, tagW, tagH, 10);
-        ctx.fillStyle = 'rgba(250, 251, 251, 0.94)';
-        ctx.fill();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(17, 24, 22, 0.14)';
-        ctx.stroke();
-
-        ctx.fillStyle = '#131A18';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(st.shortName, tx + tagW / 2, ty + tagH / 2 + 0.5);
-      }
-
-      ctx.restore();
-    }
-
-    hitBoxesRef.current = boxes;
-    ctx.restore();
-  }, [hoveredId, matchedStationIds, pan.x, pan.y, recenterHighlight, selectedStationId, sheetDetent, stations]);
-
-  useEffect(() => {
-    drawMap();
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => drawMap());
-    ro.observe(container);
-    return () => ro.disconnect();
-  }, [drawMap]);
-
-  const findHitStation = (clientX: number, clientY: number): EvStation | null => {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    const boxes = hitBoxesRef.current;
-    for (let i = boxes.length - 1; i >= 0; i--) {
-      const b = boxes[i];
-      if (Math.abs(x - b.cx) <= b.w / 2 && Math.abs(y - b.cy) <= b.h / 2) {
-        return b.station;
-      }
-    }
-    return null;
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const onPin = Boolean(target?.closest('[data-map-pin="true"]'));
     dragRef.current = {
       active: true,
       moved: false,
@@ -463,69 +219,372 @@ export function CityEvMap({
       startY: e.clientY,
       originX: pan.x,
       originY: pan.y,
+      startedOnPin: onPin,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (dragRef.current.active) {
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
-        dragRef.current.moved = true;
-      }
-      if (dragRef.current.moved) {
-        const nextX = Math.max(-96, Math.min(96, dragRef.current.originX + dx));
-        const nextY = Math.max(-84, Math.min(84, dragRef.current.originY + dy));
-        setPan({ x: nextX, y: nextY });
-      }
-      return;
-    }
-
-    if (e.pointerType === 'touch') return;
-    const hit = findHitStation(e.clientX, e.clientY);
-    const nextId = hit?.id ?? null;
-    if (nextId !== hoveredId) {
-      setHoveredId(nextId);
+    if (!onPin) {
+      e.currentTarget.setPointerCapture(e.pointerId);
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const wasMoved = dragRef.current.moved;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || dragRef.current.startedOnPin) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (!dragRef.current.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      dragRef.current.moved = true;
+      setIsDragging(true);
+    }
+    if (dragRef.current.moved) {
+      const nextX = Math.max(-88, Math.min(88, dragRef.current.originX + dx));
+      const nextY = Math.max(-76, Math.min(76, dragRef.current.originY + dy));
+      setPan({ x: nextX, y: nextY });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const { moved, startedOnPin } = dragRef.current;
     dragRef.current.active = false;
     dragRef.current.moved = false;
+    setIsDragging(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (wasMoved) return;
-
-    const hit = findHitStation(e.clientX, e.clientY);
-    if (hit) {
-      onSelectStation(hit);
-    } else {
+    if (!moved && !startedOnPin) {
       onTapMapBackground?.();
     }
   };
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-full h-full select-none">
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          dragRef.current.active = false;
-          dragRef.current.moved = false;
-        }}
-        onPointerLeave={() => {
-          if (!dragRef.current.active) setHoveredId(null);
-        }}
-        aria-label="Bản đồ các trạm sạc xe điện quanh bạn tại TP.HCM — chạm ghim để xem cổng trống và bắt đầu sạc"
-        className={`block w-full h-full touch-none ${
-          hoveredId ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
-        }`}
-      />
+    <div
+      ref={containerRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        dragRef.current.active = false;
+        dragRef.current.moved = false;
+        setIsDragging(false);
+      }}
+      role="region"
+      aria-label="San Francisco EV charging map — tap any station pin to view open bays and start charging"
+      className={[
+        'absolute inset-0 w-full h-full select-none overflow-hidden bg-[#F1F3F0] touch-none',
+        isDragging ? 'cursor-grabbing' : 'cursor-grab',
+      ].join(' ')}
+    >
+      {/* Unified GPU-composited spatial map + pin layer */}
+      <div
+        style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }}
+        className={[
+          'absolute inset-0 w-full h-full',
+          isDragging ? '' : 'transition-transform duration-300 ease-out',
+        ].join(' ')}
+      >
+        {/* Crisp Apple Maps / Rivian SVG San Francisco Cartography Backdrop */}
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          className="block w-full h-full overflow-visible pointer-events-none"
+          aria-hidden="true"
+        >
+          {/* 1. Mineral Alabaster Land Base (oversized for seamless pan bleed) */}
+          <rect
+            x={-160}
+            y={-160}
+            width={width + 320}
+            height={height + 320}
+            fill="#F1F3F0"
+          />
+
+          {/* 2. Subtle Urban Block Parcels */}
+          <g fill="#E8ECE7">
+            {urbanBlocks.map((b, idx) => (
+              <rect
+                key={idx}
+                x={sx(b.x)}
+                y={sy(b.y)}
+                width={b.w * width}
+                height={b.h * safeH}
+                rx={b.r}
+              />
+            ))}
+          </g>
+
+          {/* 3. Soft Muted Sage Parks */}
+          <g fill="#D8E8DC" stroke="#C5DACB" strokeWidth={0.9}>
+            {parks.map((p, idx) => (
+              <rect
+                key={idx}
+                x={sx(p.x)}
+                y={sy(p.y)}
+                width={p.w * width}
+                height={p.h * safeH}
+                rx={p.r}
+              />
+            ))}
+          </g>
+
+          {/* 4. San Francisco Bay Waterway + Coastal Contour + Embarcadero Piers */}
+          <path d={bayWaterPath} fill="#D9ECF4" />
+          <path
+            d={bayWaterPath}
+            fill="none"
+            stroke="#C7E2EE"
+            strokeWidth={6}
+            strokeLinejoin="round"
+            opacity={0.65}
+          />
+          <path
+            d={bayWaterPath}
+            fill="none"
+            stroke="#B6D7E6"
+            strokeWidth={1.2}
+            strokeLinejoin="round"
+          />
+
+          {/* Architectural Embarcadero Pier Slips */}
+          <g fill="#EEF1EE" stroke="#BEDAE7" strokeWidth={0.9}>
+            <polygon
+              points={`${pt(0.81, 0.14)} ${pt(0.91, 0.1)} ${pt(0.925, 0.125)} ${pt(0.825, 0.165)}`}
+            />
+            <polygon
+              points={`${pt(0.85, 0.27)} ${pt(0.95, 0.235)} ${pt(0.962, 0.26)} ${pt(0.862, 0.295)}`}
+            />
+            <polygon
+              points={`${pt(0.875, 0.44)} ${pt(0.975, 0.415)} ${pt(0.985, 0.44)} ${pt(0.885, 0.465)}`}
+            />
+            <polygon
+              points={`${pt(0.87, 0.87)} ${pt(0.97, 0.865)} ${pt(0.97, 0.895)} ${pt(0.865, 0.9)}`}
+            />
+          </g>
+
+          {/* 5. Local Street Hierarchy (casing + crisp white surface) */}
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {localStreets.map((d, idx) => (
+              <path key={`lc-${idx}`} d={d} stroke="#DCE2DC" strokeWidth={2.3} />
+            ))}
+            {localStreets.map((d, idx) => (
+              <path key={`lf-${idx}`} d={d} stroke="#FFFFFF" strokeWidth={1.35} />
+            ))}
+          </g>
+
+          {/* 6. Secondary Avenues (refined casing + white fill) */}
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {secondaryRoads.map((d, idx) => (
+              <path key={`sc-${idx}`} d={d} stroke="#CFD8D2" strokeWidth={4.6} />
+            ))}
+            {secondaryRoads.map((d, idx) => (
+              <path key={`sf-${idx}`} d={d} stroke="#FFFFFF" strokeWidth={2.9} />
+            ))}
+          </g>
+
+          {/* 7. Primary Boulevards (Market St & The Embarcadero) */}
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {primaryBoulevards.map((d, idx) => (
+              <path key={`pc-${idx}`} d={d} stroke="#C7D2CB" strokeWidth={6.6} />
+            ))}
+            {primaryBoulevards.map((d, idx) => (
+              <path key={`pf-${idx}`} d={d} stroke="#FFFFFF" strokeWidth={4.6} />
+            ))}
+          </g>
+
+          {/* 8. Elevated Highways (I-80 & I-280 with subtle elevation offset & warm cream fill) */}
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {highways.map((d, idx) => (
+              <path
+                key={`hs-${idx}`}
+                d={d}
+                transform="translate(0, 1.8)"
+                stroke="rgba(19, 26, 24, 0.085)"
+                strokeWidth={8.6}
+              />
+            ))}
+            {highways.map((d, idx) => (
+              <path key={`hc-${idx}`} d={d} stroke="#C5CEC7" strokeWidth={7.8} />
+            ))}
+            {highways.map((d, idx) => (
+              <path key={`hf-${idx}`} d={d} stroke="#F7F3E6" strokeWidth={5.6} />
+            ))}
+            {highways.map((d, idx) => (
+              <path
+                key={`hd-${idx}`}
+                d={d}
+                stroke="#E4DCC4"
+                strokeWidth={0.75}
+                strokeDasharray="6 4"
+              />
+            ))}
+          </g>
+
+          {/* 9. Quiet Cartographic Neighborhood Labels (positioned cleanly clear of pins) */}
+          <g
+            fontFamily='"Plus Jakarta Sans", -apple-system, sans-serif'
+            fontSize={9}
+            fontWeight={600}
+            letterSpacing="0.11em"
+            textAnchor="middle"
+            fill="#5D6F68"
+            stroke="#F1F3F0"
+            strokeWidth={3}
+            paintOrder="stroke"
+          >
+            <text x={sx(0.16)} y={sy(0.11)}>
+              HAYES VALLEY
+            </text>
+            <text x={sx(0.67)} y={sy(0.035)}>
+              EMBARCADERO
+            </text>
+            <text x={sx(0.49)} y={sy(0.4)}>
+              SOMA
+            </text>
+            <text x={sx(0.56)} y={sy(0.75)}>
+              MISSION BAY
+            </text>
+            <text x={sx(0.7)} y={sy(0.93)}>
+              DOGPATCH
+            </text>
+          </g>
+
+          {/* Water body cartographic label */}
+          <g
+            fontFamily='"Plus Jakarta Sans", -apple-system, sans-serif'
+            fontSize={8.5}
+            fontWeight={600}
+            letterSpacing="0.14em"
+            textAnchor="middle"
+            fill="#5C8598"
+          >
+            <text x={sx(0.955)} y={sy(0.69)}>
+              S.F.
+            </text>
+            <text x={sx(0.955)} y={sy(0.725)}>
+              BAY
+            </text>
+          </g>
+
+          {/* 10. Active Route Preview Curve */}
+          {routePath && (
+            <g fill="none" strokeLinecap="round">
+              <path d={routePath} stroke="rgba(250, 251, 251, 0.9)" strokeWidth={4.8} />
+              <path
+                d={routePath}
+                stroke="#0E7A5F"
+                strokeWidth={2.2}
+                strokeDasharray="5 5"
+                opacity={0.78}
+              />
+            </g>
+          )}
+
+          {/* 11. Calibrated Static User Vehicle Beacon (zero idle pulse) */}
+          <g>
+            <circle
+              cx={ux}
+              cy={uy}
+              r={recenterHighlight ? 22 : 14}
+              fill={recenterHighlight ? 'rgba(14, 122, 95, 0.22)' : 'rgba(14, 122, 95, 0.13)'}
+            />
+            <circle cx={ux} cy={uy + 1.5} r={7} fill="rgba(19, 26, 24, 0.14)" />
+            <circle cx={ux} cy={uy} r={6.5} fill="#0E7A5F" stroke="#FFFFFF" strokeWidth={2.4} />
+          </g>
+        </svg>
+
+        {/* 12. Interactive Human-Outcome Station Pin Layer (44px+ touch targets, crisp soft shadows) */}
+        <div className="absolute inset-0 pointer-events-none">
+          {orderedStations.map((st) => {
+            const isSelected = st.id === selectedStationId;
+            const isMatched = matchedStationIds.has(st.id);
+            const isFull = st.availablePorts === 0;
+            const label = pinText(st);
+            const px = sx(st.mapX);
+            const py = sy(st.mapY);
+
+            const dotClass = isSelected
+              ? 'bg-[#A7F3D0]'
+              : isFull
+                ? 'bg-status-bad'
+                : st.availablePorts === 1
+                  ? 'bg-[#B4690E]'
+                  : 'bg-accent';
+
+            return (
+              <button
+                key={st.id}
+                type="button"
+                data-map-pin="true"
+                aria-pressed={isSelected}
+                aria-label={`${st.name} — ${label}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectStation(st);
+                }}
+                style={{
+                  left: `${px}px`,
+                  top: `${py}px`,
+                  transform: 'translate3d(-50%, -100%, 0)',
+                }}
+                className={[
+                  'pointer-events-auto absolute min-h-[44px] min-w-[44px] pb-1.5 flex flex-col items-center justify-end',
+                  'group focus-visible:outline-none',
+                  isSelected ? 'z-20' : 'z-10',
+                  isMatched || isSelected ? 'opacity-100' : 'opacity-35',
+                ].join(' ')}
+              >
+                {/* Capsule Pill */}
+                <span
+                  className={[
+                    'relative inline-flex items-center gap-1.5 rounded-full whitespace-nowrap tabular-nums',
+                    'transition-[transform,background-color,border-color,color] duration-150 group-active:scale-[0.96]',
+                    'group-focus-visible:ring-2 group-focus-visible:ring-accent/50',
+                    isSelected
+                      ? 'h-[31px] px-3 bg-accent text-[#FAFBFB] border border-accent-strong shadow-pin-active ring-4 ring-accent/20 text-[12px] font-semibold'
+                      : 'h-[27px] px-2.5 bg-[#FFFFFF] text-ink border border-[#131A18]/12 shadow-pin hover:border-accent/40 text-[11.5px] font-semibold',
+                  ].join(' ')}
+                >
+                  <span
+                    className={`w-[6.5px] h-[6.5px] rounded-full shrink-0 ${dotClass}`}
+                    aria-hidden="true"
+                  />
+                  <span className="leading-[1.2]">{label}</span>
+
+                  {/* Crisp downward caret anchoring pin to exact street spot */}
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      'absolute left-1/2 -bottom-[4.5px] -translate-x-1/2 w-2 h-2 rotate-45',
+                      isSelected
+                        ? 'bg-accent border-r border-b border-accent-strong'
+                        : 'bg-[#FFFFFF] border-r border-b border-[#131A18]/12',
+                    ].join(' ')}
+                  />
+                </span>
+
+                {/* Anchor ground dot */}
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'mt-[5px] rounded-full',
+                    isSelected
+                      ? 'w-2 h-2 bg-accent ring-2 ring-[#FFFFFF]'
+                      : 'w-1.5 h-1.5 bg-[#131A18]/35',
+                  ].join(' ')}
+                />
+
+                {/* Active station name callout cleanly below anchor dot */}
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-full mt-0.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#FFFFFF]/95 border border-[#131A18]/12 shadow-chip text-[11px] font-semibold text-ink whitespace-nowrap leading-[1.35]"
+                  >
+                    {st.shortName}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

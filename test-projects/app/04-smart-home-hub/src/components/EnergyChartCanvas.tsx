@@ -1,52 +1,61 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EVN_TIER_META, formatVnd } from '../data/smartHomeData';
+import {
+  formatHour12,
+  formatUsd,
+  UTILITY_TIER_META,
+} from '../data/smartHomeData';
 import type { HourlyEnergyPoint } from '../types';
 
 interface EnergyChartCanvasProps {
   data: HourlyEnergyPoint[];
   liveKw: number;
+  dailyBudgetUsd: number;
 }
 
 const PAD_LEFT = 12;
-const PAD_RIGHT = 30;
+const PAD_RIGHT = 24;
 const PAD_TOP = 26;
 const PAD_BOTTOM = 26;
 
 export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
   data,
   liveKw,
+  dailyBudgetUsd,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedHour, setSelectedHour] = useState<number>(19);
   const [size, setSize] = useState({ width: 340, height: 184 });
 
-  // Merge live load smoothly into the active evening hour (20:00)
+  // Hourly cap pace derived directly from USD daily cap ($3.00 / 24h = $0.13/hr)
+  const capHourlyUsd = dailyBudgetUsd / 24;
+
+  // Reflect live load smoothly in the active evening hour (8 PM)
   const mergedData = useMemo(() => {
     return data.map((pt) => {
       const kwh =
-        pt.hour === 20 ? Number(Math.max(0.15, liveKw).toFixed(2)) : pt.kwh;
+        pt.hour === 20
+          ? Number(Math.max(0.12, liveKw * 0.55).toFixed(2))
+          : pt.kwh;
       return {
         ...pt,
         kwh,
-        costVnd: Math.round(kwh * pt.rateVnd),
+        costUsd: Number((kwh * pt.rateUsd).toFixed(2)),
       };
     });
   }, [data, liveKw]);
 
-  const { avgCostVnd, peakPoint, takeawayHeadline } = useMemo(() => {
-    const total = mergedData.reduce((acc, p) => acc + p.costVnd, 0);
-    const avg = mergedData.length > 0 ? total / mergedData.length : 0;
+  const { peakPoint, takeawayHeadline } = useMemo(() => {
     const peak = mergedData.reduce(
-      (best, cur) => (cur.costVnd > best.costVnd ? cur : best),
+      (best, cur) => (cur.costUsd > best.costUsd ? cur : best),
       mergedData[0]
     );
     const headline =
-      peak && peak.costVnd >= 5000
-        ? `Tốn tiền nhất lúc ${peak.hour}h–${peak.hour + 1}h vì trùng giờ điện đắt`
-        : `Tiền điện cả ngày nhẹ đều, cao nhất lúc ${peak?.hour ?? 19}h`;
-    return { avgCostVnd: avg, peakPoint: peak, takeawayHeadline: headline };
-  }, [mergedData]);
+      peak && peak.costUsd >= capHourlyUsd * 1.4
+        ? `Highest spend ${formatHour12(peak.hour)}–${formatHour12(peak.hour + 1)} during peak rate`
+        : `Steady low spend today, peaking at ${formatHour12(peak?.hour ?? 19)}`;
+    return { peakPoint: peak, takeawayHeadline: headline };
+  }, [mergedData, capHourlyUsd]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -81,8 +90,8 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
     const plotW = Math.max(120, width - PAD_LEFT - PAD_RIGHT);
     const plotH = Math.max(70, height - PAD_TOP - PAD_BOTTOM);
     const maxCost =
-      Math.max(2500, ...mergedData.map((d) => d.costVnd), avgCostVnd * 1.4) *
-      1.15;
+      Math.max(0.28, ...mergedData.map((d) => d.costUsd), capHourlyUsd * 1.65) *
+      1.16;
 
     // Clean baseline only (zero horizontal gridline clutter)
     const baseY = Math.round(PAD_TOP + plotH) + 0.5;
@@ -107,21 +116,21 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
       );
     }
 
-    // Bars (single human metric: VND cost per hour)
+    // Bars (single human metric: USD cost per hour)
     mergedData.forEach((pt, idx) => {
       const cx = PAD_LEFT + idx * stepX + stepX / 2;
-      const barH = Math.max(3, (pt.costVnd / maxCost) * plotH);
+      const barH = Math.max(3, (pt.costUsd / maxCost) * plotH);
       const x = cx - barW / 2;
       const y = PAD_TOP + plotH - barH;
       const isSelected = idx === selectedHour;
 
       ctx.fillStyle =
         pt.tier === 'peak'
-          ? EVN_TIER_META.peak.color
+          ? UTILITY_TIER_META.peak.color
           : pt.tier === 'offpeak'
-            ? EVN_TIER_META.offpeak.color
-            : EVN_TIER_META.normal.color;
-      ctx.globalAlpha = isSelected ? 1 : 0.72;
+            ? UTILITY_TIER_META.offpeak.color
+            : UTILITY_TIER_META.normal.color;
+      ctx.globalAlpha = isSelected ? 1 : 0.74;
 
       const r = Math.min(3.5, barW / 2, barH / 2);
       ctx.beginPath();
@@ -143,44 +152,46 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
       }
     });
 
-    // Single Reference Anchor: Average Hourly Cost Line (1-second high vs normal judgment)
-    const avgY =
-      Math.round(PAD_TOP + plotH - (avgCostVnd / maxCost) * plotH) + 0.5;
+    // Single Reference Anchor: USD Daily Cap Pace Line
+    const capY =
+      Math.round(PAD_TOP + plotH - (capHourlyUsd / maxCost) * plotH) + 0.5;
     ctx.strokeStyle = 'rgba(27, 25, 23, 0.52)';
     ctx.lineWidth = 1.25;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
-    ctx.moveTo(PAD_LEFT, avgY);
-    ctx.lineTo(PAD_LEFT + plotW, avgY);
+    ctx.moveTo(PAD_LEFT, capY);
+    ctx.lineTo(PAD_LEFT + plotW, capY);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Calm inline label sitting cleanly above the single reference line
-    ctx.font = '600 10.5px "Be Vietnam Pro", system-ui, sans-serif';
+    // Calm inline label sitting cleanly above the single cap reference line
+    ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillStyle = '#4A453E';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
     ctx.fillText(
-      `Trung bình ~${formatVnd(avgCostVnd)}/giờ`,
+      `Daily cap pace · ${formatUsd(capHourlyUsd)}/hr`,
       PAD_LEFT + 2,
-      Math.max(14, avgY - 4)
+      Math.max(14, capY - 4)
     );
 
     // Clean human X-axis hour markers
-    const xTicks = [0, 6, 12, 18, 23];
+    const xTicks: { hr: number; label: string }[] = [
+      { hr: 0, label: '12a' },
+      { hr: 6, label: '6a' },
+      { hr: 12, label: '12p' },
+      { hr: 18, label: '6p' },
+      { hr: 23, label: '11p' },
+    ];
     ctx.fillStyle = '#635C53';
     ctx.font = '500 10.5px "IBM Plex Mono", monospace';
     ctx.textBaseline = 'top';
-    xTicks.forEach((hr) => {
+    xTicks.forEach(({ hr, label }) => {
       const cx = PAD_LEFT + hr * stepX + stepX / 2;
       ctx.textAlign = hr === 0 ? 'left' : 'center';
-      ctx.fillText(
-        `${hr}h`,
-        hr === 0 ? PAD_LEFT : cx,
-        PAD_TOP + plotH + 8
-      );
+      ctx.fillText(label, hr === 0 ? PAD_LEFT : cx, PAD_TOP + plotH + 8);
     });
-  }, [mergedData, avgCostVnd, selectedHour, size]);
+  }, [mergedData, capHourlyUsd, selectedHour, size]);
 
   const pickHourFromClientX = useCallback(
     (clientX: number) => {
@@ -197,46 +208,46 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
   );
 
   const inspected = mergedData[selectedHour] ?? peakPoint ?? mergedData[0];
-  const nextHourLabel = `${String((inspected.hour + 1) % 24).padStart(2, '0')}:00`;
+  const nextHourLabel = formatHour12(inspected.hour + 1);
 
   return (
     <section
-      aria-label="Tiền điện theo từng giờ hôm nay"
-      className="space-y-3 rounded-2xl border border-line bg-elevated p-4"
+      aria-label="Hourly electricity spend today"
+      className="space-y-3 rounded-[20px] border border-line bg-elevated p-4 shadow-card"
     >
       {/* Declarative Takeaway Headline */}
-      <div className="space-y-1">
-        <h2 className="t-card-title text-[15px] font-semibold leading-[1.38] text-ink">
+      <div className="space-y-0.5">
+        <h2 className="t-card-title text-[15px] font-semibold leading-[1.35] text-ink">
           {takeawayHeadline}
         </h2>
         <p className="t-meta text-[12.5px] leading-[1.4] text-ink-2">
-          Chạm vào cột để xem tiền điện từng khung giờ
+          Tap any bar to inspect hourly spend
         </p>
       </div>
 
       {/* Inline Tapped-Hour Readout (Zero Overlapping Tooltips) */}
-      <div className="flex items-center justify-between gap-2 rounded-xl bg-surface/80 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface/80 px-3 py-2">
         <div>
           <p className="font-mono text-[12px] font-medium leading-[1.4] tabular-nums text-ink-2">
             {inspected.label} – {nextHourLabel}
           </p>
           <p className="font-mono text-[15px] font-semibold leading-[1.35] tabular-nums text-ink">
-            Khoảng {formatVnd(inspected.costVnd)}
+            About {formatUsd(inspected.costUsd)}
           </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold leading-[1.4] ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold leading-[1.4] ${
             inspected.tier === 'peak'
               ? 'bg-status-warn-bg text-status-warn-ink'
-              : 'bg-elevated text-ink-2 border border-line'
+              : 'border border-line bg-elevated text-ink-2'
           }`}
         >
           <span
             className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: EVN_TIER_META[inspected.tier].color }}
+            style={{ backgroundColor: UTILITY_TIER_META[inspected.tier].color }}
             aria-hidden="true"
           />
-          {EVN_TIER_META[inspected.tier].label}
+          {UTILITY_TIER_META[inspected.tier].label}
         </span>
       </div>
 
@@ -245,7 +256,7 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Biểu đồ tiền điện theo giờ, khung ${inspected.label} khoảng ${formatVnd(inspected.costVnd)}`}
+          aria-label={`Hourly spend chart, ${inspected.label} about ${formatUsd(inspected.costUsd)}`}
           onPointerDown={(e) => pickHourFromClientX(e.clientX)}
           onPointerMove={(e) => {
             if (e.pointerType === 'mouse' || e.buttons === 1) {
@@ -262,21 +273,23 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2.5 w-2.5 rounded-sm"
-              style={{ backgroundColor: EVN_TIER_META.normal.color }}
+              style={{ backgroundColor: UTILITY_TIER_META.normal.color }}
               aria-hidden="true"
             />
-            Giờ thường
+            Standard
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2.5 w-2.5 rounded-sm"
-              style={{ backgroundColor: EVN_TIER_META.peak.color }}
+              style={{ backgroundColor: UTILITY_TIER_META.peak.color }}
               aria-hidden="true"
             />
-            Giờ điện đắt
+            Peak rate
           </span>
         </div>
-        <span className="text-[11.5px] text-ink-3">Đường đứt: Trung bình</span>
+        <span className="font-mono text-[11.5px] tabular-nums text-ink-3">
+          Dashed: {formatUsd(dailyBudgetUsd)}/day cap
+        </span>
       </div>
     </section>
   );

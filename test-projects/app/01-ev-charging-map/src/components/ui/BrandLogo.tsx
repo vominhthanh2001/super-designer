@@ -32,12 +32,12 @@ export function BrandLogo({ compact = false, iconOnly = false, size = 28 }: Bran
       </svg>
       {!iconOnly && (
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="text-[15px] font-semibold tracking-[-0.015em] text-ink leading-[1.35] whitespace-nowrap">
-            Trạm Xanh
+          <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink leading-[1.35] whitespace-nowrap">
+            VoltWay
           </span>
           {!compact && (
             <span className="font-mono text-[11px] font-medium tracking-[0.04em] text-ink-subtle leading-[1.35] whitespace-nowrap">
-              TP.HCM
+              SF
             </span>
           )}
         </div>

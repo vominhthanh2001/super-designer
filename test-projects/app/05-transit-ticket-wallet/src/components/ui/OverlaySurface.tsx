@@ -109,7 +109,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng bảng"
+              aria-label="Close sheet"
               className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-[10px] inline-flex items-center justify-center text-ink-secondary hover:bg-subtle hover:text-ink transition-colors duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
@@ -143,7 +143,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Đóng hộp thoại"
+                aria-label="Close dialog"
                 className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-[10px] inline-flex items-center justify-center text-ink-secondary hover:bg-subtle hover:text-ink transition-colors duration-150 shrink-0"
               >
                 <X className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />

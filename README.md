@@ -22,9 +22,11 @@ Measured sequentially across **5 blind `no-skill` control apps**, **10 `v2.1.0` 
 
 ## Before & After — `/super-designer renew` & `humanize`
 
-Same Vietnamese domain prompts, same React + Vite + Tailwind starter — blind `no-skill` output vs `Super-Designer v3.0`:
+Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v3.0`:
 
-![No-Skill vs Super-Designer v3.0 Real Screenshots](docs/media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer v3.0 Mobile Head-to-Head](docs/media/sd-card-02-before-after.png)
+
+![No-Skill vs Super-Designer v3.0 Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
 
 ## How It Works — `/super-designer build` & `fix`
 

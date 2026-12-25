@@ -19,7 +19,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-graphite text-graphite-ink border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] hover:bg-graphite-elev active:scale-[0.98]',
   accent:
-    'bg-accent text-[#14171C] font-semibold border border-[#A8621E]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[#D58535] active:scale-[0.98]',
+    'bg-gradient-to-b from-[#E19744] to-[#C67626] text-[#12151A] font-semibold border border-[#A6601C]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] hover:from-[#E7A050] hover:to-[#CE7D2B] active:scale-[0.98]',
   secondary:
     'bg-card text-ink border border-line-strong hover:bg-subtle active:scale-[0.98]',
   dark:

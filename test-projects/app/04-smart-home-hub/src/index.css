@@ -11,40 +11,61 @@
   --dur-page: 130ms;
   --dur-modal: 220ms;
 
-  /* Warm daylight-paper OKLCH-calibrated residential surfaces (60%) */
-  --bg-studio: #E7E2D8;
-  --bg-canvas: #F7F4EE;
-  --bg-surface: #EFEBE2;
-  --bg-surface-high: #E4DFD4;
-  --bg-elevated: #FCFBF8;
+  /* Warm daylight-stone residential surfaces (60%) */
+  --bg-studio: #E6E0D5;
+  --bg-studio-rgb: 230 224 213;
+  --bg-canvas: #F6F2EA;
+  --bg-canvas-rgb: 246 242 234;
+  --bg-surface: #ECE7DC;
+  --bg-surface-rgb: 236 231 220;
+  --bg-surface-high: #E1DACD;
+  --bg-surface-high-rgb: 225 218 205;
+  --bg-elevated: #FDFCF9;
+  --bg-elevated-rgb: 253 252 249;
 
   /* High-contrast warm charcoal ink hierarchy (30% — WCAG AAA/AA for all ages) */
   --ink-1: #1B1917;
+  --ink-1-rgb: 27 25 23;
   --ink-2: #4A453E;
+  --ink-2-rgb: 74 69 62;
   --ink-3: #635C53;
+  --ink-3-rgb: 99 92 83;
 
   /* Single domain-authentic warm pine-teal accent (<= 10%) */
   --accent: #1E5E52;
+  --accent-rgb: 30 94 82;
   --accent-hover: #174B41;
+  --accent-hover-rgb: 23 75 65;
   --accent-soft: #DFEEEA;
+  --accent-soft-rgb: 223 238 234;
   --accent-ink: #134239;
+  --accent-ink-rgb: 19 66 57;
 
   /* Hairline warm architectural borders */
-  --line: rgba(27, 25, 23, 0.11);
-  --line-strong: rgba(27, 25, 23, 0.21);
+  --line: rgba(27, 25, 23, 0.095);
+  --line-strong: rgba(27, 25, 23, 0.18);
 
   /* Calibrated semantic status tones (strictly for alerts, peak tariff & safety lock) */
   --ok-bg: #E0EFE7;
+  --ok-bg-rgb: 224 239 231;
   --ok-ink: #164C32;
+  --ok-ink-rgb: 22 76 50;
   --ok-dot: #1E6B47;
+  --ok-dot-rgb: 30 107 71;
 
   --warn-bg: #F6EBDC;
+  --warn-bg-rgb: 246 235 220;
   --warn-ink: #6A4109;
+  --warn-ink-rgb: 106 65 9;
   --warn-dot: #B46914;
+  --warn-dot-rgb: 180 105 20;
 
   --bad-bg: #F5E2E0;
+  --bad-bg-rgb: 245 226 224;
   --bad-ink: #7D221D;
+  --bad-ink-rgb: 125 34 29;
   --bad-dot: #B5352E;
+  --bad-dot-rgb: 181 53 46;
 }
 
 @layer base {
@@ -52,7 +73,7 @@
   body,
   #root {
     min-height: 100dvh;
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color: var(--ink-1);
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
@@ -70,11 +91,11 @@
 
 /* Elder-friendly large-text mode: cleanly scales readable copy without breaking layout */
 #phone-shell[data-text-scale='large'] .t-verdict {
-  font-size: 19px;
+  font-size: 18.5px;
 }
 
 #phone-shell[data-text-scale='large'] .t-card-title {
-  font-size: 15.5px;
+  font-size: 15px;
 }
 
 #phone-shell[data-text-scale='large'] .t-meta {
@@ -82,7 +103,7 @@
 }
 
 #phone-shell[data-text-scale='large'] .t-kpi {
-  font-size: 27px;
+  font-size: 26px;
 }
 
 /* Safe-area helpers */
@@ -152,7 +173,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(252, 251, 248, 0.72) 50%,
+    rgba(253, 252, 249, 0.72) 50%,
     transparent 100%
   );
   animation: skeleton-sweep 1.35s var(--ease-style) infinite;
@@ -186,6 +207,10 @@
   transition:
     transform var(--dur-micro) var(--ease-style),
     opacity var(--dur-micro) var(--ease-style);
+}
+
+.meter-fill {
+  transition: clip-path 220ms var(--ease-style);
 }
 
 /* Tactile slider (48px touch zone, high-contrast thumb for older hands) */
@@ -281,5 +306,10 @@
 }
 
 /* Hide desktop OS scrollbar tracks inside mobile shell feed */
-main.overflow-y-auto { scrollbar-width: none; -ms-overflow-style: none; }
-main.overflow-y-auto::-webkit-scrollbar { display: none; }
+main.overflow-y-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+main.overflow-y-auto::-webkit-scrollbar {
+  display: none;
+}

@@ -20,27 +20,27 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
   const netSevenDayDelta = SEVEN_DAY_SLEEP.reduce((acc, p) => acc + p.debtDeltaMin, 0);
   const weekHeadline =
     netSevenDayDelta >= 0
-      ? 'Tuần này bạn ngủ đủ mục tiêu'
-      : 'Tuần này ngủ gần đủ, chỉ thiếu nhẹ';
+      ? 'You met your sleep goal this week'
+      : 'Close to goal across the last 7 nights';
 
   return (
     <div className="space-y-3.5">
       {/* Story-First Sleep Quality Breakdown */}
       <section
-        aria-label="Chất lượng giấc ngủ đêm qua"
+        aria-label="Sleep stage breakdown"
         className="rounded-2xl bg-elevated border border-line specular-top p-4 space-y-3.5"
       >
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0">
-            <h1 className="font-display text-[17px] font-semibold leading-[1.3] tracking-[-0.015em] text-ink">
-              {privacyLocked ? 'Các khoảng giấc ngủ' : night.sleepQualityHeadline}
+            <h1 className="font-display text-[17px] font-semibold leading-[1.3] tracking-[-0.015em] text-ink [text-wrap:balance]">
+              {privacyLocked ? 'Sleep stages' : night.sleepQualityHeadline}
             </h1>
-            <p className="text-[12px] text-ink-3 leading-[1.4] mt-0.5">
+            <p className="text-[12px] text-ink-3 leading-[1.4] mt-0.5 tabular-nums">
               {night.bedtimeLabel} → {night.waketimeLabel} · {night.dateFull}
             </p>
           </div>
           <span className="font-mono text-[15px] font-semibold tabular-nums text-ink shrink-0">
-            {privacyLocked ? '••g ••p' : formatDuration(night.sleepDurationMin)}
+            {privacyLocked ? '••h ••m' : formatDuration(night.sleepDurationMin)}
           </span>
         </div>
 
@@ -48,7 +48,7 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
         <div
           className="flex h-3 w-full overflow-hidden rounded-full bg-canvas gap-0.5 p-0.5 border border-line"
           role="img"
-          aria-label="Thanh tỷ lệ các khoảng giấc ngủ"
+          aria-label="Sleep stage proportions bar"
         >
           {night.stages.map((s) => (
             <div
@@ -62,7 +62,7 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
           ))}
         </div>
 
-        {/* Structurally Indented Plain-Vietnamese Stage Rows */}
+        {/* Structurally Indented Plain-English Stage Rows */}
         <div className="ml-1.5 pl-3 border-l border-line-strong space-y-2.5">
           {night.stages.map((s) => (
             <div key={s.stage} className="flex items-center justify-between gap-2">
@@ -93,35 +93,35 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
 
         {privacyLocked && (
           <div className="pt-2 flex items-center justify-between gap-2 border-t border-line">
-            <span className="text-[12px] text-ink-3">Số liệu đang được che riêng tư</span>
+            <span className="text-[12px] text-ink-3">Numbers hidden in privacy mode</span>
             <Button
               variant="ghost"
               compact
               icon={<Lock className="h-3.5 w-3.5" strokeWidth={1.45} />}
               onClick={onUnlockPrivacy}
             >
-              Hiện lại
+              Show
             </Button>
           </div>
         )}
       </section>
 
-      {/* Story-First 7-Day Sleep Rhythm Chart (1 Clear Target Line) */}
+      {/* Story-First 7-Day Sleep Rhythm Chart (1 Clear Goal Line) */}
       <section
-        aria-label="Nhịp ngủ 7 ngày gần đây"
+        aria-label="Seven-day sleep rhythm"
         className="rounded-2xl bg-surface border border-line specular-top p-4 space-y-3"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="font-display text-[15.5px] font-semibold leading-[1.35] text-ink">
+            <h2 className="font-display text-[15.5px] font-semibold leading-[1.35] text-ink [text-wrap:balance]">
               {weekHeadline}
             </h2>
             <p className="text-[12px] text-ink-3 leading-[1.4] mt-0.5">
-              Đường nét đứt là mục tiêu 7g 30p mỗi đêm
+              Dashed line marks your 7h 30m nightly goal
             </p>
           </div>
           <span
-            className={`text-[12px] font-semibold tabular-nums shrink-0 pt-0.5 ${
+            className={`font-mono text-[12px] font-semibold tabular-nums shrink-0 pt-0.5 ${
               netSevenDayDelta >= 0 ? 'text-sage' : 'text-accent'
             }`}
           >
@@ -131,25 +131,25 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
 
         <SleepDebtCanvas
           points={SEVEN_DAY_SLEEP}
-          selectedNightId={night.id}
+          selectedNightId="2026-12-24"
           privacyLocked={privacyLocked}
         />
       </section>
 
       {/* Plain-Language Sleep Observations */}
       <section
-        aria-label="Điều ảnh hưởng giấc ngủ đêm qua"
+        aria-label="Sleep factors"
         className="rounded-2xl bg-surface border border-line specular-top px-4 pt-3.5 pb-1"
       >
         <h2 className="font-display text-[15px] font-semibold leading-[1.35] text-ink mb-1">
-          Điều gì giúp giấc ngủ đêm qua?
+          What shaped your sleep?
         </h2>
         <div>
           {night.insights.map((item, idx) => (
             <Collapsible
               key={item.id}
               title={item.title}
-              trailing={privacyLocked ? 'Ẩn' : item.metric}
+              trailing={privacyLocked ? 'Hidden' : item.metric}
               defaultOpen={idx === 0}
               indent
             >

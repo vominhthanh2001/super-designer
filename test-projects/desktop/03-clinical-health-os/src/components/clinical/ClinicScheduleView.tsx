@@ -14,9 +14,9 @@ interface ClinicScheduleViewProps {
 }
 
 const ROOM_STATUS_TONE: Record<'active' | 'busy' | 'ready', { label: string; tone: StatusTone }> = {
-  busy: { label: 'Gần đầy lịch', tone: 'warn' },
-  active: { label: 'Đang khám', tone: 'ok' },
-  ready: { label: 'Sẵn sàng', tone: 'neutral' },
+  busy: { label: 'Near Capacity', tone: 'warn' },
+  active: { label: 'In Session', tone: 'ok' },
+  ready: { label: 'Available', tone: 'neutral' },
 };
 
 function formatHour(h: number): string {
@@ -41,7 +41,7 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
 
   const roomOptions = useMemo<ComboboxOption<string>[]>(() => {
     return [
-      { value: 'all', label: 'Tất cả phòng khám' },
+      { value: 'all', label: 'All Exam Rooms' },
       ...rooms.map((r) => ({
         value: r.roomCode,
         label: `${r.roomCode} · ${r.specialty}`,
@@ -64,7 +64,7 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div className="lg:col-span-8">
-        <div className="rounded-[10px] border border-line bg-surface">
+        <div className="rounded-[10px] border border-line-card bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                   aria-hidden="true"
                 />
                 <h2 className="text-sm font-semibold text-ink-primary">
-                  Phân bổ phòng khám ({shiftCfg.rangeLabel})
+                  Exam Room Allocation ({shiftCfg.rangeLabel})
                 </h2>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-ink-muted">
@@ -83,21 +83,21 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                     className="h-2 w-2 rounded-[2px] border border-status-badBorder bg-status-badBg"
                     aria-hidden="true"
                   />
-                  Ưu tiên
+                  Priority
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span
                     className="h-2 w-2 rounded-[2px] border border-status-warnBorder bg-status-warnBg"
                     aria-hidden="true"
                   />
-                  Đọc KQ XN
+                  Lab Review
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span
                     className="h-2 w-2 rounded-[2px] border border-clinical-border bg-clinical-soft"
                     aria-hidden="true"
                   />
-                  Khám hẹn
+                  Scheduled
                 </span>
               </div>
             </div>
@@ -106,9 +106,9 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
               value={selectedRoom}
               options={roomOptions}
               onChange={setSelectedRoom}
-              ariaLabel="Lọc theo phòng khám"
+              ariaLabel="Filter by exam room"
               menuAlign="right"
-              className="w-full sm:w-[210px]"
+              className="w-full sm:w-[206px]"
             />
           </div>
 
@@ -130,7 +130,7 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                       <div className="mt-0.5 text-xs text-ink-muted">
                         {room.doctor} ·{' '}
                         <span className="tabular-mono">
-                          {room.bookedCount}/{room.capacity} lượt
+                          {room.bookedCount}/{room.capacity} visits
                         </span>
                       </div>
                     </div>
@@ -208,9 +208,9 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
       <div className="lg:col-span-4 space-y-4">
         <FlowCanvasChart patients={patients} shift={shift} />
 
-        <div className="rounded-[10px] border border-line bg-surface p-4">
+        <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4">
           <h3 className="text-[13px] font-semibold text-ink-primary pb-2 border-b border-line">
-            Bác sĩ trực chuyên khoa — {shiftCfg.shortLabel}
+            On-Duty Physicians — {shiftCfg.shortLabel}
           </h3>
           <div className="mt-2.5 ml-1 pl-3 border-l border-line divide-y divide-line">
             {rooms.map((room) => (
@@ -219,8 +219,8 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                 className="flex items-center justify-between gap-2 py-2 first:pt-1 last:pb-0 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="font-medium text-ink-primary truncate">{room.doctor}</div>
-                  <div className="text-ink-muted truncate">{room.specialty}</div>
+                  <div className="font-medium text-ink-primary">{room.doctor}</div>
+                  <div className="text-ink-muted">{room.specialty}</div>
                 </div>
                 <span className="tabular-mono text-clinical-ink font-medium shrink-0">
                   {room.roomCode}

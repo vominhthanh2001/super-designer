@@ -5,11 +5,11 @@
 :root {
   /* Warm Archival Paper OKLCH Tinted Neutrals */
   --paper-canvas: #F7F5F0;
-  --paper-band: #EFECE4;
+  --paper-band: #F0ECE3;
   --paper-elevated: #FCFBF8;
-  --paper-inset: #E8E3D8;
-  --hairline: rgba(28, 25, 22, 0.10);
-  --hairline-strong: rgba(28, 25, 22, 0.18);
+  --paper-inset: #EAE4D9;
+  --hairline: rgba(32, 27, 22, 0.09);
+  --hairline-strong: rgba(32, 27, 22, 0.17);
 
   /* Calibrated WCAG AA+ Ink Hierarchy (>= 5.3:1 on paper canvas, band & inset) */
   --ink-primary: #1A1816;
@@ -32,14 +32,14 @@
   --dur-region: 460ms;
   --dur-modal: 280ms;
   --dur-curtain: 540ms;
-  --header-h: 64px;
+  --header-h: 68px;
 }
 
 @layer base {
   html {
     background-color: var(--paper-canvas);
     color: var(--ink-primary);
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
@@ -54,7 +54,7 @@
   }
 
   h1, h2, h3, .font-display-optical {
-    font-family: 'Lora', Georgia, serif;
+    font-family: 'Newsreader', Georgia, serif;
     font-optical-sizing: auto;
     text-wrap: balance;
   }
@@ -74,7 +74,7 @@
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .editorial-header {
-    background-color: rgba(247, 245, 240, 0.86);
+    background-color: rgba(247, 245, 240, 0.88);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
@@ -86,14 +86,14 @@
   inset-inline: 0;
   bottom: 0;
   height: 1px;
-  background-color: var(--hairline-strong);
-  opacity: 0;
+  background-color: var(--hairline);
+  opacity: 1;
   pointer-events: none;
-  transition: opacity 220ms var(--ease-style);
+  transition: background-color 220ms var(--ease-style);
 }
 
 .editorial-header[data-stuck='true']::after {
-  opacity: 1;
+  background-color: var(--hairline-strong);
 }
 
 /* Architectural Editorial Directional & Curtain Reveals */

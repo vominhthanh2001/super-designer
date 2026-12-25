@@ -14,7 +14,6 @@ import {
 import {
   TransitMode,
   TransitPass,
-  WalletNetworkState,
 } from '../data/transitData';
 import { Button } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
@@ -23,8 +22,6 @@ interface WalletTabProps {
   passes: TransitPass[];
   activePassId: string;
   biometricLocked: boolean;
-  simulatedState: WalletNetworkState | 'auto';
-  onChangeSimulatedState: (next: WalletNetworkState | 'auto') => void;
   onToggleBiometric: (locked: boolean) => void;
   onSelectPass: (id: string, jumpToJourney?: boolean) => void;
   onOpenQr: (pass: TransitPass) => void;
@@ -48,21 +45,21 @@ export const WalletTab: React.FC<WalletTabProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      {/* Multi-Pass Stack (strictly <= 3 human cues per card + instant QR button) */}
+      {/* Multi-Pass Stack (strictly <= 3 cues per card + instant QR button) */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <h2 className="text-[14.5px] font-bold text-ink leading-[1.38]">
-            Vé đang lưu ({passes.length})
+            Saved Passes ({passes.length})
           </h2>
           <span className="text-[12px] text-ink-muted leading-[1.4]">
-            Chạm thẻ để xem hành trình
+            Tap a pass to open
           </span>
         </div>
 
         {passes.length === 0 ? (
           <div className="rounded-[14px] border border-line bg-card p-5 text-center space-y-3">
             <p className="text-[14px] font-semibold text-ink leading-[1.4]">
-              Ví hiện chưa có vé nào
+              Your wallet has no active passes
             </p>
             <Button
               variant="accent"
@@ -70,7 +67,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({
               icon={<Plus className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
               onClick={onOpenAddBooking}
             >
-              Thêm mã đặt chỗ
+              Add Pass
             </Button>
           </div>
         ) : (
@@ -81,14 +78,20 @@ export const WalletTab: React.FC<WalletTabProps> = ({
                 <div
                   key={pass.id}
                   className={[
-                    'rounded-[16px] p-3.5 transition-[border-color,background-color] duration-150',
+                    'rounded-[16px] p-3.5 relative overflow-hidden transition-[border-color,background-color] duration-150',
                     isSelected
                       ? 'graphite-pass'
                       : 'bg-card border border-line-strong shadow-card text-ink',
                   ].join(' ')}
                 >
+                  {isSelected && (
+                    <span
+                      className="metallic-amber-hairline absolute inset-x-0 top-0 h-[2px] pointer-events-none"
+                      aria-hidden="true"
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-2.5">
-                    {/* Tappable main area jumps straight to the pass in Journey tab */}
+                    {/* Tappable main area jumps straight to the pass in Passes tab */}
                     <button
                       type="button"
                       onClick={() => onSelectPass(pass.id, true)}
@@ -110,15 +113,15 @@ export const WalletTab: React.FC<WalletTabProps> = ({
                         >
                           {pass.humanTitle}
                         </div>
-                        {/* Cue 2: Status & Gate */}
+                        {/* Cue 2: Gate & status */}
                         <div
                           className={`text-[12.5px] font-medium leading-[1.4] truncate ${
                             isSelected ? 'text-accent-bright' : 'text-accent-ink'
                           }`}
                         >
-                          {pass.gateTitle}: {pass.gateLabel} · {pass.statusText}
+                          {pass.gateTitle} {pass.gateLabel} · {pass.statusText}
                         </div>
-                        {/* Cue 3: Time */}
+                        {/* Cue 3: Time & operator */}
                         <div
                           className={`text-[12px] leading-[1.4] truncate tabular-nums ${
                             isSelected ? 'text-graphite-muted' : 'text-ink-muted'
@@ -132,12 +135,12 @@ export const WalletTab: React.FC<WalletTabProps> = ({
                     {/* 1-tap Quick QR trigger */}
                     <Button
                       variant={isSelected ? 'accent' : 'secondary'}
-                      icon={<QrCode className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />}
+                      icon={<QrCode className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
                       disabled={biometricLocked}
                       onClick={() => onOpenQr(pass)}
                       className="px-3 text-[12.5px] shrink-0"
                     >
-                      Mã QR
+                      QR
                     </Button>
                   </div>
                 </div>
@@ -147,9 +150,9 @@ export const WalletTab: React.FC<WalletTabProps> = ({
         )}
       </div>
 
-      {/* Biometric Privacy Toggle (Plain Everyday Vietnamese) */}
+      {/* Biometric Privacy Toggle */}
       <section
-        aria-label="Khóa riêng tư ví vé"
+        aria-label="Wallet privacy lock"
         className="rounded-[16px] border border-line-strong bg-card p-3.5 space-y-3 shadow-card"
       >
         <div className="flex items-center justify-between gap-3">
@@ -163,12 +166,12 @@ export const WalletTab: React.FC<WalletTabProps> = ({
             </span>
             <div className="min-w-0">
               <div className="text-[14px] font-bold text-ink leading-[1.38]">
-                Khóa ví bằng khuôn mặt / vân tay
+                Lock wallet with Face ID / Touch ID
               </div>
               <div className="text-[12.5px] text-ink-muted leading-[1.4] mt-0.5">
                 {biometricLocked
-                  ? 'Đang ẩn mã QR cho tới khi bạn mở khóa'
-                  : 'Mở nhanh vé ngay khi đưa điện thoại tới cổng'}
+                  ? 'QR codes stay hidden until you unlock'
+                  : 'Express Transit enabled for instant gate scanning'}
               </div>
             </div>
           </div>
@@ -177,7 +180,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({
             type="button"
             role="switch"
             aria-checked={biometricLocked}
-            aria-label="Khóa ví bằng khuôn mặt hoặc vân tay"
+            aria-label="Lock wallet with Face ID or Touch ID"
             onClick={() => onToggleBiometric(!biometricLocked)}
             className="relative inline-flex items-center h-11 min-h-[44px] px-1 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -204,7 +207,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({
         {biometricLocked && (
           <div className="ml-1 pl-3 border-l border-accent flex items-center justify-between gap-2 pt-0.5">
             <span className="text-[12.5px] font-medium text-accent-ink leading-[1.4]">
-              Khóa bảo vệ đang bật
+              Privacy lock is active
             </span>
             <Button
               variant="secondary"
@@ -212,7 +215,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({
               onClick={() => onToggleBiometric(false)}
               className="px-3 text-[12.5px]"
             >
-              Mở khóa
+              Unlock
             </Button>
           </div>
         )}
@@ -220,21 +223,21 @@ export const WalletTab: React.FC<WalletTabProps> = ({
 
       {/* Offline Vault Reassurance (Collapsed by default) */}
       <Collapsible
-        title="Lưu vé dùng khi không có mạng"
-        summary={`${passes.length} vé đã lưu sẵn trên máy`}
+        title="Offline pass vault"
+        summary={`${passes.length} passes cached on device`}
         defaultOpen={false}
         indent
       >
         <div className="flex items-start gap-2 text-[12.5px] text-ink-secondary leading-[1.45]">
           <HardDrive className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
           <span>
-            Mọi mã QR, số cửa và giờ lên tàu đều lưu sẵn trên điện thoại để bạn qua cổng kể cả ở chế độ máy bay.
+            Every gate QR, seat assignment, and boarding time is stored locally so passes scan reliably in airplane mode.
           </span>
         </div>
         <div className="flex items-start gap-2 text-[12.5px] text-ink-secondary leading-[1.45]">
           <ShieldCheck className="w-4 h-4 text-status-ok shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
           <span>
-            Khi mở mã QR, màn hình tự giữ tương phản rõ cho cổng Metro, sân bay và ga tàu.
+            Opening a Gate QR locks high contrast automatically for airport, Metro, and rail optical readers.
           </span>
         </div>
       </Collapsible>

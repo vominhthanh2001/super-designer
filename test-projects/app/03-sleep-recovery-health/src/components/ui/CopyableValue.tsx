@@ -67,8 +67,8 @@ export function CopyableValue({
       <button
         type="button"
         onClick={handleCopy}
-        aria-label={label ? `Sao chép ${label}` : `Sao chép ${value}`}
-        title={label ? `Sao chép ${label}` : 'Sao chép'}
+        aria-label={label ? `Copy ${label}` : `Copy ${value}`}
+        title={label ? `Copy ${label}` : 'Copy'}
         className="inline-flex h-11 w-11 -mr-2.5 shrink-0 items-center justify-center bg-transparent text-ink-3 opacity-65 hover:opacity-100 hover:text-ink active:scale-[0.95] transition-[transform,opacity,color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 rounded-md"
       >
         <span className="relative inline-flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">

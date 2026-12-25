@@ -22,7 +22,7 @@ export function HardwareDetailModal({
     <OverlaySurface
       open={Boolean(item)}
       onClose={onClose}
-      title={displayItem ? `${displayItem.code} · ${displayItem.name}` : 'Chi tiết thiết bị'}
+      title={displayItem ? `${displayItem.code} · ${displayItem.name}` : 'Hardware Details'}
       subtitle={displayItem ? `${displayItem.category} · ${displayItem.branchTag}` : undefined}
       placement="modal-center"
       maxWidthClass="max-w-3xl"
@@ -30,11 +30,11 @@ export function HardwareDetailModal({
         displayItem ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-xs text-ink-muted">
-              Hiệu chuẩn định kỳ tại Đà Nẵng &amp; Hà Nội
+              Quarterly bench calibration in Nashville &amp; London
             </span>
             <div className="flex items-center gap-2.5 ml-auto">
               <Button variant="ghost" size="md" onClick={onClose}>
-                Đóng
+                Close
               </Button>
               <Button
                 variant="primary"
@@ -44,7 +44,7 @@ export function HardwareDetailModal({
                   window.setTimeout(() => onBookWithItem(displayItem), 230);
                 }}
               >
-                Đặt lịch thử thiết bị
+                Book With This Gear
               </Button>
             </div>
           </div>
@@ -56,7 +56,7 @@ export function HardwareDetailModal({
           {/* Verdict-first sensory takeaway before deep measurements */}
           <div className="border-l-2 border-tube-bright pl-4 py-0.5 space-y-1">
             <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-tube-bright">
-              Bạn sẽ nghe thấy gì trên bản thu
+              What you hear on the master
             </p>
             <p className="text-sm leading-[1.65] text-ink-primary">
               {displayItem.listeningOutcome}
@@ -104,7 +104,7 @@ export function HardwareDetailModal({
 
           <div>
             <Collapsible
-              title="Ghi chú chế tác & hiệu chuẩn mạch"
+              title="Circuit Architecture & Bench Calibration"
               meta={displayItem.code}
               defaultOpen
               indent
@@ -117,8 +117,8 @@ export function HardwareDetailModal({
             </Collapsible>
 
             <Collapsible
-              title="Dòng nhạc & cách phối ghép khuyến nghị"
-              meta="Phòng nghe"
+              title="Recommended Genres & Signal Pairing"
+              meta="Control Room"
               indent
             >
               <ul className="space-y-2">

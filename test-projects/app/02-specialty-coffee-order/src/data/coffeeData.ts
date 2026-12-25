@@ -1,11 +1,12 @@
-export type DrinkCategory = 'all' | 'milk-coffee' | 'cold-filter' | 'tea';
+export type DrinkCategory = 'all' | 'espresso' | 'cold-brew' | 'tea';
 
 export type VesselArtworkId =
   | 'salted-cream'
   | 'cold-brew-orange'
   | 'oat-flat-white'
   | 'v60-carafe'
-  | 'phin-suada'
+  | 'cortado-glass'
+  | 'matcha-bowl'
   | 'oolong-apricot';
 
 export type AvailabilityTone = 'popular' | 'regular' | 'limited' | 'sold-out';
@@ -118,87 +119,87 @@ export interface MemberReward {
 export interface WeeklyHabitPoint {
   weekLabel: string;
   cups: number;
-  spentVnd: number;
-  savedVnd: number;
+  spentUsd: number;
+  savedUsd: number;
   note: string;
 }
 
 export const BRANCHES: BranchInfo[] = [
   {
-    id: 'thao-dien',
-    shortName: 'Thảo Điền',
-    name: 'Quầy Thảo Điền',
-    distanceLabel: 'Cách 350m',
+    id: 'soho',
+    shortName: 'SoHo',
+    name: 'Alder SoHo Bar',
+    distanceLabel: '0.2 mi away',
     waitMinutes: 4,
-    waitLabel: '~4 phút',
-    crowdNote: 'Ít khách, pha ngay',
-    hours: '07:00–21:00',
-    address: '42 Xuân Thủy, Thảo Điền, Thủ Đức',
-    hotline: '028 3898 2410',
+    waitLabel: '~4 min',
+    crowdNote: 'Quiet bar',
+    hours: '07:00–19:00',
+    address: '148 Mercer St, SoHo, NY 10012',
+    hotline: '(212) 480-2410',
   },
   {
-    id: 'ngo-thoi-nhiem',
-    shortName: 'Quận 3',
-    name: 'Quầy Ngô Thời Nhiệm',
-    distanceLabel: 'Cách 2,4 km',
+    id: 'williamsburg',
+    shortName: 'Williamsburg',
+    name: 'Alder Williamsburg Roastery',
+    distanceLabel: '1.8 mi away',
     waitMinutes: 6,
-    waitLabel: '~6 phút',
-    crowdNote: 'Khách vừa, đều tay',
-    hours: '07:00–21:00',
-    address: '118 Ngô Thời Nhiệm, Quận 3, TP.HCM',
-    hotline: '028 3930 1742',
+    waitLabel: '~6 min',
+    crowdNote: 'Steady line',
+    hours: '07:00–19:00',
+    address: '214 Bedford Ave, Brooklyn, NY 11249',
+    hotline: '(718) 391-1742',
   },
   {
-    id: 'da-lat',
-    shortName: 'Đà Lạt',
-    name: 'Quầy Xưởng Rang Đà Lạt',
-    distanceLabel: 'Tại vườn Cầu Đất',
-    waitMinutes: 3,
-    waitLabel: '~3 phút',
-    crowdNote: 'Mẻ rang nóng mới ra lò',
-    hours: '06:30–20:30',
-    address: '19B Trần Hưng Đạo, Phường 10, Đà Lạt',
-    hotline: '0263 3821 904',
+    id: 'west-village',
+    shortName: 'West Village',
+    name: 'Alder West Village',
+    distanceLabel: '0.9 mi away',
+    waitMinutes: 5,
+    waitLabel: '~5 min',
+    crowdNote: 'Fresh batch',
+    hours: '06:30–18:30',
+    address: '72 Bleecker St, New York, NY 10012',
+    hotline: '(212) 620-1904',
   },
 ];
 
 export const SIZE_OPTIONS: OptionChoice<SizeOptionId>[] = [
-  { id: 'S', label: 'Nhỏ', extraPrice: 0 },
-  { id: 'M', label: 'Vừa', extraPrice: 8000 },
-  { id: 'L', label: 'Lớn', extraPrice: 14000 },
+  { id: 'S', label: '12 oz', extraPrice: 0 },
+  { id: 'M', label: '16 oz', extraPrice: 0.75 },
+  { id: 'L', label: '20 oz', extraPrice: 1.25 },
 ];
 
 export const TEMP_OPTIONS: OptionChoice<TempOptionId>[] = [
-  { id: 'hot', label: 'Uống nóng', shortLabel: 'Nóng', extraPrice: 0 },
-  { id: 'less-ice', label: 'Ít đá', shortLabel: 'Ít đá', extraPrice: 0 },
-  { id: 'regular-ice', label: 'Đá vừa', shortLabel: 'Đá vừa', extraPrice: 0 },
+  { id: 'hot', label: 'Hot', shortLabel: 'Hot', extraPrice: 0 },
+  { id: 'less-ice', label: 'Less ice', shortLabel: 'Less ice', extraPrice: 0 },
+  { id: 'regular-ice', label: 'Regular ice', shortLabel: 'Regular ice', extraPrice: 0 },
 ];
 
 export const SUGAR_OPTIONS: OptionChoice<SugarOptionId>[] = [
-  { id: '0', label: 'Không đường', shortLabel: 'Không đường', extraPrice: 0 },
-  { id: '30', label: 'Ít ngọt', shortLabel: 'Ít ngọt', extraPrice: 0 },
-  { id: '50', label: 'Vừa ngọt', shortLabel: 'Vừa ngọt', extraPrice: 0 },
+  { id: '0', label: 'Unsweetened', shortLabel: 'Unsweetened', extraPrice: 0 },
+  { id: '30', label: 'Light sweet', shortLabel: 'Light sweet', extraPrice: 0 },
+  { id: '50', label: 'Regular', shortLabel: 'Regular sweet', extraPrice: 0 },
 ];
 
 export const MILK_OPTIONS: OptionChoice<MilkOptionId>[] = [
-  { id: 'fresh', label: 'Sữa tươi', extraPrice: 0 },
-  { id: 'oat', label: 'Sữa yến mạch', extraPrice: 12000 },
+  { id: 'fresh', label: 'Whole milk', extraPrice: 0 },
+  { id: 'oat', label: 'Oat milk', extraPrice: 1.0 },
 ];
 
 export const PICKUP_SLOTS = [
-  { id: 'asap', label: 'Lấy ngay', detail: 'Pha ngay khi gửi đơn, tới quầy lấy luôn' },
-  { id: 'in-15', label: 'Sau 15 phút', detail: 'Canh vừa lúc bạn ghé để giữ trọn độ thơm' },
-  { id: 'in-30', label: 'Sau 30 phút', detail: 'Hẹn giờ ghé quầy, không cần đứng chờ' },
+  { id: 'asap', label: 'Right away', detail: 'Brewed as soon as you place your order' },
+  { id: 'in-15', label: 'In 15 min', detail: 'Timed fresh for your arrival at the bar' },
+  { id: 'in-30', label: 'In 30 min', detail: 'Scheduled ahead — walk straight to pickup' },
 ];
 
 export const SIGNATURE_DRINKS: DrinkItem[] = [
   {
-    id: 'ca-phe-muoi',
-    name: 'Cà phê Muối Cầu Đất',
-    tasteLine: 'Kem muối mặn nhẹ, béo mịn, dễ uống',
-    category: 'milk-coffee',
-    basePrice: 58000,
-    availabilityLabel: 'Bán chạy',
+    id: 'salted-cream-latte',
+    name: 'Salted Cream Latte',
+    tasteLine: 'Sea-salt cream, velvety espresso',
+    category: 'espresso',
+    basePrice: 6.0,
+    availabilityLabel: 'House favorite',
     availabilityTone: 'popular',
     artwork: 'salted-cream',
     supportsMilk: true,
@@ -206,17 +207,17 @@ export const SIGNATURE_DRINKS: DrinkItem[] = [
     defaultTemp: 'less-ice',
     defaultSugar: '30',
     defaultMilk: 'fresh',
-    originSummary: 'Hạt Cầu Đất rang vừa · Kem muối Phú Quốc',
+    originSummary: 'SoHo house blend · Whipped sea-salt cream',
     storyNote:
-      'Hạt Arabica Cầu Đất trồng ở độ cao 1.550m, rang vừa sáng nay cho hậu cacao ấm, cân bằng cùng lớp kem muối biển đánh bông.',
+      'Double ristretto pulled from our washed Huila and Guatemalan blend, finished with cold-whipped Maldon sea-salt cream for a silky cocoa finish.',
   },
   {
-    id: 'cold-brew-vo-cam',
-    name: 'Cà phê Ủ Lạnh Vỏ Cam',
-    tasteLine: 'Mát lành, thơm cam vàng, ít đắng',
-    category: 'cold-filter',
-    basePrice: 62000,
-    availabilityLabel: 'Còn 4 ly cuối',
+    id: 'citrus-honey-cold-brew',
+    name: 'Citrus Honey Cold Brew',
+    tasteLine: 'Orange peel, raw honey, crisp',
+    category: 'cold-brew',
+    basePrice: 5.5,
+    availabilityLabel: '4 left today',
     availabilityTone: 'limited',
     artwork: 'cold-brew-orange',
     supportsMilk: false,
@@ -224,16 +225,16 @@ export const SIGNATURE_DRINKS: DrinkItem[] = [
     defaultTemp: 'less-ice',
     defaultSugar: '0',
     defaultMilk: 'fresh',
-    originSummary: 'Ủ lạnh 18 giờ · Vỏ cam vàng sấy mộc',
+    originSummary: '18-hour cold steep · Washed Yirgacheffe lot',
     storyNote:
-      'Chiết xuất chậm bằng nước lạnh suốt 18 giờ giúp giảm vị chát gắt, giữ lại hương cam vàng chín và vị ngọt mật ong tự nhiên.',
+      'Steeped slowly in filtered cold water for 18 hours with dehydrated blood-orange peel and a touch of Catskills wildflower honey for bright, low-acid clarity.',
   },
   {
-    id: 'oat-flat-white',
-    name: 'Sữa Yến Mạch Hạt Dẻ',
-    tasteLine: 'Thơm hạt dẻ rang, béo thanh không ngấy',
-    category: 'milk-coffee',
-    basePrice: 68000,
+    id: 'hazelnut-oat-flat-white',
+    name: 'Hazelnut Oat Flat White',
+    tasteLine: 'Toasted hazelnut & creamy oat',
+    category: 'espresso',
+    basePrice: 6.0,
     availabilityTone: 'regular',
     artwork: 'oat-flat-white',
     supportsMilk: true,
@@ -241,17 +242,17 @@ export const SIGNATURE_DRINKS: DrinkItem[] = [
     defaultTemp: 'hot',
     defaultSugar: '0',
     defaultMilk: 'oat',
-    originSummary: 'Cà phê rang mộc Đà Lạt · Sữa yến mạch đánh mịn',
+    originSummary: 'Single-origin Huila · Barista oat milk',
     storyNote:
-      'Hạt Typica Lạc Dương mang hương bánh quy bơ và hạt dẻ nướng, kết hợp sữa yến mạch ấm cho ly cà phê sáng êm bụng.',
+      'Medium-roast Colombian espresso naturally rich in toasted hazelnut and brown butter notes, folded into velvety steamed oat milk.',
   },
   {
-    id: 'v60-arabica',
-    name: 'Cà phê Pha Lọc Cầu Đất',
-    tasteLine: 'Trong trẻo như trà đào, thơm hoa nhẹ',
-    category: 'cold-filter',
-    basePrice: 74000,
-    availabilityLabel: 'Còn 4 ly cuối',
+    id: 'kenya-pour-over',
+    name: 'Kenya AA Pour Over',
+    tasteLine: 'White peach & jasmine blossom',
+    category: 'cold-brew',
+    basePrice: 5.5,
+    availabilityLabel: '4 left today',
     availabilityTone: 'limited',
     artwork: 'v60-carafe',
     supportsMilk: false,
@@ -259,34 +260,52 @@ export const SIGNATURE_DRINKS: DrinkItem[] = [
     defaultTemp: 'hot',
     defaultSugar: '0',
     defaultMilk: 'fresh',
-    originSummary: 'Pha thủ công giấy lọc · Vụ mùa Cầu Đất',
+    originSummary: 'Hand-poured V60 · Nyeri washed harvest',
     storyNote:
-      'Lọc giấy thủ công từng ly bằng hạt mùa thu hoạch mới tại Cầu Đất (1.580m), để lại vị ngọt dịu kéo dài mà không cần thêm đường.',
+      'Brewed to order over a ribbed paper cone using high-elevation Kenyan beans harvested at 1,750m for a clean, lingering stone-fruit sweetness.',
   },
   {
-    id: 'sua-da-phin-dong',
-    name: 'Cà phê Sữa Đá Phin Đồng',
-    tasteLine: 'Đậm vị truyền thống, thơm sữa đặc',
-    category: 'milk-coffee',
-    basePrice: 52000,
+    id: 'gibraltar-cortado',
+    name: 'Gibraltar Cortado',
+    tasteLine: 'Caramel espresso & warm milk',
+    category: 'espresso',
+    basePrice: 4.75,
     availabilityTone: 'regular',
-    artwork: 'phin-suada',
+    artwork: 'cortado-glass',
     supportsMilk: true,
     defaultSize: 'S',
-    defaultTemp: 'regular-ice',
-    defaultSugar: '30',
+    defaultTemp: 'hot',
+    defaultSugar: '0',
     defaultMilk: 'fresh',
-    originSummary: 'Phin đồng pha chậm · Phối hạt Đắk Lắk & Đà Lạt',
+    originSummary: 'Equal parts ristretto & milk · 4.5 oz glass',
     storyNote:
-      'Rang mộc không tẩm bơ từ hạt tuyển chọn vùng cao nguyên, giữ trọn hương sô-cô-la đen và hạt điều rang quen thuộc.',
+      'Pulled short for syrupy dark-chocolate body and cut with equal parts textured whole or oat milk — classic, focused, and ready in minutes.',
   },
   {
-    id: 'tra-o-long-mo-rung',
-    name: 'Trà Ô Long Mơ Rừng',
-    tasteLine: 'Chua dịu quả mơ chín, mát cổ, không cà phê',
+    id: 'ceremonial-uji-matcha',
+    name: 'Ceremonial Uji Matcha',
+    tasteLine: 'Whisked Kyoto first-harvest tea',
     category: 'tea',
-    basePrice: 56000,
-    availabilityLabel: 'Tạm hết hôm nay',
+    basePrice: 5.75,
+    availabilityLabel: 'New harvest',
+    availabilityTone: 'popular',
+    artwork: 'matcha-bowl',
+    supportsMilk: true,
+    defaultSize: 'S',
+    defaultTemp: 'less-ice',
+    defaultSugar: '30',
+    defaultMilk: 'oat',
+    originSummary: 'Shade-grown Kyoto cultivar · Bamboo whisked',
+    storyNote:
+      'Stone-milled spring harvest matcha from Uji, Kyoto, whisked to order with warm filtered water for sweet umami notes and zero grassy bitterness.',
+  },
+  {
+    id: 'apricot-oolong-tea',
+    name: 'Apricot Oolong Cold Tea',
+    tasteLine: 'Orchard apricot, floral oolong',
+    category: 'tea',
+    basePrice: 4.75,
+    availabilityLabel: 'Sold out today',
     availabilityTone: 'sold-out',
     artwork: 'oolong-apricot',
     supportsMilk: false,
@@ -294,69 +313,69 @@ export const SIGNATURE_DRINKS: DrinkItem[] = [
     defaultTemp: 'less-ice',
     defaultSugar: '30',
     defaultMilk: 'fresh',
-    originSummary: 'Trà Ô Long Bảo Lộc · Mơ rừng ngâm mật mía',
+    originSummary: 'Overnight cold-steeped Alishan oolong · Apricot',
     storyNote:
-      'Lá trà Ô Long hái sớm tại Lâm Đồng ủ lạnh qua đêm, hòa cùng mơ rừng ngâm mật mía cho vị thanh mát cả buổi chiều.',
+      'High-mountain Taiwanese oolong steeped cold overnight and finished with house-steeped orchard apricot reduction.',
   },
 ];
 
 export const INITIAL_ACTIVE_ORDER: ActiveOrder = {
-  code: 'HM-2612-084',
+  code: 'AL-2612-084',
   pickupNumber: '084',
-  branchId: 'thao-dien',
-  pickupWindow: 'Xong trong 3–5 phút',
+  branchId: 'soho',
+  pickupWindow: 'Ready in 3–5 min',
   placedAt: '08:42',
   stepIndex: 1,
-  note: 'Ít ngọt, để riêng ống hút giấy',
+  note: 'Light ice, wooden stir stick on the side',
   items: [
     {
-      name: 'Cà phê Muối Cầu Đất',
-      summary: 'Vừa · Ít đá · Ít ngọt · Sữa tươi',
+      name: 'Salted Cream Latte',
+      summary: '16 oz · Less ice · Light sweet · Whole milk',
       quantity: 1,
-      lineTotal: 66000,
+      lineTotal: 6.75,
     },
     {
-      name: 'Cà phê Ủ Lạnh Vỏ Cam',
-      summary: 'Vừa · Ít đá · Không đường',
+      name: 'Citrus Honey Cold Brew',
+      summary: '16 oz · Less ice · Unsweetened',
       quantity: 1,
-      lineTotal: 62000,
+      lineTotal: 5.5,
     },
   ],
-  total: 128000,
+  total: 12.25,
 };
 
 export const INITIAL_PAST_ORDERS: PastOrder[] = [
   {
-    code: 'HM-2412-051',
-    dateLabel: '24/12 · 09:15',
-    branchName: 'Quầy Thảo Điền',
-    total: 74000,
+    code: 'AL-2412-051',
+    dateLabel: 'Dec 24 · 09:15',
+    branchName: 'Alder SoHo Bar',
+    total: 5.5,
     items: [
       {
-        name: 'Cà phê Pha Lọc Cầu Đất',
-        summary: 'Nhỏ · Uống nóng · Không đường',
+        name: 'Kenya AA Pour Over',
+        summary: '12 oz · Hot · Unsweetened',
         quantity: 1,
-        lineTotal: 74000,
+        lineTotal: 5.5,
       },
     ],
   },
   {
-    code: 'HM-2112-119',
-    dateLabel: '21/12 · 14:08',
-    branchName: 'Quầy Ngô Thời Nhiệm',
-    total: 120000,
+    code: 'AL-2112-119',
+    dateLabel: 'Dec 21 · 14:08',
+    branchName: 'Alder Williamsburg Roastery',
+    total: 10.75,
     items: [
       {
-        name: 'Sữa Yến Mạch Hạt Dẻ',
-        summary: 'Nhỏ · Uống nóng · Không đường · Sữa yến mạch',
+        name: 'Hazelnut Oat Flat White',
+        summary: '12 oz · Hot · Unsweetened · Oat milk',
         quantity: 1,
-        lineTotal: 68000,
+        lineTotal: 6.0,
       },
       {
-        name: 'Cà phê Sữa Đá Phin Đồng',
-        summary: 'Nhỏ · Đá vừa · Ít ngọt · Sữa tươi',
+        name: 'Gibraltar Cortado',
+        summary: '12 oz · Hot · Unsweetened · Whole milk',
         quantity: 1,
-        lineTotal: 52000,
+        lineTotal: 4.75,
       },
     ],
   },
@@ -364,91 +383,91 @@ export const INITIAL_PAST_ORDERS: PastOrder[] = [
 
 export const WEEKLY_HABIT_DATA: WeeklyHabitPoint[] = [
   {
-    weekLabel: 'Tuần 1',
+    weekLabel: 'Wk 1',
     cups: 1,
-    spentVnd: 58000,
-    savedVnd: 12000,
-    note: '1 ly Cà phê Muối (+1 hạt)',
+    spentUsd: 6.0,
+    savedUsd: 2.5,
+    note: '1 Salted Cream Latte (+1 bean)',
   },
   {
-    weekLabel: 'Tuần 2',
+    weekLabel: 'Wk 2',
     cups: 2,
-    spentVnd: 120000,
-    savedVnd: 20000,
-    note: '2 ly sáng · +2 hạt',
+    spentUsd: 11.5,
+    savedUsd: 5.0,
+    note: '2 morning pickups (+2 beans)',
   },
   {
-    weekLabel: 'Tuần 3',
+    weekLabel: 'Wk 3',
     cups: 0,
-    spentVnd: 0,
-    savedVnd: 0,
-    note: 'Tuần bận việc · 0 ly',
+    spentUsd: 0,
+    savedUsd: 0,
+    note: 'Quiet travel week · 0 cups',
   },
   {
-    weekLabel: 'Tuần 4',
+    weekLabel: 'Wk 4',
     cups: 2,
-    spentVnd: 128000,
-    savedVnd: 32000,
-    note: '2 ly Thảo Điền (+2 hạt)',
+    spentUsd: 12.25,
+    savedUsd: 6.5,
+    note: '2 SoHo pickups (+2 beans)',
   },
 ];
 
 export const MEMBER_REWARDS: MemberReward[] = [
   {
     id: 'rw-oat',
-    title: 'Đổi miễn phí Sữa yến mạch',
-    benefitSummary: 'Giảm ngay 12.000₫ khi chọn sữa yến mạch',
+    title: 'Complimentary Oat Milk Upgrade',
+    benefitSummary: 'Save $1.00 whenever you choose oat milk',
     costBeans: 2,
-    discountAmount: 12000,
-    expiry: 'Đến 31/01/2027',
+    discountAmount: 1.0,
+    expiry: 'Valid thru Jan 31, 2027',
   },
   {
     id: 'rw-bag',
-    title: 'Giảm 40.000₫ cho đơn hoặc gói hạt 250g',
-    benefitSummary: 'Dùng trực tiếp khi đặt nhận tại quầy',
+    title: '$4.00 Off Drinks or 250g Whole Beans',
+    benefitSummary: 'Apply directly at mobile pickup checkout',
     costBeans: 4,
-    discountAmount: 40000,
-    expiry: 'Đến 15/02/2027',
+    discountAmount: 4.0,
+    expiry: 'Valid thru Feb 15, 2027',
   },
   {
     id: 'rw-free-cup',
-    title: 'Tặng 1 ly cà phê Cầu Đất tự chọn',
-    benefitSummary: 'Áp dụng cho mọi món mùa vụ tại quầy',
+    title: '1 Free Specialty Bar Drink',
+    benefitSummary: 'Valid on any signature espresso, cold brew, or matcha',
     costBeans: 8,
-    discountAmount: 68000,
-    expiry: 'Đến 28/02/2027',
+    discountAmount: 6.0,
+    expiry: 'Valid thru Feb 28, 2027',
   },
 ];
 
 export const HARVEST_STORIES: HarvestStory[] = [
   {
-    id: 'cau-dat',
-    regionName: 'Vườn Cầu Đất, Đà Lạt',
-    roastWindow: 'Rang sáng 25/12',
-    tasteSummary: 'Thơm cam vàng chín, hoa trắng, ngọt dịu như mía non',
-    originDetail: 'Độ cao 1.580m · Phơi giàn nắng cao nguyên 16 ngày',
-    bestFor: 'Hợp nhất với Cà phê Ủ Lạnh & Pha Lọc',
+    id: 'yirgacheffe',
+    regionName: 'Gedeb, Yirgacheffe · Ethiopia',
+    roastWindow: 'Roasted Dec 25',
+    tasteSummary: 'Candied blood orange, white jasmine, wildflower honey finish',
+    originDetail: '2,050m elevation · Washed heirloom dried on raised beds',
+    bestFor: 'Best in Citrus Honey Cold Brew & V60',
   },
   {
-    id: 'lac-duong',
-    regionName: 'Đồi Lạc Dương, Lâm Đồng',
-    roastWindow: 'Rang sáng 24/12',
-    tasteSummary: 'Bùi hạt dẻ nướng, lê chín, êm bụng ít chua',
-    originDetail: 'Độ cao 1.620m · Rang vừa nhẹ từng mẻ nhỏ',
-    bestFor: 'Hợp nhất với Cà phê Muối & Sữa Yến Mạch',
+    id: 'huila',
+    regionName: 'San Agustin, Huila · Colombia',
+    roastWindow: 'Roasted Dec 24',
+    tasteSummary: 'Toasted hazelnut, golden pear, smooth milk-chocolate body',
+    originDetail: '1,720m elevation · Small-batch medium roast',
+    bestFor: 'Best in Salted Cream Latte & Oat Flat White',
   },
   {
-    id: 'ea-tan',
-    regionName: 'Nông trại Ea Tân, Đắk Lắk',
-    roastWindow: 'Rang sáng 23/12',
-    tasteSummary: 'Đậm cacao, thơm hạt điều rang, hậu ngọt gọn',
-    originDetail: 'Độ cao 760m · Hạt chín chọn tay phơi nguyên quả',
-    bestFor: 'Hợp nhất với Cà phê Sữa Đá Phin Đồng',
+    id: 'nyeri',
+    regionName: 'Karatina, Nyeri · Kenya',
+    roastWindow: 'Roasted Dec 23',
+    tasteSummary: 'Crisp white peach, red currant, bright structured finish',
+    originDetail: '1,780m elevation · Hand-sorted washed AA selection',
+    bestFor: 'Best in Kenya AA Pour Over',
   },
 ];
 
-export function formatVnd(amount: number): string {
-  return `${amount.toLocaleString('vi-VN')}₫`;
+export function formatUsd(amount: number): string {
+  return `$${amount.toFixed(2)}`;
 }
 
 export function optionLabel<T extends string>(

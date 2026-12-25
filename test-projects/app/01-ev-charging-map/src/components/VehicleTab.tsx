@@ -17,8 +17,8 @@ interface VehicleTabProps {
 }
 
 const ROLE_OPTIONS: { value: 'owner' | 'guest'; label: string }[] = [
-  { value: 'owner', label: 'Chủ xe' },
-  { value: 'guest', label: 'Người mượn xe' },
+  { value: 'owner', label: 'Owner' },
+  { value: 'guest', label: 'Guest driver' },
 ];
 
 export function VehicleTab({
@@ -51,24 +51,25 @@ export function VehicleTab({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent leading-[1.4]">
               <CarFront className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              Xe đang dùng
+              Active vehicle
             </div>
-            <h2 className="text-[17.5px] font-semibold tracking-[-0.01em] text-ink leading-[1.35] mt-0.5">
+            <h2 className="text-[17.5px] font-semibold tracking-[-0.015em] text-ink leading-[1.35] mt-0.5">
               {VEHICLE_PROFILE.model}
             </h2>
             <p className="text-[13px] text-ink-muted leading-[1.4] mt-0.5 tabular-nums">
-              Sạc đầy đi khoảng {VEHICLE_PROFILE.fullRangeKm} km · Pin khỏe {VEHICLE_PROFILE.batteryHealthPct}%
+              ~{VEHICLE_PROFILE.fullRangeMi} mi range · {VEHICLE_PROFILE.batteryHealthPct}% battery
+              health
             </p>
           </div>
           <StatusBadge
             tone={isRoleLocked ? 'warn' : 'ok'}
-            label={isRoleLocked ? 'Đang khóa' : 'Sẵn sàng'}
+            label={isRoleLocked ? 'Locked' : 'Ready'}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
-          <span className="text-[13px] text-ink-muted">Biển số xe</span>
-          <CopyableValue value={VEHICLE_PROFILE.plate} label="biển số xe" />
+          <span className="text-[13px] text-ink-muted">License plate</span>
+          <CopyableValue value={VEHICLE_PROFILE.plate} label="license plate" />
         </div>
       </div>
 
@@ -76,13 +77,17 @@ export function VehicleTab({
       <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Fingerprint className="w-4 h-4 text-accent shrink-0 mt-1" strokeWidth={1.5} aria-hidden="true" />
+            <Fingerprint
+              className="w-4 h-4 text-accent shrink-0 mt-1"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <div className="min-w-0">
               <div className="text-[14px] font-semibold text-ink leading-[1.4]">
-                Khóa sạc khi cho mượn xe
+                Lock charging for guest drivers
               </div>
               <div className="text-[12.5px] text-ink-muted leading-[1.4]">
-                Cần Face ID hoặc mã PIN khi sạc
+                Require Face ID or PIN to charge
               </div>
             </div>
           </div>
@@ -91,7 +96,7 @@ export function VehicleTab({
             type="button"
             role="switch"
             aria-checked={faceIdLockEnabled}
-            aria-label="Bật khóa sạc khi cho mượn xe"
+            aria-label="Toggle guest charging lock"
             onClick={onToggleFaceIdLock}
             className="min-w-[52px] min-h-[44px] inline-flex items-center justify-end shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-xl"
           >
@@ -113,26 +118,30 @@ export function VehicleTab({
 
         <div className="pt-2.5 border-t border-line space-y-2">
           <div className="text-[12.5px] font-medium text-ink-muted leading-[1.4]">
-            Ai đang lái xe lúc này?
+            Who is driving right now?
           </div>
           <SegmentedTabs
             value={guestMode ? 'guest' : 'owner'}
             options={ROLE_OPTIONS}
             onChange={(role) => onChangeGuestMode(role === 'guest')}
-            ariaLabel="Chế độ người đang lái xe"
+            ariaLabel="Current driver mode"
           />
         </div>
 
         {isRoleLocked && (
           <div className="rounded-xl border border-status-warn/30 bg-status-warn-bg p-3 space-y-2.5">
             <div className="flex items-start gap-2">
-              <Lock className="w-4 h-4 shrink-0 text-status-warn mt-0.5" strokeWidth={1.6} aria-hidden="true" />
+              <Lock
+                className="w-4 h-4 shrink-0 text-status-warn mt-0.5"
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
               <div className="text-[12.5px] leading-[1.45]">
                 <div className="font-semibold text-status-warn">
-                  Đang chặn bắt đầu sạc & đổi ví
+                  Charging & wallet changes paused
                 </div>
                 <p className="text-ink-muted mt-0.5">
-                  Người mượn xe vẫn xem được bản đồ trạm sạc gần đây.
+                  Guest drivers can still browse nearby chargers on the map.
                 </p>
               </div>
             </div>
@@ -143,7 +152,7 @@ export function VehicleTab({
               icon={<ShieldCheck className="w-4 h-4" strokeWidth={1.5} />}
               onClick={handleFaceIdUnlock}
             >
-              Mở khóa bằng Face ID / PIN
+              Unlock with Face ID / PIN
             </Button>
           </div>
         )}
@@ -153,19 +162,23 @@ export function VehicleTab({
       <div className="rounded-2xl border border-line bg-surface px-4 py-2 space-y-1">
         <div className="flex items-center justify-between gap-2 py-2 border-b border-line">
           <div className="flex items-center gap-2.5 min-w-0">
-            <CreditCard className="w-4 h-4 text-ink-subtle shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <CreditCard
+              className="w-4 h-4 text-ink-subtle shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <div className="min-w-0">
               <div className="text-[13.5px] font-semibold text-ink leading-[1.4]">
                 {VEHICLE_PROFILE.defaultPayment}
               </div>
               <div className="text-[12px] text-ink-muted leading-[1.4]">
-                {isRoleLocked ? 'Đang khóa thay đổi' : 'Tự trả tiền sau khi rút dây sạc'}
+                {isRoleLocked ? 'Payment changes locked' : 'Auto-pay after unplugging'}
               </div>
             </div>
           </div>
           <StatusBadge
             tone={isRoleLocked ? 'neutral' : 'ok'}
-            label={isRoleLocked ? 'Đã khóa' : 'Đang dùng'}
+            label={isRoleLocked ? 'Locked' : 'Active'}
           />
         </div>
 
@@ -173,33 +186,33 @@ export function VehicleTab({
           indent
           trigger={
             <span className="text-[13.5px] font-semibold text-ink leading-[1.4]">
-              Thông số kỹ thuật xe
+              Vehicle specifications
             </span>
           }
         >
           <div className="space-y-1.5 text-[12.5px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">Số khung (VIN)</span>
-              <CopyableValue value={VEHICLE_PROFILE.vin} label="số khung VIN" />
+              <span className="text-ink-muted">VIN</span>
+              <CopyableValue value={VEHICLE_PROFILE.vin} label="VIN" />
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Chủ xe</span>
+              <span className="text-ink-muted">Owner</span>
               <span className="font-medium text-ink">{VEHICLE_PROFILE.ownerName}</span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Dung lượng & sạc nhanh</span>
+              <span className="text-ink-muted">Battery & max DC</span>
               <span className="font-mono tabular-nums text-ink">
                 {VEHICLE_PROFILE.batteryKwh} kWh · {VEHICLE_PROFILE.maxDcKw} kW
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Đầu cắm</span>
+              <span className="text-ink-muted">Connectors</span>
               <span className="text-ink text-right">{VEHICLE_PROFILE.connectorStandard}</span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Tổng quãng đường</span>
+              <span className="text-ink-muted">Odometer</span>
               <span className="font-mono tabular-nums text-ink">
-                {VEHICLE_PROFILE.odometerKm.toLocaleString('vi-VN')} km
+                {VEHICLE_PROFILE.odometerMi.toLocaleString('en-US')} mi
               </span>
             </div>
           </div>

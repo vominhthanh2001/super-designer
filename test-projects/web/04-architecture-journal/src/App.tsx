@@ -24,26 +24,36 @@ import {
  * Shown briefly (~320ms) strictly on genuine user-triggered journal issue switches.
  */
 const IssueCoverSkeleton: React.FC = () => (
-  <section aria-busy="true" aria-label="Đang mở kỳ ấn bản" className="border-b border-hairline">
+  <section aria-busy="true" aria-label="Opening journal issue" className="border-b border-hairline">
     <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-        <div className="lg:col-span-5 space-y-5 lg:pt-1">
-          <div className="archival-shimmer h-4 w-56 rounded-[2px]" />
-          <div className="space-y-3">
-            <div className="archival-shimmer h-10 w-11/12 rounded-[2px]" />
-            <div className="archival-shimmer h-10 w-3/4 rounded-[2px]" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 lg:items-stretch">
+        <div className="lg:col-span-5 flex flex-col justify-between lg:pt-0.5">
+          <div className="space-y-5">
+            <div className="archival-shimmer h-3.5 w-60 rounded-[2px]" />
+            <div className="space-y-3">
+              <div className="archival-shimmer h-11 w-11/12 rounded-[2px]" />
+              <div className="archival-shimmer h-11 w-3/4 rounded-[2px]" />
+            </div>
+            <div className="space-y-2.5 pt-1">
+              <div className="archival-shimmer h-4 w-full rounded-[2px]" />
+              <div className="archival-shimmer h-4 w-11/12 rounded-[2px]" />
+              <div className="archival-shimmer h-4 w-4/5 rounded-[2px]" />
+            </div>
+            <div className="archival-shimmer h-11 w-full rounded-[2px]" />
           </div>
-          <div className="space-y-2.5 pt-2">
-            <div className="archival-shimmer h-4 w-full rounded-[2px]" />
-            <div className="archival-shimmer h-4 w-11/12 rounded-[2px]" />
-            <div className="archival-shimmer h-4 w-4/5 rounded-[2px]" />
-          </div>
-          <div className="archival-shimmer h-12 w-full rounded-[2px]" />
-          <div className="grid grid-cols-2 gap-6 border-t border-hairline pt-6 mt-8">
-            <div className="archival-shimmer h-10 w-4/5 rounded-[2px]" />
-            <div className="archival-shimmer h-10 w-4/5 rounded-[2px]" />
-            <div className="archival-shimmer h-10 w-4/5 rounded-[2px]" />
-            <div className="archival-shimmer h-10 w-3/5 rounded-[2px]" />
+          <div className="mt-10 grid grid-cols-2 border-t border-strong">
+            <div className="border-b border-r border-hairline py-3.5 pr-4 sm:pr-5">
+              <div className="archival-shimmer h-9 w-4/5 rounded-[2px]" />
+            </div>
+            <div className="border-b border-hairline py-3.5 pl-4 sm:pl-5">
+              <div className="archival-shimmer h-9 w-4/5 rounded-[2px]" />
+            </div>
+            <div className="border-r border-hairline pt-3.5 pr-4 sm:pr-5">
+              <div className="archival-shimmer h-9 w-4/5 rounded-[2px]" />
+            </div>
+            <div className="pt-3.5 pl-4 sm:pl-5">
+              <div className="archival-shimmer h-9 w-3/5 rounded-[2px]" />
+            </div>
           </div>
         </div>
         <div className="lg:col-span-7">
@@ -63,11 +73,11 @@ const IssueCoverSkeleton: React.FC = () => (
 export const App: React.FC = () => {
   useSmoothScroll();
 
-  const [activeIssueId, setActiveIssueId] = useState<IssueId>('so-14');
+  const [activeIssueId, setActiveIssueId] = useState<IssueId>('issue-14');
   const [issueLoading, setIssueLoading] = useState(false);
-  const [fontScale, setFontScale] = useState<FontScaleMode>('chuan');
+  const [fontScale, setFontScale] = useState<FontScaleMode>('standard');
   const [selectedPlate, setSelectedPlate] = useState<ArchivalPlate | null>(null);
-  const [activeSectionId, setActiveSectionId] = useState<string>('chuong-1');
+  const [activeSectionId, setActiveSectionId] = useState<string>('chapter-1');
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -96,7 +106,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const ids = CHAPTER_NAV.map((item) => item.id);
     let rafId: number | null = null;
-    let lastActive = 'chuong-1';
+    let lastActive = 'chapter-1';
 
     const computeActive = () => {
       rafId = null;
@@ -171,7 +181,7 @@ export const App: React.FC = () => {
           <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
             <span className="inline-flex items-center gap-2">
               <WifiOff className="h-3.5 w-3.5 text-laterite" strokeWidth={1.45} aria-hidden="true" />
-              Đang ngoại tuyến — nội dung bài đang đọc vẫn được giữ nguyên trên thiết bị.
+              Offline mode — this issue remains cached locally for uninterrupted reading.
             </span>
             <Button
               variant="secondary"
@@ -179,7 +189,7 @@ export const App: React.FC = () => {
               onClick={() => setIsOffline(!navigator.onLine)}
               icon={<RefreshCw className="h-3.5 w-3.5" strokeWidth={1.45} />}
             >
-              Thử lại
+              Retry
             </Button>
           </div>
         </div>
@@ -194,7 +204,7 @@ export const App: React.FC = () => {
               issue={activeIssue}
               coverPlate={coverPlate}
               onInspectPlate={setSelectedPlate}
-              onReturnToCurrentIssue={() => handleIssueChange('so-14')}
+              onReturnToCurrentIssue={() => handleIssueChange('issue-14')}
             />
           </PageTransition>
         )}

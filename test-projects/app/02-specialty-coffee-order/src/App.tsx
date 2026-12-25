@@ -35,17 +35,17 @@ import {
   SUGAR_OPTIONS,
   type SugarOptionId,
   TEMP_OPTIONS,
-  formatVnd,
+  formatUsd,
   optionLabel,
 } from './data/coffeeData';
 
 type AppTab = 'menu' | 'orders' | 'rewards' | 'member';
 
 const NAV_TABS: { id: AppTab; label: string; icon: LucideIcon }[] = [
-  { id: 'menu', label: 'Thực đơn', icon: Coffee },
-  { id: 'orders', label: 'Đơn hàng', icon: Clock },
-  { id: 'rewards', label: 'Tích điểm', icon: Award },
-  { id: 'member', label: 'Tài khoản', icon: UserRound },
+  { id: 'menu', label: 'Menu', icon: Coffee },
+  { id: 'orders', label: 'Orders', icon: Clock },
+  { id: 'rewards', label: 'Rewards', icon: Award },
+  { id: 'member', label: 'Account', icon: UserRound },
 ];
 
 export const App: React.FC = () => {
@@ -55,10 +55,9 @@ export const App: React.FC = () => {
   const [isLoadingBranch, setIsLoadingBranch] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
 
-  const [browserOffline, setBrowserOffline] = useState<boolean>(
+  const [isOffline, setIsOffline] = useState<boolean>(
     () => typeof navigator !== 'undefined' && navigator.onLine === false
   );
-  const [simulatedOffline, setSimulatedOffline] = useState(false);
 
   const [preferredSugar, setPreferredSugar] = useState<SugarOptionId>('30');
   const [selectedDrink, setSelectedDrink] = useState<DrinkItem | null>(null);
@@ -75,11 +74,9 @@ export const App: React.FC = () => {
   const branchTimerRef = useRef<number | null>(null);
   useSmoothScroll(scrollRef);
 
-  const isOffline = browserOffline || simulatedOffline;
-
   useEffect(() => {
-    const goOnline = () => setBrowserOffline(false);
-    const goOffline = () => setBrowserOffline(true);
+    const goOnline = () => setIsOffline(false);
+    const goOffline = () => setIsOffline(true);
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
     return () => {
@@ -191,7 +188,7 @@ export const App: React.FC = () => {
     const finalTotal = Math.max(0, subtotal - discountAmount);
 
     const nextOrder: ActiveOrder = {
-      code: `HM-2612-${pickupNumber}`,
+      code: `AL-2612-${pickupNumber}`,
       pickupNumber,
       branchId: currentBranch.id,
       pickupWindow,
@@ -246,7 +243,7 @@ export const App: React.FC = () => {
     const branch = BRANCHES.find((b) => b.id === activeOrder.branchId) ?? currentBranch;
     const archived: PastOrder = {
       code: activeOrder.code,
-      dateLabel: `Hôm nay · ${activeOrder.placedAt}`,
+      dateLabel: `Today · ${activeOrder.placedAt}`,
       branchName: branch.name,
       total: activeOrder.total,
       items: activeOrder.items,
@@ -271,18 +268,6 @@ export const App: React.FC = () => {
     setRedeemedIds((prev) => (prev.includes(rewardId) ? prev : [...prev, rewardId]));
   };
 
-  const handleResetDemo = () => {
-    setSimulatedOffline(false);
-    setHasLoadError(false);
-    setIsLoadingBranch(false);
-    setActiveOrder(INITIAL_ACTIVE_ORDER);
-    setPastOrders(INITIAL_PAST_ORDERS);
-    setStampCount(5);
-    setRedeemedIds([]);
-    setUsedVoucherIds([]);
-    setCart([]);
-  };
-
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
@@ -295,7 +280,7 @@ export const App: React.FC = () => {
     >
       {/* Mobile Phone Shell: full-bleed on <640px, calibrated 430x844 frame on >=640px */}
       <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas overflow-hidden flex flex-col relative">
-        {/* Clean Single-Row Mobile Consumer Header: 1 Brand Anchor + 1 Pickup Counter Action */}
+        {/* Clean Single-Row Mobile Consumer Header: 1 Brand Anchor + 1 Pickup Bar Action */}
         <header className="shrink-0 relative z-30 bg-canvas border-b border-line pt-safe px-4 pb-2.5">
           <div className="flex items-center justify-between gap-2 min-h-[44px]">
             <BrandLogo compact />
@@ -303,12 +288,12 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setBranchSheetOpen(true)}
-              aria-label={`Đổi quầy nhận đồ, đang chọn ${currentBranch.name}`}
-              className="h-11 min-h-[44px] max-w-[225px] px-3 py-1.5 rounded-full bg-surface-elevated border border-line-strong hover:border-ink/30 active:scale-[0.985] inline-flex items-center gap-1.5 text-[13px] leading-[1.4] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
+              aria-label={`Switch pickup bar, currently ${currentBranch.name}`}
+              className="h-11 min-h-[44px] max-w-[194px] sm:max-w-[224px] px-2.5 sm:px-3 py-1.5 rounded-full bg-surface-elevated border border-line-strong hover:border-ink/30 active:scale-[0.985] inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] leading-[1.4] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
             >
               <MapPin className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={1.65} aria-hidden="true" />
               <span className="font-medium text-ink truncate">{currentBranch.shortName}</span>
-              <span className="font-mono text-[12px] text-accent tabular-nums shrink-0">
+              <span className="font-mono text-[11.5px] sm:text-[12px] text-accent tabular-nums shrink-0">
                 · {currentBranch.waitLabel}
               </span>
               <ChevronDown
@@ -327,14 +312,14 @@ export const App: React.FC = () => {
             className="shrink-0 bg-surface-muted border-b border-line px-4 py-2 flex items-center gap-2 text-[12.5px] text-ink leading-[1.4]"
           >
             <WifiOff className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={1.6} aria-hidden="true" />
-            <span>Đang mất mạng — giỏ hàng và thẻ điểm của bạn vẫn an toàn.</span>
+            <span>You&apos;re offline — your bag and member pass are safely saved.</span>
           </div>
         )}
 
         {/* Scrollable Content Region */}
         <main
           ref={scrollRef}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain phone-scroll px-4 pt-4 pb-6"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain phone-scroll px-4 pt-3.5 pb-6"
         >
           <PageTransition transitionKey={activeTab}>
             {activeTab === 'menu' && (
@@ -378,11 +363,6 @@ export const App: React.FC = () => {
                 preferredSugar={preferredSugar}
                 onChangePreferredSugar={setPreferredSugar}
                 onOpenBranchPicker={() => setBranchSheetOpen(true)}
-                simulatedOffline={simulatedOffline}
-                onToggleSimulatedOffline={() => setSimulatedOffline((prev) => !prev)}
-                hasMenuError={hasLoadError}
-                onToggleMenuError={() => setHasLoadError((prev) => !prev)}
-                onResetDemo={handleResetDemo}
               />
             )}
           </PageTransition>
@@ -405,11 +385,12 @@ export const App: React.FC = () => {
                 <span className="inline-flex items-center gap-2.5 min-w-0">
                   <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={1.6} />
                   <span className="text-[14px] font-medium leading-[1.4] truncate">
-                    Xem giỏ · <span className="font-mono tabular-nums">{cartCount}</span> ly
+                    View bag · <span className="font-mono tabular-nums">{cartCount}</span>{' '}
+                    {cartCount === 1 ? 'cup' : 'cups'}
                   </span>
                 </span>
                 <span className="font-mono text-[14px] font-semibold tabular-nums shrink-0 leading-[1.4]">
-                  {formatVnd(cartTotal)}
+                  {formatUsd(cartTotal)}
                 </span>
               </button>
             </div>
@@ -418,7 +399,7 @@ export const App: React.FC = () => {
 
         {/* 4-Tab Bottom Navigation Bar */}
         <nav
-          aria-label="Điều hướng chính"
+          aria-label="Primary navigation"
           className="shrink-0 z-20 bg-surface-elevated border-t border-line px-2 pt-1.5 pb-safe-nav min-h-[56px]"
         >
           <div className="grid grid-cols-4 gap-1">

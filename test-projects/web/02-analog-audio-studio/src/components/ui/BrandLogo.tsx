@@ -50,11 +50,11 @@ export function BrandLogo({ compact = false, className = '' }: BrandLogoProps) {
 
       {!compact && (
         <span className="inline-flex items-baseline gap-2">
-          <span className="font-display text-[15px] font-semibold tracking-[0.06em] text-ink-primary uppercase leading-[1.4]">
-            Vang Âm Lab
+          <span className="font-display text-[13.5px] sm:text-[15px] font-semibold tracking-[0.06em] text-ink-primary uppercase leading-[1.4] whitespace-nowrap">
+            Kestrel Mastering
           </span>
-          <span className="hidden sm:inline-block font-mono text-[11px] tracking-[0.08em] text-tube-bright border border-[rgba(217,130,43,0.35)] px-1.5 py-1 leading-[1.45]">
-            CL-A
+          <span className="hidden sm:inline-block font-mono text-[10.5px] tracking-[0.09em] text-tube-bright border border-[rgba(217,130,43,0.38)] bg-tube/10 px-1.5 py-0.5 leading-[1.45]">
+            CLASS-A
           </span>
         </span>
       )}

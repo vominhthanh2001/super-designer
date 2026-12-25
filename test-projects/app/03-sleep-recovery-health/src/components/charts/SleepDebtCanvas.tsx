@@ -12,9 +12,9 @@ interface SleepDebtCanvasProps {
   privacyLocked: boolean;
 }
 
-const CANVAS_HEIGHT = 158;
-const PAD_LEFT = 42;
-const PAD_RIGHT = 14;
+const CANVAS_HEIGHT = 160;
+const PAD_LEFT = 46;
+const PAD_RIGHT = 8;
 const PAD_TOP = 18;
 const PAD_BOTTOM = 26;
 const MAX_MIN = 530;
@@ -27,17 +27,16 @@ export function SleepDebtCanvas({
 }: SleepDebtCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(320);
+  const [width, setWidth] = useState(312);
 
-  const initialIdx = Math.max(
-    0,
-    points.findIndex((p) => p.id === selectedNightId)
+  const matchIndex = points.findIndex((p) => p.id === selectedNightId);
+  const [activeIdx, setActiveIdx] = useState(
+    matchIndex >= 0 ? matchIndex : Math.max(0, points.length - 1)
   );
-  const [activeIdx, setActiveIdx] = useState(initialIdx);
 
   useEffect(() => {
     const match = points.findIndex((p) => p.id === selectedNightId);
-    if (match >= 0) setActiveIdx(match);
+    setActiveIdx(match >= 0 ? match : Math.max(0, points.length - 1));
   }, [selectedNightId, points]);
 
   useEffect(() => {
@@ -76,9 +75,9 @@ export function SleepDebtCanvas({
       return PAD_TOP + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
     };
 
-    // Single clear reference anchor: Personal sleep target (7g 30p) — zero gridline clutter
+    // Single clear reference anchor: Personal sleep goal (7h 30m)
     const targetY = Math.round(yForMin(PERSONAL_BASELINES.sleepTargetMin)) + 0.5;
-    ctx.strokeStyle = 'rgba(217, 164, 91, 0.5)';
+    ctx.strokeStyle = 'rgba(217, 164, 91, 0.45)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -87,11 +86,11 @@ export function SleepDebtCanvas({
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = '500 10.5px "JetBrains Mono", monospace';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#D9A45B';
-    ctx.fillText('7g30', 0, targetY);
+    ctx.fillText('7h 30', 0, targetY);
 
     // Subtle baseline floor
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
@@ -101,9 +100,9 @@ export function SleepDebtCanvas({
     ctx.lineTo(PAD_LEFT + plotW, Math.round(baseLineY) + 0.5);
     ctx.stroke();
 
-    // 7 rounded vertical bars (calm consumer palette — zero harsh red alarm for 1 short night)
+    // 7 rounded vertical bars with subtle top-to-bottom sheen
     const slotW = plotW / points.length;
-    const barW = Math.min(26, Math.max(14, slotW * 0.54));
+    const barW = Math.min(26, Math.max(14, slotW * 0.52));
 
     points.forEach((pt, idx) => {
       const cx = PAD_LEFT + idx * slotW + slotW / 2;
@@ -111,17 +110,21 @@ export function SleepDebtCanvas({
       const x = cx - barW / 2;
       const isSelected = idx === activeIdx;
 
-      const fillColor =
+      const [topColor, baseColor] =
         pt.debtDeltaMin >= 0
-          ? '#58B894'
+          ? ['#76D6B2', '#5CC49E']
           : pt.debtDeltaMin <= -45
-            ? '#C8855E'
-            : '#D9A45B';
+            ? ['#D79973', '#C4815A']
+            : ['#E7BC7C', '#D9A45B'];
 
-      ctx.fillStyle = fillColor;
-      ctx.globalAlpha = isSelected ? 1 : 0.55;
+      const grad = ctx.createLinearGradient(x, topY, x, baseLineY);
+      grad.addColorStop(0, topColor);
+      grad.addColorStop(1, baseColor);
 
-      const r = 6;
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = isSelected ? 0.98 : 0.52;
+
+      const r = 6.5;
       ctx.beginPath();
       ctx.moveTo(x + r, topY);
       ctx.lineTo(x + barW - r, topY);
@@ -135,16 +138,16 @@ export function SleepDebtCanvas({
 
       if (isSelected) {
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = 'rgba(242, 244, 247, 0.72)';
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = 'rgba(242, 244, 247, 0.52)';
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
 
       ctx.globalAlpha = 1;
       ctx.font = isSelected
-        ? '600 11px "Be Vietnam Pro", sans-serif'
-        : '500 11px "Be Vietnam Pro", sans-serif';
-      ctx.fillStyle = isSelected ? '#F2F4F7' : '#9CA6B5';
+        ? '600 11px "Inter", system-ui, sans-serif'
+        : '500 11px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = isSelected ? '#F2F4F7' : '#8E99AA';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(pt.dayShort, cx, baseLineY + 8);
@@ -172,7 +175,7 @@ export function SleepDebtCanvas({
         </span>
         <div className="flex items-center gap-2 text-[12.5px] tabular-nums">
           <span className="font-mono text-ink font-medium">
-            {privacyLocked ? '••g ••p' : formatDuration(activePoint.durationMin)}
+            {privacyLocked ? '••h ••m' : formatDuration(activePoint.durationMin)}
           </span>
           <span
             className={
@@ -188,7 +191,7 @@ export function SleepDebtCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label="Biểu đồ thời lượng ngủ 7 ngày gần đây so với mục tiêu 7 giờ 30 phút"
+          aria-label="Seven-day sleep duration compared against your 7h 30m nightly goal"
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => handleSelect(e.clientX)}
           onPointerMove={(e) => {

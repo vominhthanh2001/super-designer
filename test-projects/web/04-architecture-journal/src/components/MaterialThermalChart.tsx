@@ -12,9 +12,9 @@ interface MaterialThermalChartProps {
 }
 
 /**
- * Story-First Thermal Comparison Chart (Human-First Data Expression Rule #4 & #8):
+ * Story-First Thermal Comparison Chart:
  * - Declarative human takeaway headline answering "Which material keeps rooms coolest?"
- * - Single unobstructed vertical reference anchor (Standard hollow-brick wall: 0,81 W/m·K)
+ * - Single unobstructed vertical reference anchor (Standard Brick wall: 0.81 W/m·K)
  *   pinned in dedicated header whitespace so it NEVER collides with bars or labels.
  * - Zero dense gridlines, zero off-theme green/yellow/red dashboard colors.
  * - Hover, focus, or click reveals the lived sensory verdict and syncs with the ledger below.
@@ -40,45 +40,50 @@ export const MaterialThermalChart: React.FC<MaterialThermalChartProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-hairline">
         <div className="max-w-[66ch]">
           <p className="folio-label text-laterite font-medium">
-            So sánh khả năng cản nhiệt · Đo thực địa
+            Thermal Conductivity Index · Field Specimens
           </p>
           <h3
             id="thermal-chart-takeaway"
             className="display-subheading mt-1.5 font-normal text-ink-primary"
           >
-            Gỗ lim và đá ong cản nhiệt gấp 2 đến 9 lần bê tông trần — giữ phòng mát hơn ngoài sân 3–7°C
+            Hardwood Timber and Laterite Stone resist heat 2× to 9× better than cast concrete — keeping rooms 3–7°C cooler indoors
           </h3>
-          <p className="mt-1.5 text-xs sm:text-sm leading-[1.58] text-ink-secondary">
-            Độ dẫn nhiệt càng thấp (thanh càng ngắn), tường càng chậm truyền sức nóng vào nhà.
+          <p className="mt-1.5 text-xs sm:text-sm leading-[1.6] text-ink-secondary">
+            Lower thermal conductivity (shorter bars) slows heat transfer through the envelope into occupied rooms.
           </p>
         </div>
 
-        <div className="shrink-0 border-l-2 border-laterite pl-3 py-0.5 text-xs leading-[1.5] text-ink-secondary">
+        <div className="shrink-0 border-l-2 border-laterite pl-3.5 py-0.5 text-xs leading-[1.52] text-ink-secondary">
           <span className="block font-medium text-ink-primary">
-            Mốc so sánh: Tường gạch ống phổ thông
+            Reference Line: Standard Brick Wall
           </span>
           <span className="tabular-mono text-laterite font-medium">
-            0,81 W/m·K
+            0.81 W/m·K
           </span>{' '}
-          <span>— bên trái mốc giữ mát tốt hơn</span>
+          <span>— bars left of rule insulate better</span>
         </div>
       </div>
 
       {/* Dedicated unobstructed benchmark header strip (Desktop & Mobile aligned to exact bar column) */}
       <div className="mt-5">
         <div className="hidden sm:grid sm:grid-cols-12 gap-4 items-end pb-2">
-          <div className="sm:col-span-4 folio-label text-ink-muted">Vật liệu</div>
+          <div className="sm:col-span-4 folio-label text-ink-muted">Material</div>
           <div className="sm:col-span-6 relative h-5">
             <div
               className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap tabular-mono text-[11px] font-medium text-laterite"
               style={{ left: `${benchmarkPct}%` }}
             >
-              Mốc gạch ống · 0,81
+              Standard Brick · 0.81
             </div>
           </div>
           <div className="sm:col-span-2 text-right folio-label text-ink-muted">
             W/m·K
           </div>
+        </div>
+
+        <div className="flex sm:hidden items-center justify-between pb-2 text-[11px] tabular-mono text-ink-muted">
+          <span>MATERIAL SPECIMENS</span>
+          <span className="text-laterite">Standard Brick · 0.81</span>
         </div>
 
         {/* 4 interactive horizontal bars with 1 single reference line */}
@@ -132,7 +137,7 @@ export const MaterialThermalChart: React.FC<MaterialThermalChartProps> = ({
                         style={{ transform: `scaleX(${ratio.toFixed(4)})` }}
                       />
                     </div>
-                    {/* Single vertical reference rule (0,81 W/m·K) */}
+                    {/* Single vertical reference rule (0.81 W/m·K Standard Brick) */}
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute top-0 bottom-0 w-px border-l border-dashed border-laterite"
@@ -168,7 +173,7 @@ export const MaterialThermalChart: React.FC<MaterialThermalChartProps> = ({
           </span>
         </div>
         <span className="shrink-0 tabular-mono text-[11px] text-ink-muted">
-          Chọn thanh để mở hồ sơ
+          Select bar to inspect dossier
         </span>
       </div>
     </div>

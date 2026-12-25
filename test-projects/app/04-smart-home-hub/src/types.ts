@@ -4,7 +4,7 @@ export type RoomId = 'living' | 'bedroom' | 'kitchen';
 
 export type RoomFilter = 'all' | RoomId;
 
-export type HubState = 'stable' | 'syncing' | 'empty' | 'offline';
+export type HubState = 'stable' | 'syncing' | 'offline';
 
 export type SceneId = 'leave' | 'arrive' | 'sleep' | 'eco';
 
@@ -43,7 +43,7 @@ export interface HourlyEnergyPoint {
   label: string;
   kwh: number;
   tier: 'offpeak' | 'normal' | 'peak';
-  rateVnd: number;
+  rateUsd: number;
 }
 
 export interface AutomationRule {
@@ -59,11 +59,11 @@ export interface SmartHubProfile {
   id: string;
   name: string;
   shortName: string;
-  ambientTempC: number;
+  ambientTempF: number;
   humidityPct: number;
   baseTodayKwh: number;
   yesterdayKwh: number;
-  dailyBudgetVnd: number;
+  dailyBudgetUsd: number;
   localIp: string;
   matterCode: string;
   hubModel: string;

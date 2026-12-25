@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { FileUp, Upload } from 'lucide-react';
 import { AssetCategoryId, TransactionStatus, WealthTransaction } from '../../data/wealthData';
-import { formatVnd } from '../../lib/format';
+import { formatUsd } from '../../lib/format';
 import { Button } from './Button';
 import { OverlaySurface } from './OverlaySurface';
 
@@ -18,26 +18,37 @@ interface ParsedRow {
   tx?: WealthTransaction;
 }
 
-const SAMPLE_PASTE = `VL-2612-085\tCổ tức tiền mặt FPT đợt 2/2026\tSSI · 003C 492180\t2026-12-25 09:30\t18400000\t0\treconciled
-VL-2612-086\tNạp định kỳ quỹ trái phiếu VCBF-FIF\tVCBF · 002C 881420\t2026-12-25 11:00\t-25000000\t0\tpending`;
+const SAMPLE_PASTE = `LL-2612-085\tQuarterly Dividend Distribution (VIG)\tDividend Equities\t2026-12-25 09:30\t4250\t0\treconciled
+LL-2612-086\tVanguard S&P 500 ETF Automated Buy\tVanguard S&P 500 ETF\t2026-12-25 11:00\t-8500\t0\tpending`;
 
 function normalizeStatus(raw: string): TransactionStatus {
   const s = raw.trim().toLowerCase();
-  if (s === 'pending' || s.includes('chờ')) return 'pending';
-  if (s === 'escrow' || s.includes('tạm giữ')) return 'escrow';
-  if (s === 'reversed' || s.includes('hoàn')) return 'reversed';
-  if (s === 'internal' || s.includes('nội bộ')) return 'internal';
+  if (s === 'pending' || s.includes('wait')) return 'pending';
+  if (s === 'escrow' || s.includes('hold')) return 'escrow';
+  if (s === 'reversed' || s.includes('refund')) return 'reversed';
+  if (s === 'internal' || s.includes('sweep') || s.includes('transfer')) return 'internal';
   return 'reconciled';
 }
 
 function inferAssetGroup(category: string, account: string): AssetCategoryId {
   const text = `${category} ${account}`.toLowerCase();
-  if (text.includes('quỹ') || text.includes('vcbf') || text.includes('vesaf')) return 'open_funds';
-  if (text.includes('cổ phiếu') || text.includes('cổ tức') || text.includes('etf') || text.includes('ssi')) {
-    return 'dividend_equity';
+  if (text.includes('vanguard') || text.includes('s&p') || text.includes('etf') || text.includes('voo')) {
+    return 'index_etfs';
   }
-  if (text.includes('trái phiếu') || text.includes('trái tức') || text.includes('bnd')) return 'corp_bonds';
-  return 'stable_deposit';
+  if (text.includes('dividend') || text.includes('equity') || text.includes('equities') || text.includes('fidelity')) {
+    return 'dividend_equities';
+  }
+  if (text.includes('treasury') || text.includes('t-bill') || text.includes('cusip') || text.includes('bond')) {
+    return 'treasuries';
+  }
+  return 'cash_reserves';
+}
+
+function parseUsdAmount(raw: string | undefined): number {
+  if (!raw) return Number.NaN;
+  const cleaned = raw.replace(/[$,\s]/g, '');
+  if (!cleaned) return Number.NaN;
+  return Number(cleaned);
 }
 
 function parseImportText(raw: string): ParsedRow[] {
@@ -49,16 +60,16 @@ function parseImportText(raw: string): ParsedRow[] {
     try {
       const arr = JSON.parse(trimmed);
       if (!Array.isArray(arr)) {
-        return [{ line: 1, valid: false, error: 'JSON phải là mảng đối tượng' }];
+        return [{ line: 1, valid: false, error: 'JSON payload must be an array of entry objects' }];
       }
       return arr.map((item, idx) => {
-        const amount = Number(item.amountVnd ?? item.amount ?? 0);
-        const category = String(item.category ?? item.title ?? '').trim();
+        const amount = Number(item.amountUsd ?? item.amount ?? Number.NaN);
+        const category = String(item.category ?? item.description ?? item.title ?? '').trim();
         if (!category || Number.isNaN(amount)) {
-          return { line: idx + 1, valid: false, error: 'Thiếu hạng mục hoặc số tiền hợp lệ' };
+          return { line: idx + 1, valid: false, error: 'Missing description or valid USD amount' };
         }
-        const id = String(item.id ?? `VL-IMP-${String(idx + 1).padStart(3, '0')}`).trim();
-        const accountName = String(item.accountName ?? item.account ?? 'Techcombank Thanh toán').trim();
+        const id = String(item.id ?? `LL-IMP-${String(idx + 1).padStart(3, '0')}`).trim();
+        const accountName = String(item.accountName ?? item.account ?? 'Mercury Checking').trim();
         const recordedAt = String(item.recordedAt ?? '2026-12-25 10:00').trim();
         const isoDate = recordedAt.slice(0, 10);
         return {
@@ -67,72 +78,73 @@ function parseImportText(raw: string): ParsedRow[] {
           tx: {
             id,
             category,
-            fundOrCounterparty: String(item.fundOrCounterparty ?? 'Dữ liệu nhập từ JSON').trim(),
+            fundOrCounterparty: String(item.fundOrCounterparty ?? 'Imported from JSON statement').trim(),
             assetGroup: inferAssetGroup(category, accountName),
             accountName,
-            accountCode: String(item.accountCode ?? '1903 8421 0940 12'),
+            accountCode: String(item.accountCode ?? '4082 9104 3318'),
             recordedAt,
             isoDate,
-            amountVnd: amount,
-            feeVnd: Number(item.feeVnd ?? item.fee ?? 0) || 0,
+            amountUsd: amount,
+            feeUsd: Number(item.feeUsd ?? item.fee ?? 0) || 0,
             status: normalizeStatus(String(item.status ?? 'reconciled')),
             taxDeductible: Boolean(item.taxDeductible),
-            taxNote: String(item.taxNote ?? 'Nhập từ tệp sao kê JSON'),
+            taxNote: String(item.taxNote ?? 'Imported via JSON ledger payload'),
             bankRef: String(item.bankRef ?? `IMP${Date.now().toString().slice(-8)}${idx}`),
-            settlementChannel: 'Nhập dữ liệu đối soát thủ công',
-            auditTrail: [{ time: recordedAt.slice(11, 16) || '10:00', step: 'Nhập lệnh qua tệp JSON' }],
+            settlementChannel: 'Manual statement import',
+            auditTrail: [{ time: recordedAt.slice(11, 16) || '10:00', step: 'Imported entry from JSON file' }],
           },
         };
       });
     } catch {
-      return [{ line: 1, valid: false, error: 'Cú pháp JSON không hợp lệ' }];
+      return [{ line: 1, valid: false, error: 'Invalid JSON syntax' }];
     }
   }
 
-  // Delimited CSV / TSV (Excel paste) support
+  // Delimited CSV / TSV (Excel / Sheets paste) support
   const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
   const firstDelimiter = lines[0].includes('\t') ? '\t' : ',';
 
+  const firstLower = lines[0].toLowerCase();
   const startIdx =
-    lines[0].toLowerCase().includes('mã lệnh') || lines[0].toLowerCase().startsWith('id') ? 1 : 0;
+    firstLower.includes('entry id') || firstLower.startsWith('id') || firstLower.includes('description') ? 1 : 0;
 
   return lines.slice(startIdx).map((line, i) => {
     const cols = line
       .split(firstDelimiter)
       .map((c) => c.trim().replace(/^"(.*)"$/, '$1'));
     const [idRaw, category, accountName, recordedAtRaw, amountRaw, feeRaw, statusRaw] = cols;
-    const cleanNum = (amountRaw ?? '').replace(/[.\s₫,]/g, (m) => (m === ',' ? '' : ''));
-    const amount = Number(cleanNum);
+    const amount = parseUsdAmount(amountRaw);
     if (!category || !amountRaw || Number.isNaN(amount)) {
       return {
         line: i + startIdx + 1,
         valid: false,
-        error: 'Cần tối thiểu: Mã lệnh, Hạng mục, Tài khoản, Ngày, Số tiền',
+        error: 'Required columns: Entry ID, Description, Account, Date, Amount',
       };
     }
     const recordedAt = recordedAtRaw && recordedAtRaw.length >= 10 ? recordedAtRaw : '2026-12-25 10:00';
-    const fee = Number((feeRaw ?? '0').replace(/[^\d-]/g, '')) || 0;
-    const acct = accountName || 'Techcombank Thanh toán';
+    const parsedFee = parseUsdAmount(feeRaw);
+    const fee = Number.isNaN(parsedFee) ? 0 : Math.abs(parsedFee);
+    const acct = accountName || 'Mercury Checking';
     return {
       line: i + startIdx + 1,
       valid: true,
       tx: {
-        id: idRaw || `VL-IMP-${String(i + 1).padStart(3, '0')}`,
+        id: idRaw || `LL-IMP-${String(i + 1).padStart(3, '0')}`,
         category,
-        fundOrCounterparty: 'Nhập từ bảng tính CSV/Excel',
+        fundOrCounterparty: 'Imported from CSV / spreadsheet',
         assetGroup: inferAssetGroup(category, acct),
         accountName: acct,
-        accountCode: '1903 8421 0940 12',
+        accountCode: '4082 9104 3318',
         recordedAt,
         isoDate: recordedAt.slice(0, 10),
-        amountVnd: amount,
-        feeVnd: fee,
+        amountUsd: amount,
+        feeUsd: fee,
         status: normalizeStatus(statusRaw ?? 'reconciled'),
         taxDeductible: false,
-        taxNote: 'Chờ phân loại thuế sau nhập liệu',
+        taxNote: 'Pending tax review after import',
         bankRef: `CSV${Date.now().toString().slice(-7)}${i}`,
-        settlementChannel: 'Nhập đối soát CSV / Excel',
-        auditTrail: [{ time: recordedAt.slice(11, 16) || '10:00', step: 'Nhập dòng giao dịch từ CSV/TSV' }],
+        settlementChannel: 'CSV / Excel statement import',
+        auditTrail: [{ time: recordedAt.slice(11, 16) || '10:00', step: 'Imported row from CSV/TSV' }],
       },
     };
   });
@@ -182,17 +194,17 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
       onClose={onClose}
       placement="modal-center"
       size="lg"
-      title="Nhập lệnh giao dịch từ CSV / JSON"
-      subtitle="Hỗ trợ tệp .csv, .json hoặc dán trực tiếp từ Excel"
+      title="Import Ledger Entries (CSV / JSON)"
+      subtitle="Upload a .csv or .json statement, or paste rows directly from Excel"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs tabular-nums text-ink-muted">
-            {validRows.length} dòng hợp lệ
-            {errorCount > 0 ? ` · ${errorCount} dòng lỗi` : ''}
+            {validRows.length} valid {validRows.length === 1 ? 'row' : 'rows'}
+            {errorCount > 0 ? ` · ${errorCount} invalid` : ''}
           </span>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={onClose}>
-              Hủy
+              Cancel
             </Button>
             <Button
               variant="primary"
@@ -200,7 +212,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
               icon={<Upload className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
               onClick={handleCommit}
             >
-              Nhập {validRows.length > 0 ? `${validRows.length} lệnh` : 'dữ liệu'}
+              Import {validRows.length > 0 ? `${validRows.length} Entries` : 'Entries'}
             </Button>
           </div>
         </div>
@@ -222,7 +234,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
               icon={<FileUp className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
               onClick={() => fileInputRef.current?.click()}
             >
-              Chọn tệp .csv / .json
+              Choose .csv / .json File
             </Button>
             {fileName && (
               <span className="font-mono text-xs text-ink-secondary truncate max-w-[200px]">
@@ -239,7 +251,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
               setFileName(null);
             }}
           >
-            Dán mẫu 2 dòng
+            Load 2 Sample Rows
           </Button>
         </div>
 
@@ -248,29 +260,31 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
             htmlFor="import-ledger-input"
             className="block text-xs font-medium text-ink-secondary mb-1.5"
           >
-            Nội dung CSV / TSV / JSON (Mã lệnh, Hạng mục, Tài khoản, YYYY-MM-DD HH:mm, Số tiền)
+            CSV / TSV / JSON Data (Entry ID, Description, Account, YYYY-MM-DD HH:mm, Amount USD)
           </label>
           <textarea
             id="import-ledger-input"
             rows={5}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
-            placeholder="Dán dòng từ Excel/Sheets hoặc mảng JSON..."
+            placeholder="Paste spreadsheet rows or a JSON array..."
             className="w-full rounded-[8px] bg-canvas border border-line px-3 py-2.5 font-mono text-base sm:text-sm leading-[1.5] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none ledger-scroll"
           />
         </div>
 
         {parsed.length > 0 && (
           <div className="rounded-[8px] border border-line bg-canvas overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-3 py-2 text-xs">
-              <span className="font-medium text-ink-secondary">Xem trước đối soát</span>
-              <span className="font-mono tabular-nums text-ink-muted">{parsed.length} dòng đọc được</span>
+            <div className="flex items-center justify-between border-b border-line px-3.5 py-2 text-xs">
+              <span className="font-medium text-ink-secondary">Import Preview</span>
+              <span className="font-mono tabular-nums text-ink-muted">
+                {parsed.length} {parsed.length === 1 ? 'row' : 'rows'} parsed
+              </span>
             </div>
             <div className="max-h-[210px] overflow-y-auto ledger-scroll divide-y divide-line">
               {parsed.map((row) => (
                 <div
                   key={row.line}
-                  className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -284,7 +298,7 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                       )}
                     </div>
                     {row.valid && row.tx && (
-                      <div className="font-mono text-[11px] text-ink-muted pl-6">
+                      <div className="font-mono text-[11px] text-ink-muted pl-6 mt-0.5">
                         {row.tx.accountName} · {row.tx.recordedAt}
                       </div>
                     )}
@@ -292,10 +306,10 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   {row.valid && row.tx && (
                     <span
                       className={`font-mono tabular-nums font-medium shrink-0 ${
-                        row.tx.amountVnd >= 0 ? 'text-status-ok' : 'text-ink-primary'
+                        row.tx.amountUsd >= 0 ? 'text-status-ok' : 'text-ink-primary'
                       }`}
                     >
-                      {formatVnd(row.tx.amountVnd, true)}
+                      {formatUsd(row.tx.amountUsd, true)}
                     </span>
                   )}
                 </div>

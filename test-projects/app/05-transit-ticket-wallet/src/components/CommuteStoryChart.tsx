@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  formatVndPlain,
+  formatUsdPlain,
   TransitMode,
   WEEKLY_COMMUTE_SERIES,
 } from '../data/transitData';
@@ -20,8 +20,8 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           label: bucket.label,
           periodTitle: bucket.periodTitle,
           value: bucket.metroTrips,
-          unit: 'chuyến',
-          spend: bucket.metroSpendVnd,
+          unit: bucket.metroTrips === 1 ? 'ride' : 'rides',
+          spend: bucket.metroSpendUsd,
           note: bucket.highlightNote,
         };
       }
@@ -31,12 +31,12 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           label: bucket.label,
           periodTitle: bucket.periodTitle,
           value: bucket.flightTrips,
-          unit: 'chuyến bay',
-          spend: bucket.flightSpendVnd,
+          unit: bucket.flightTrips === 1 ? 'flight' : 'flights',
+          spend: bucket.flightSpendUsd,
           note:
             bucket.flightTrips > 0
               ? bucket.highlightNote
-              : 'Không phát sinh chuyến bay trong tuần này',
+              : 'No flights taken during this week',
         };
       }
       if (filter === 'rail') {
@@ -45,22 +45,22 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           label: bucket.label,
           periodTitle: bucket.periodTitle,
           value: bucket.railTrips,
-          unit: 'chuyến tàu',
-          spend: bucket.railSpendVnd,
+          unit: bucket.railTrips === 1 ? 'rail trip' : 'rail trips',
+          spend: bucket.railSpendUsd,
           note:
             bucket.railTrips > 0
               ? bucket.highlightNote
-              : 'Không phát sinh chuyến tàu hỏa trong tuần này',
+              : 'No intercity rail trips during this week',
         };
       }
       const totalTrips = bucket.metroTrips + bucket.flightTrips + bucket.railTrips;
-      const totalSpend = bucket.metroSpendVnd + bucket.flightSpendVnd + bucket.railSpendVnd;
+      const totalSpend = bucket.metroSpendUsd + bucket.flightSpendUsd + bucket.railSpendUsd;
       return {
         id: bucket.id,
         label: bucket.label,
         periodTitle: bucket.periodTitle,
         value: totalTrips,
-        unit: 'lượt đi',
+        unit: totalTrips === 1 ? 'trip' : 'trips',
         spend: totalSpend,
         note: bucket.highlightNote,
       };
@@ -70,22 +70,22 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
     const avgVal =
       points.reduce((sum, p) => sum + p.value, 0) / Math.max(1, points.length);
 
-    let headline = 'Tuần này bạn đi Metro nhiều hơn mức quen thuộc';
-    let subline = 'Tiết kiệm khoảng 320.000₫ so với di chuyển bằng xe công nghệ';
-    let refLabel = `Mức quen thuộc · ${avgVal.toFixed(1)} lượt/tuần`;
+    let headline = 'You rode Metro more than usual this week';
+    let subline = 'Saved roughly $78 compared to peak-hour rideshares';
+    let refLabel = `Baseline · ${avgVal.toFixed(1)} trips/wk`;
 
     if (filter === 'metro') {
-      headline = 'Bạn đi Metro đều đặn hơn mỗi tuần (8 lượt tuần này)';
-      subline = 'Chi phí trung bình chỉ khoảng 10.500₫ mỗi lượt';
-      refLabel = `Trung bình · ${avgVal.toFixed(1)} lượt/tuần`;
+      headline = 'Steady weekly Metro rhythm (8 rides this week)';
+      subline = 'Average fare held at $2.69 per ride';
+      refLabel = `Average · ${avgVal.toFixed(1)} rides/wk`;
     } else if (filter === 'flight') {
-      headline = '2 chuyến bay công tác trong 6 tuần qua';
-      subline = 'Tất cả đều đã có mã biên lai và hóa đơn rõ ràng';
-      refLabel = 'Nhịp công tác · 1 chuyến/2 tuần';
+      headline = '2 regional work flights in the past 6 weeks';
+      subline = 'Both trips have receipts and booking codes archived';
+      refLabel = 'Cadence · 1 flight / 2 wks';
     } else if (filter === 'rail') {
-      headline = '2 chuyến tàu hỏa đường dài gần đây';
-      subline = 'Tổng chi phí 305.000₫ cho 205 km đường sắt';
-      refLabel = 'Nhịp đi tàu · 1 chuyến/3 tuần';
+      headline = '2 Northeast corridor rail trips recently';
+      subline = '$112.00 total fare across 326 rail miles';
+      refLabel = 'Cadence · 1 trip / 3 wks';
     }
 
     const refValue =
@@ -99,7 +99,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
 
   return (
     <section
-      aria-label="Tổng quan thói quen đi lại"
+      aria-label="Commute activity overview"
       className="rounded-[16px] border border-line-strong bg-card p-4 space-y-3 shadow-card"
     >
       {/* Story-first declarative takeaway headline */}
@@ -121,7 +121,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           </span>
         </div>
 
-        {/* Dedicated shared plot area: bar height % and reference bottom % share the exact same 0..maxVal scale */}
+        {/* Shared plot area: bar height % and reference bottom % share the exact same 0..maxVal scale */}
         <div className="relative h-[96px] flex items-end justify-between gap-2 px-1">
           <div
             className="absolute inset-x-0 pointer-events-none z-20"
@@ -143,7 +143,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
                 type="button"
                 onClick={() => setSelectedIdx(idx)}
                 aria-pressed={isSelected}
-                aria-label={`${pt.periodTitle}: ${pt.value} ${pt.unit}, ${formatVndPlain(pt.spend)}`}
+                aria-label={`${pt.periodTitle}: ${pt.value} ${pt.unit}, ${formatUsdPlain(pt.spend)}`}
                 className="relative z-10 flex-1 h-full flex items-end justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[6px]"
               >
                 <span
@@ -180,7 +180,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
         </div>
       </div>
 
-      {/* Tap-to-inspect exact human readout (zero hover-only trap on mobile) */}
+      {/* Tap-to-inspect readout */}
       <div className="rounded-[10px] bg-subtle/80 border border-line px-3 py-2.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[12.5px] font-semibold text-ink leading-[1.4]">
@@ -194,7 +194,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           </p>
         </div>
         <span className="font-mono text-[13px] font-bold text-accent-ink tabular-nums shrink-0 leading-[1.4]">
-          {formatVndPlain(activePoint.spend)}
+          {formatUsdPlain(activePoint.spend)}
         </span>
       </div>
     </section>

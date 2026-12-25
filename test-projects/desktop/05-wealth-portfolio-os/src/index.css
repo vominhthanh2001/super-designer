@@ -58,7 +58,7 @@
   html {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
@@ -76,7 +76,7 @@
   h2,
   h3,
   h4 {
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     text-wrap: balance;
   }

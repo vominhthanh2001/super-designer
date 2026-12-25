@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { BatteryCharging, MapPin, Square } from 'lucide-react';
 import {
   formatForgivingEta,
-  formatVnd,
-  rangeKmFromPercent,
+  formatUsd,
+  rangeMiFromPercent,
+  VEHICLE_PROFILE,
   type ActiveChargeSession,
 } from '../data/evData';
 import { Button, type ButtonActionState } from './ui/Button';
@@ -14,16 +15,16 @@ import { StatusBadge } from './ui/StatusBadge';
 
 interface ChargingSessionTabProps {
   session: ActiveChargeSession | null;
-  lastStoppedSummary: { stationName: string; addedKm: number; totalVnd: number } | null;
+  lastStoppedSummary: { stationName: string; addedMi: number; totalUsd: number } | null;
   onChangeTarget: (target: 80 | 90 | 100) => void;
   onStopSession: () => void;
   onOpenMap: () => void;
 }
 
 const TARGET_OPTIONS: { value: '80' | '90' | '100'; label: string }[] = [
-  { value: '80', label: '80% Bền pin' },
+  { value: '80', label: '80% Daily' },
   { value: '90', label: '90%' },
-  { value: '100', label: '100% Đi xa' },
+  { value: '100', label: '100% Trip' },
 ];
 
 export function ChargingSessionTab({
@@ -47,11 +48,9 @@ export function ChargingSessionTab({
             <BatteryCharging className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-[16px] font-semibold text-ink leading-[1.35]">
-              Xe hiện chưa cắm sạc
-            </h2>
+            <h2 className="text-[16px] font-semibold text-ink leading-[1.35]">Not plugged in</h2>
             <p className="text-[13px] text-ink-muted leading-[1.45]">
-              Chọn một trạm còn trống trên bản đồ để bắt đầu sạc nhanh.
+              Pick an open charger on the map to start a fast session.
             </p>
           </div>
           <Button
@@ -60,22 +59,20 @@ export function ChargingSessionTab({
             icon={<MapPin className="w-4 h-4" strokeWidth={1.5} />}
             onClick={onOpenMap}
           >
-            Tìm trạm gần nhất
+            Find nearest charger
           </Button>
         </div>
 
         {lastStoppedSummary && (
           <div className="rounded-2xl border border-line bg-surface p-4 space-y-1.5">
-            <div className="text-[12px] font-medium text-ink-subtle leading-[1.4]">
-              Phiên vừa kết thúc
-            </div>
+            <div className="text-[12px] font-medium text-ink-subtle leading-[1.4]">Last session</div>
             <div className="text-[14.5px] font-semibold text-ink leading-[1.4]">
               {lastStoppedSummary.stationName}
             </div>
             <div className="flex items-center justify-between text-[13px] tabular-nums text-ink-muted pt-1 border-t border-line">
-              <span>Đã nạp thêm ~{lastStoppedSummary.addedKm} km</span>
+              <span>Added ~{lastStoppedSummary.addedMi} mi</span>
               <span className="font-mono font-semibold text-ink">
-                {formatVnd(lastStoppedSummary.totalVnd)}
+                {formatUsd(lastStoppedSummary.totalUsd)}
               </span>
             </div>
           </div>
@@ -84,14 +81,21 @@ export function ChargingSessionTab({
     );
   }
 
-  const estimatedCost = Math.round(session.kwhDelivered * session.pricePerKwh);
+  const estimatedCost = Number((session.kwhDelivered * session.pricePerKwh).toFixed(2));
   const remainingPct = Math.max(0, session.targetPercent - session.currentPercent);
   const remainingMin =
-    remainingPct === 0 ? 0 : Math.max(1, Math.round((remainingPct * 0.877) / (session.powerKw / 60)));
-  const currentRangeKm = rangeKmFromPercent(session.currentPercent);
-  const addedRangeKm = Math.max(
-    4,
-    rangeKmFromPercent(session.currentPercent) - rangeKmFromPercent(session.startPercent),
+    remainingPct === 0
+      ? 0
+      : Math.max(
+          1,
+          Math.round(
+            (remainingPct * (VEHICLE_PROFILE.batteryKwh / 100)) / (session.powerKw / 60),
+          ),
+        );
+  const currentRangeMi = rangeMiFromPercent(session.currentPercent);
+  const addedRangeMi = Math.max(
+    3,
+    rangeMiFromPercent(session.currentPercent) - rangeMiFromPercent(session.startPercent),
   );
   const progressRatio = Math.min(1, Math.max(0.02, session.currentPercent / 100));
   const targetMarkerLeft = `${session.targetPercent}%`;
@@ -117,33 +121,28 @@ export function ChargingSessionTab({
             <div className="text-[12.5px] font-medium text-ink-muted leading-[1.4]">
               {session.stationName} · {session.bayName}
             </div>
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink leading-[1.35] mt-0.5">
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink leading-[1.35] mt-0.5">
               {formatForgivingEta(remainingMin, session.targetPercent)}
             </h2>
           </div>
-          <StatusBadge
-            tone={isDone ? 'ok' : 'ok'}
-            label={isDone ? 'Đã xong' : session.humanSpeedLabel}
-          />
+          <StatusBadge tone="ok" label={isDone ? 'Complete' : session.humanSpeedLabel} />
         </div>
 
-        {/* Big Human Battery % + Driving Range (km) */}
+        {/* Big Human Battery % + Driving Range (mi) */}
         <div className="space-y-2.5">
           <div className="flex items-end justify-between gap-3">
             <div className="flex items-baseline gap-2">
               <span className="text-[42px] font-bold tracking-[-0.03em] text-ink leading-[1.16] font-mono tabular-nums">
                 {session.currentPercent}%
               </span>
-              <span className="text-[13px] font-medium text-ink-muted leading-[1.4]">
-                pin hiện tại
-              </span>
+              <span className="text-[13px] font-medium text-ink-muted leading-[1.4]">battery</span>
             </div>
 
             <div className="text-right">
               <div className="text-[18px] font-semibold text-accent font-mono tabular-nums leading-[1.28]">
-                ~{currentRangeKm} km
+                ~{currentRangeMi} mi
               </div>
-              <div className="text-[12px] text-ink-subtle leading-[1.4]">quãng đường đi được</div>
+              <div className="text-[12px] text-ink-subtle leading-[1.4]">estimated range</div>
             </div>
           </div>
 
@@ -160,23 +159,23 @@ export function ChargingSessionTab({
           </div>
 
           <div className="flex items-center justify-between text-[12px] font-mono tabular-nums text-ink-subtle leading-[1.4]">
-            <span>Lúc cắm {session.startPercent}%</span>
-            <span>Tự dừng {session.targetPercent}%</span>
+            <span>Plugged in {session.startPercent}%</span>
+            <span>Auto-stop {session.targetPercent}%</span>
           </div>
         </div>
 
         {/* 2 everyday human outcomes: estimated cost + range added */}
         <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line">
           <div className="pl-3 border-l-2 border-accent-line">
-            <div className="text-[12px] text-ink-subtle leading-[1.4]">Chi phí tạm tính</div>
+            <div className="text-[12px] text-ink-subtle leading-[1.4]">Estimated cost</div>
             <div className="text-[16px] font-mono font-semibold text-ink tabular-nums leading-[1.4] mt-0.5">
-              {formatVnd(estimatedCost)}
+              {formatUsd(estimatedCost)}
             </div>
           </div>
           <div className="pl-3 border-l border-line">
-            <div className="text-[12px] text-ink-subtle leading-[1.4]">Đã nạp thêm</div>
+            <div className="text-[12px] text-ink-subtle leading-[1.4]">Range added</div>
             <div className="text-[16px] font-mono font-semibold text-ink tabular-nums leading-[1.4] mt-0.5">
-              +{addedRangeKm} km
+              +{addedRangeMi} mi
             </div>
           </div>
         </div>
@@ -185,18 +184,14 @@ export function ChargingSessionTab({
       {/* Target limit picker */}
       <div className="rounded-2xl border border-line bg-surface p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[13.5px] font-semibold text-ink leading-[1.4]">
-            Mức pin muốn dừng
-          </span>
-          <span className="text-[12px] text-ink-subtle leading-[1.4]">
-            Tự ngắt khi đủ mức chọn
-          </span>
+          <span className="text-[13.5px] font-semibold text-ink leading-[1.4]">Charge limit</span>
+          <span className="text-[12px] text-ink-subtle leading-[1.4]">Auto-stops at target</span>
         </div>
         <SegmentedTabs
           value={String(session.targetPercent) as '80' | '90' | '100'}
           options={TARGET_OPTIONS}
           onChange={(v) => onChangeTarget(Number(v) as 80 | 90 | 100)}
-          ariaLabel="Mức pin muốn dừng sạc"
+          ariaLabel="Charging stop limit"
         />
       </div>
 
@@ -206,35 +201,35 @@ export function ChargingSessionTab({
           indent
           trigger={
             <span className="text-[13.5px] font-semibold text-ink leading-[1.4]">
-              Chi tiết phiên & mã sạc
+              Session details & code
             </span>
           }
         >
           <div className="space-y-1.5 text-[12.5px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">Mã phiên sạc</span>
-              <CopyableValue value={session.sessionCode} label="mã phiên sạc" />
+              <span className="text-ink-muted">Session ID</span>
+              <CopyableValue value={session.sessionCode} label="session ID" />
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Lượng điện đã nạp</span>
+              <span className="text-ink-muted">Energy delivered</span>
               <span className="font-mono tabular-nums text-ink">
-                {session.kwhDelivered.toFixed(1).replace('.', ',')} số điện
+                {session.kwhDelivered.toFixed(1)} kWh
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Tốc độ thực tế</span>
+              <span className="text-ink-muted">Live power</span>
               <span className="font-mono tabular-nums text-ink">
                 {Math.round(session.powerKw)} kW ({session.techSpec})
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Bắt đầu lúc</span>
+              <span className="text-ink-muted">Started</span>
               <span className="font-mono tabular-nums text-ink">
-                {session.startedAt} ({session.elapsedMinutes} phút)
+                {session.startedAt} ({session.elapsedMinutes} min)
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 py-0.5">
-              <span className="text-ink-muted">Thanh toán</span>
+              <span className="text-ink-muted">Payment</span>
               <span className="text-ink font-medium">{session.paymentMethod}</span>
             </div>
           </div>
@@ -249,7 +244,7 @@ export function ChargingSessionTab({
         icon={<Square className="w-4 h-4 fill-current" strokeWidth={1.5} />}
         onClick={handleStopClick}
       >
-        {isDone ? 'Hoàn tất & thanh toán' : 'Dừng sạc & thanh toán'}
+        {isDone ? 'Finish & pay' : 'Stop charging & pay'}
       </Button>
     </div>
   );

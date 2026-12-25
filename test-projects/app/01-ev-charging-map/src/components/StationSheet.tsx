@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import {
   formatAvailabilityCue,
-  formatVnd,
+  formatUsd,
   VEHICLE_PROFILE,
   type EvStation,
   type StationConnector,
@@ -35,9 +35,9 @@ interface StationSheetProps {
 type HandshakeStage = 'idle' | 'connecting' | 'safety' | 'energizing' | 'stalled';
 
 const HANDSHAKE_STEPS: { key: 'connecting' | 'safety' | 'energizing'; label: string }[] = [
-  { key: 'connecting', label: 'Kết nối với trụ sạc' },
-  { key: 'safety', label: 'Kiểm tra khóa an toàn' },
-  { key: 'energizing', label: 'Bắt đầu nạp điện cho xe' },
+  { key: 'connecting', label: 'Connecting to charger' },
+  { key: 'safety', label: 'Checking safety lock' },
+  { key: 'energizing', label: 'Starting power flow' },
 ];
 
 export function StationSheet({
@@ -128,7 +128,7 @@ export function StationSheet({
   const handleManualConfirm = () => {
     const trimmed = manualCode.trim().toUpperCase();
     if (trimmed.length < 4) {
-      setManualError('Nhập tối thiểu 4 ký tự mã in trên trụ.');
+      setManualError('Enter at least 4 characters from the charger label.');
       setManualSubmitState('error');
       const tErr = window.setTimeout(() => setManualSubmitState('idle'), 1400);
       timersRef.current.push(tErr);
@@ -164,7 +164,7 @@ export function StationSheet({
       }}
       variant="bottom-sheet"
       title={displayStation.name}
-      subtitle={`${displayStation.address} · Đi ${displayStation.driveMinutes} phút`}
+      subtitle={`${displayStation.address} · ${displayStation.driveMinutes} min drive`}
       footer={
         <div className="space-y-2">
           {guestLocked ? (
@@ -177,7 +177,7 @@ export function StationSheet({
                 onOpenSecurityTab();
               }}
             >
-              Mở khóa sạc trong Xe của tôi
+              Unlock charging in My EV
             </Button>
           ) : (
             <Button
@@ -189,14 +189,14 @@ export function StationSheet({
               onClick={startHandshake}
             >
               {stage === 'connecting'
-                ? 'Đang kết nối với trụ...'
+                ? 'Connecting to charger...'
                 : stage === 'safety'
-                  ? 'Kiểm tra khóa an toàn...'
+                  ? 'Checking safety lock...'
                   : stage === 'energizing'
-                    ? 'Đang bắt đầu sạc...'
+                    ? 'Starting charge...'
                     : activeConnector?.status === 'available'
-                      ? `Bắt đầu sạc · ${activeConnector.bayName}`
-                      : 'Trụ đang có xe — chọn trụ khác'}
+                      ? `Start charging · ${activeConnector.bayName}`
+                      : 'Bay in use — pick another bay'}
             </Button>
           )}
         </div>
@@ -224,7 +224,7 @@ export function StationSheet({
             onClick={handleRouteGuide}
             className="shrink-0 px-3"
           >
-            {routeState === 'success' ? 'Đã ghim đường' : 'Chỉ đường'}
+            {routeState === 'success' ? 'Route pinned' : 'Directions'}
           </Button>
         </div>
 
@@ -233,9 +233,9 @@ export function StationSheet({
           <div className="rounded-xl border border-status-warn/30 bg-status-warn-bg px-3 py-2.5 flex items-start gap-2.5">
             <Lock className="w-4 h-4 shrink-0 text-status-warn mt-0.5" strokeWidth={1.6} />
             <div className="text-[12.5px] leading-[1.45] text-ink">
-              <div className="font-semibold text-status-warn">Chế độ người mượn xe đang khóa sạc</div>
+              <div className="font-semibold text-status-warn">Guest charging lock active</div>
               <p className="text-ink-muted mt-0.5">
-                Xác thực Face ID hoặc mã PIN chủ xe trước khi mở trụ.
+                Verify with owner Face ID or PIN before unlocking this charger.
               </p>
             </div>
           </div>
@@ -245,14 +245,14 @@ export function StationSheet({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-[13px] font-semibold text-ink leading-[1.4]">
-              Chọn trụ đang trống
+              Choose an open bay
             </h3>
             <span className="text-[12px] text-ink-muted leading-[1.4] tabular-nums">
-              {displayStation.availablePorts}/{displayStation.totalPorts} trụ trống
+              {displayStation.availablePorts}/{displayStation.totalPorts} open
             </span>
           </div>
 
-          <div className="space-y-2" role="radiogroup" aria-label="Danh sách trụ sạc">
+          <div className="space-y-2" role="radiogroup" aria-label="Available charging bays">
             {displayStation.connectors.map((conn) => {
               const isSelected = conn.id === activeConnector?.id;
               const isAvail = conn.status === 'available';
@@ -283,13 +283,13 @@ export function StationSheet({
                         {conn.bayName} · {conn.humanSpeedLabel}
                       </div>
                       <div className="text-[12.5px] font-mono tabular-nums text-ink-muted leading-[1.4]">
-                        {formatVnd(conn.pricePerKwh)}/số điện
+                        {formatUsd(conn.pricePerKwh)}/kWh
                       </div>
                     </div>
                   </div>
                   <StatusBadge
                     tone={isAvail ? 'ok' : 'neutral'}
-                    label={isAvail ? 'Sẵn sàng' : 'Đang bận'}
+                    label={isAvail ? 'Ready' : 'In use'}
                     withDot={isAvail}
                   />
                 </button>
@@ -304,9 +304,9 @@ export function StationSheet({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-semibold text-ink leading-[1.4] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
-                Khởi động trụ sạc
+                Starting charger
               </span>
-              {stage === 'stalled' && <StatusBadge tone="warn" label="Mạng yếu" />}
+              {stage === 'stalled' && <StatusBadge tone="warn" label="Weak signal" />}
             </div>
 
             <ol className="ml-2 pl-3 border-l border-line space-y-2">
@@ -357,34 +357,35 @@ export function StationSheet({
             indent
             trigger={
               <span className="text-[13px] font-medium text-ink-muted leading-[1.4]">
-                Tiện ích & thông số kỹ thuật trụ
+                Amenities & charger specs
               </span>
             }
           >
             <div className="space-y-1.5 text-[12.5px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">Mã trạm</span>
-                <CopyableValue value={displayStation.code} label="mã trạm" />
+                <span className="text-ink-muted">Station ID</span>
+                <CopyableValue value={displayStation.code} label="station ID" />
               </div>
               <div className="flex items-center justify-between gap-2 py-0.5">
-                <span className="text-ink-muted">Tiện ích</span>
+                <span className="text-ink-muted">Amenities</span>
                 <span className="text-ink font-medium text-right">{displayStation.amenityNote}</span>
               </div>
               <div className="flex items-center justify-between gap-2 py-0.5">
-                <span className="text-ink-muted">Chuẩn đầu cắm</span>
+                <span className="text-ink-muted">Connector</span>
                 <span className="font-mono tabular-nums text-ink">
-                  {activeConnector?.standard ?? 'CCS2'} · tối đa {activeConnector?.powerKw ?? displayStation.maxPowerKw} kW
+                  {activeConnector?.standard ?? 'CCS / NACS'} · up to{' '}
+                  {activeConnector?.powerKw ?? displayStation.maxPowerKw} kW
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 py-0.5">
-                <span className="text-ink-muted">Tương thích</span>
-                <span className="text-accent font-medium">Hợp {VEHICLE_PROFILE.model}</span>
+                <span className="text-ink-muted">Compatibility</span>
+                <span className="text-accent font-medium">Fits {VEHICLE_PROFILE.model}</span>
               </div>
             </div>
           </Collapsible>
         </div>
 
-        {/* 1.8s fallback or manual pillar code option */}
+        {/* Manual charger code fallback */}
         <div>
           {!showManualFallback ? (
             <button
@@ -393,7 +394,7 @@ export function StationSheet({
               className="min-h-[44px] py-1 inline-flex items-center gap-1.5 text-[13px] font-medium leading-[1.4] text-ink-muted hover:text-accent transition-colors duration-150"
             >
               <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-              Nhập mã in trên trụ
+              Enter charger code manually
             </button>
           ) : (
             <div className="rounded-xl border border-line-strong bg-canvas p-3 space-y-2.5">
@@ -402,10 +403,10 @@ export function StationSheet({
                   htmlFor="manual-pillar-code"
                   className="text-[13px] font-semibold text-ink leading-[1.4]"
                 >
-                  Nhập mã in trên trụ
+                  Enter charger code
                 </label>
                 <span className="text-[12px] font-mono text-ink-subtle">
-                  VD: {displayStation.code}
+                  e.g. {displayStation.code}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -417,7 +418,7 @@ export function StationSheet({
                     setManualCode(e.target.value);
                     if (manualError) setManualError('');
                   }}
-                  placeholder={`Ví dụ ${displayStation.code}`}
+                  placeholder={`e.g. ${displayStation.code}`}
                   className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-surface border border-line-strong text-base font-mono text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
                 <Button
@@ -426,7 +427,7 @@ export function StationSheet({
                   disabled={guestLocked}
                   onClick={handleManualConfirm}
                 >
-                  Xác nhận
+                  Confirm
                 </Button>
               </div>
               {manualError && (

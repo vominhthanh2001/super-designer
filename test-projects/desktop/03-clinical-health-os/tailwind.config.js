@@ -8,8 +8,9 @@ export default {
         band: '#E9EEEC',
         surface: '#FAFBFB',
         subtle: '#EFF3F1',
-        line: 'rgba(17, 24, 22, 0.10)',
-        'line-strong': 'rgba(17, 24, 22, 0.18)',
+        line: 'rgba(17, 24, 22, 0.11)',
+        'line-card': 'rgba(17, 24, 22, 0.14)',
+        'line-strong': 'rgba(17, 24, 22, 0.20)',
         ink: {
           primary: '#131A18',
           secondary: '#374642',
@@ -42,11 +43,12 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Fraunces"', '"Be Vietnam Pro"', 'Georgia', 'serif'],
-        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Fraunces"', '"IBM Plex Sans"', 'Georgia', 'serif'],
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
+        card: '0 1px 2px rgba(19, 26, 24, 0.05), 0 1px 1px rgba(19, 26, 24, 0.03)',
         popover: '0 8px 24px -6px rgba(19, 26, 24, 0.12), 0 2px 6px -1px rgba(19, 26, 24, 0.06)',
         drawer: '-12px 0 32px -8px rgba(19, 26, 24, 0.14), -2px 0 8px -2px rgba(19, 26, 24, 0.06)',
         modal: '0 20px 44px -12px rgba(19, 26, 24, 0.18), 0 4px 12px -2px rgba(19, 26, 24, 0.08)',

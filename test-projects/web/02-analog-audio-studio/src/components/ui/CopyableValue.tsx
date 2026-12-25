@@ -69,7 +69,7 @@ export function CopyableValue({
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={`Sao chép ${label}: ${value}`}
+      aria-label={`Copy ${label}: ${value}`}
       className={`group inline-flex items-center gap-2 min-h-[44px] sm:min-h-[32px] py-1 text-left text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px] ${className}`}
     >
       <span

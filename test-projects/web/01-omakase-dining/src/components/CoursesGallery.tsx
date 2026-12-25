@@ -99,28 +99,28 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
     return { course, x, y };
   });
   const polylinePoints = arcCoords.map((p) => `${p.x},${p.y}`).join(' ');
-  const balanceLineY = 74 - (3 - 1) * 14; // Intensity 3 = "Mức vị cân bằng"
+  const balanceLineY = 74 - (3 - 1) * 14; // Intensity 3 = "Balanced baseline"
 
   return (
-    <section id="thuc-don" className="editorial-section bg-paper-canvas">
+    <section id="menu" className="editorial-section bg-paper-canvas">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
         {/* Tier 2 Functional Filter Header & Toolbar: mount immediately, exact same-row height parity */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-x-8 items-end pb-9 border-b border-hairline">
-          <div className="lg:col-span-4">
-            <h2 className="font-display font-medium text-ink-primary tracking-[-0.02em] leading-[1.2] text-[clamp(1.75rem,3vw,2.55rem)]">
-              Thực đơn <span className="inline-block">{menu.label}</span>
+          <div className="lg:col-span-5">
+            <h2 className="font-display font-normal text-ink-primary tracking-[-0.02em] leading-[1.18] text-[clamp(1.85rem,3vw,2.65rem)]">
+              {menu.label}
             </h2>
             <p className="mt-2 font-mono text-xs text-ink-muted tabular-nums leading-[1.45]">
               {menu.period}
             </p>
           </div>
 
-          <div className="lg:col-span-8 flex flex-wrap items-center justify-start lg:justify-end gap-2.5">
+          <div className="lg:col-span-7 flex flex-wrap items-center justify-start lg:justify-end gap-2.5">
             <SegmentedTabs
               options={COURSE_TABS}
               value={category}
               onChange={handleCategoryChange}
-              ariaLabel="Lọc theo nhóm món"
+              ariaLabel="Filter courses by section"
             />
             <Button
               variant={noSeafood ? 'primary' : 'secondary'}
@@ -129,7 +129,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
               leadingIcon={<SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />}
               onClick={handleToggleNoSeafood}
             >
-              Không hải sản
+              Seafood-free
             </Button>
           </div>
         </div>
@@ -140,17 +140,17 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
             <div className="lg:col-span-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted leading-[1.42]">
-                  Nhịp vị giác 6 món
+                  6-Course Tasting Arc
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted leading-[1.42]">
                   <span
                     aria-hidden="true"
                     className="inline-block w-4 border-t border-dashed border-ink-muted/70"
                   />
-                  <span>Mức vị cân bằng</span>
+                  <span>Balanced baseline</span>
                 </span>
               </div>
-              <p className="mt-2 font-display text-[19px] sm:text-[20px] font-medium text-ink-primary leading-[1.35]">
+              <p className="mt-2 font-display text-[20px] sm:text-[21px] font-normal text-ink-primary leading-[1.35]">
                 {menu.flavorArcHeadline}
               </p>
               <p className="mt-2 text-xs text-ink-muted leading-[1.5]">
@@ -164,9 +164,9 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                   viewBox="0 0 600 92"
                   className="w-full h-[76px] sm:h-[86px] overflow-visible"
                   role="img"
-                  aria-label={`Đường nhịp vị giác từ Món 01 đến Món 06: ${menu.flavorArcHeadline}`}
+                  aria-label={`Tasting intensity arc from Course 01 to Course 06: ${menu.flavorArcHeadline}`}
                 >
-                  {/* Single unobstructed reference line ("Mức vị cân bằng") */}
+                  {/* Single unobstructed reference line ("Balanced baseline") */}
                   <line
                     x1="20"
                     y1={balanceLineY}
@@ -181,7 +181,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                   <polyline
                     fill="none"
                     stroke="#8C3D28"
-                    strokeOpacity="0.45"
+                    strokeOpacity="0.48"
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -263,13 +263,13 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
           <PageTransition transitionKey={`empty-${viewKey}`} className="py-16 sm:py-20">
             <div className="max-w-lg mx-auto rounded-[8px] border border-hairline bg-paper-elevated p-7 sm:p-8 text-center">
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-lacquer leading-[1.42]">
-                Chưa có món phù hợp bộ lọc
+                No courses match this filter
               </p>
-              <h3 className="mt-2 font-display text-[22px] font-medium text-ink-primary leading-[1.28]">
-                Nhóm Biển miền Trung đều dùng hải sản tươi
+              <h3 className="mt-2 font-display text-[23px] font-normal text-ink-primary leading-[1.28]">
+                Pacific Coast courses center on fresh seafood
               </h3>
               <p className="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
-                Khi chọn chế độ không hải sản, bếp trưởng thay thế hai món đầu bằng rau củ nướng than và nấm rừng Bạch Mã nếu quý khách ghi chú khi đặt bàn.
+                For seafood-free guests, the kitchen substitutes the opening two plates with charcoal-roasted root vegetables and Cascade mushrooms when noted at booking.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Button
@@ -282,14 +282,14 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                     setNoSeafood(false);
                   }}
                 >
-                  Xem lại cả 6 món
+                  Show all 6 courses
                 </Button>
                 <Button
                   variant="secondary"
                   size="standard"
-                  onClick={() => handleCategoryChange('bep-than-hoa')}
+                  onClick={() => handleCategoryChange('binchotan-hearth')}
                 >
-                  Chuyển sang Bếp than hoa
+                  View Binchotan Hearth
                 </Button>
               </div>
             </div>

@@ -1,6 +1,6 @@
 export type ActiveView = 'queue' | 'labs' | 'schedule';
 
-export type UserRole = 'doctor' | 'nurse' | 'receptionist';
+export type UserRole = 'physician' | 'nurse' | 'lab_director';
 
 export type ClinicShift = 'morning' | 'afternoon';
 
@@ -27,7 +27,8 @@ export interface LabOrder {
   patientId: string;
   patientName: string;
   testName: string;
-  panel: 'Huyết học' | 'Sinh hóa' | 'Miễn dịch' | 'Chẩn đoán hình ảnh';
+  shortTestName?: string;
+  panel: 'Hematology' | 'Chemistry' | 'Immunology' | 'Imaging';
   orderedAt: string;
   resultValue: string;
   unit: string;
@@ -48,9 +49,9 @@ export interface PatientRecord {
   shift: ClinicShift;
   fullName: string;
   age: number;
-  gender: 'Nam' | 'Nữ';
+  gender: 'Male' | 'Female';
   phone: string;
-  bhytCode: string;
+  insuranceId: string;
   bloodType: string;
   department: string;
   room: string;

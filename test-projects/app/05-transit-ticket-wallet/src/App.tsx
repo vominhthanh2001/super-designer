@@ -31,10 +31,10 @@ function toQrPayload(pass: TransitPass, savedOffline: boolean): QrPassPayload {
     id: pass.id,
     title:
       pass.mode === 'flight'
-        ? 'THẺ LÊN MÁY BAY'
+        ? 'BOARDING PASS'
         : pass.mode === 'metro'
-        ? 'VÉ METRO TUYẾN 1'
-        : 'VÉ TÀU HỎA ĐIỆN TỬ',
+        ? 'METRO LINE 1 PASS'
+        : 'RAIL E-TICKET',
     routeLine: `${pass.originCode} → ${pass.destCode}`,
     operator: pass.operator,
     code: pass.routeCode,
@@ -57,16 +57,15 @@ export const App: React.FC = () => {
   const [isDeviceOnline, setIsDeviceOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [simulatedState, setSimulatedState] = useState<WalletNetworkState | 'auto'>('auto');
   const [activeTab, setActiveTab] = useState<TabKey>('journey');
   const [biometricLocked, setBiometricLocked] = useState(false);
 
   const [qrPass, setQrPass] = useState<QrPassPayload | null>(null);
   const [selectedReceiptTrip, setSelectedReceiptTrip] = useState<PastTrip | null>(null);
   const [savedOfflineIds, setSavedOfflineIds] = useState<Record<string, boolean>>({
-    vn245: true,
+    dl412: true,
     'metro-m1': true,
-    'se2-rail': true,
+    'acela-2173': true,
   });
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [toast, setToast] = useState<ToastNotice | null>(null);
@@ -76,7 +75,6 @@ export const App: React.FC = () => {
 
   useSmoothScroll(scrollContainerRef);
 
-  // Passive real connectivity detection (no QA simulator chrome in consumer header)
   useEffect(() => {
     const handleOnline = () => setIsDeviceOnline(true);
     const handleOffline = () => setIsDeviceOnline(false);
@@ -89,12 +87,12 @@ export const App: React.FC = () => {
   }, []);
 
   const networkState: WalletNetworkState =
-    simulatedState === 'auto' ? (isDeviceOnline ? 'online' : 'offline') : simulatedState;
+    passes.length === 0 ? 'empty' : isDeviceOnline ? 'online' : 'offline';
 
   const activePass = useMemo(() => {
-    if (networkState === 'empty') return null;
+    if (passes.length === 0) return null;
     return passes.find((p) => p.id === activePassId) ?? passes[0] ?? null;
-  }, [passes, activePassId, networkState]);
+  }, [passes, activePassId]);
 
   const handleTabChange = useCallback(
     (next: TabKey) => {
@@ -110,12 +108,11 @@ export const App: React.FC = () => {
   const handleSelectPass = useCallback(
     (id: string, jumpToJourney = false) => {
       setActivePassId(id);
-      if (simulatedState === 'empty') setSimulatedState('auto');
       if (jumpToJourney) {
         handleTabChange('journey');
       }
     },
-    [handleTabChange, simulatedState]
+    [handleTabChange]
   );
 
   const handleOpenTransitQr = useCallback(
@@ -134,50 +131,33 @@ export const App: React.FC = () => {
     setPasses((prev) => [newPass, ...prev]);
     setActivePassId(newPass.id);
     setSavedOfflineIds((prev) => ({ ...prev, [newPass.id]: true }));
-    setSimulatedState('auto');
   }, []);
 
   const handleRestoreDefaults = useCallback(() => {
     setPasses(INITIAL_PASSES);
     setActivePassId(INITIAL_PASSES[0].id);
-    setSimulatedState('auto');
-  }, []);
-
-  const handleSimulatedStateChange = useCallback((next: WalletNetworkState | 'auto') => {
-    setSimulatedState((prev) => {
-      if (next === 'empty' && prev !== 'empty') {
-        setToast({
-          id: `empty-${Date.now()}`,
-          message: 'Đang xem thử trạng thái ví trống.',
-          undoLabel: 'Hoàn tác',
-          onUndo: () => setSimulatedState(prev),
-        });
-      } else {
-        setToast(null);
-      }
-      return next;
-    });
+    setToast(null);
   }, []);
 
   const navItems: { key: TabKey; label: string; icon: React.ReactNode }[] = [
     {
       key: 'journey',
-      label: 'Vé ngay',
+      label: 'Passes',
       icon: <Ticket className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       key: 'metro',
-      label: 'Bản đồ M1',
+      label: 'Metro Map',
       icon: <Map className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       key: 'history',
-      label: 'Lịch sử',
+      label: 'History',
       icon: <Clock className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       key: 'wallet',
-      label: 'Ví vé',
+      label: 'Wallet',
       icon: <WalletCards className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />,
     },
   ];
@@ -196,24 +176,24 @@ export const App: React.FC = () => {
         ref={setPhoneShellEl}
         className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas text-ink overflow-hidden flex flex-col relative"
       >
-        {/* ONE-TITLE, ONE-ACTION COMPACT HEADER (Omitted on full-bleed Metro spatial map!) */}
+        {/* 1-ROW COMPACT HEADER (Omitted on full-bleed Metro spatial map) */}
         {!isMapTab && (
-          <header className="shrink-0 relative z-30 bg-canvas border-b border-line px-3.5 pt-safe-top pb-2.5 flex items-center justify-between gap-3">
+          <header className="shrink-0 relative z-30 bg-canvas border-b border-line px-3.5 pt-safe-top pb-2 flex items-center justify-between gap-3">
             {activeTab === 'journey' ? (
               <BrandLogo />
             ) : (
-              <h1 className="h-11 flex items-center text-[17px] font-bold tracking-[-0.015em] text-ink leading-[1.35]">
-                {activeTab === 'history' ? 'Lịch sử đi lại' : 'Ví vé của tôi'}
+              <h1 className="h-11 flex items-center text-[17px] font-bold tracking-[-0.02em] text-ink leading-[1.35]">
+                {activeTab === 'history' ? 'Trip History' : 'My Wallet'}
               </h1>
             )}
 
             <Button
               variant="secondary"
-              icon={<Plus className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
+              icon={<Plus className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />}
               onClick={() => setAddSheetOpen(true)}
-              className="px-3 text-[13px] shrink-0"
+              className="px-3 text-[13px] font-semibold shrink-0"
             >
-              Thêm vé
+              Add Pass
             </Button>
           </header>
         )}
@@ -228,12 +208,12 @@ export const App: React.FC = () => {
         ) : (
           <main
             ref={scrollContainerRef}
-            className="flex-1 overflow-y-auto overscroll-contain px-3.5 py-3.5 phone-scroll relative z-10"
+            className="flex-1 overflow-y-auto overscroll-contain px-3.5 py-2.5 phone-scroll relative z-10"
           >
             <PageTransition transitionKey={activeTab}>
               {activeTab === 'journey' && (
                 <JourneyTab
-                  passes={networkState === 'empty' ? [] : passes}
+                  passes={passes}
                   activePass={activePass}
                   activePassId={activePassId}
                   networkState={networkState}
@@ -242,7 +222,7 @@ export const App: React.FC = () => {
                   onUnlockBiometric={() => setBiometricLocked(false)}
                   onOpenQr={handleOpenTransitQr}
                   onOpenAddBooking={() => setAddSheetOpen(true)}
-                  onRetrySync={() => setSimulatedState('auto')}
+                  onRetrySync={() => setIsDeviceOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)}
                 />
               )}
 
@@ -252,11 +232,9 @@ export const App: React.FC = () => {
 
               {activeTab === 'wallet' && (
                 <WalletTab
-                  passes={networkState === 'empty' ? [] : passes}
+                  passes={passes}
                   activePassId={activePassId}
                   biometricLocked={biometricLocked}
-                  simulatedState={simulatedState}
-                  onChangeSimulatedState={handleSimulatedStateChange}
                   onToggleBiometric={setBiometricLocked}
                   onSelectPass={handleSelectPass}
                   onOpenQr={handleOpenTransitQr}
@@ -269,7 +247,7 @@ export const App: React.FC = () => {
 
         {/* 4-TAB BOTTOM NAVIGATION BAR (min-h-[56px], every button min-h-[48px], safe-area bottom) */}
         <nav
-          aria-label="Điều hướng chính"
+          aria-label="Primary navigation"
           className="shrink-0 relative z-20 bg-card border-t border-line-strong px-2 pt-1.5 pb-safe-bottom min-h-[56px]"
         >
           <div className="grid grid-cols-4 gap-1">
@@ -298,7 +276,7 @@ export const App: React.FC = () => {
                     />
                   )}
                   <span className={active ? 'text-ink' : 'text-ink-muted'}>{item.icon}</span>
-                  <span className="text-[11.5px] leading-[1.38] whitespace-nowrap">
+                  <span className="text-[11.5px] leading-[1.35] whitespace-nowrap">
                     {item.label}
                   </span>
                 </button>
@@ -333,7 +311,7 @@ export const App: React.FC = () => {
           portalContainer={phoneShellEl}
           onAddPass={handleAddPass}
           onRestoreDefaults={handleRestoreDefaults}
-          showRestoreOption={networkState === 'empty' || passes.length < INITIAL_PASSES.length}
+          showRestoreOption={passes.length < INITIAL_PASSES.length}
         />
       </div>
     </div>

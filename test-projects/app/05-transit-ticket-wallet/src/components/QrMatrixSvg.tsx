@@ -121,7 +121,7 @@ export const QrMatrixSvg: React.FC<QrMatrixSvgProps> = ({
       viewBox={`-2 -2 ${GRID_SIZE + 4} ${GRID_SIZE + 4}`}
       shapeRendering="crispEdges"
       role="img"
-      aria-label={`Mã QR kiểm soát cửa cho ${payload}`}
+      aria-label={`Gate QR code for ${payload}`}
       className={`block ${className}`}
     >
       <rect

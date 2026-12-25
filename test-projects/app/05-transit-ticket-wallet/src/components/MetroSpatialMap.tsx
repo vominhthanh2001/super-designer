@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   computeMetroQuote,
-  formatVndPlain,
+  formatUsdPlain,
   METRO_LINE_1_STATIONS,
 } from '../data/transitData';
 
@@ -174,7 +174,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
     ctx.translate(tx, ty);
     ctx.scale(scale, scale);
 
-    // 2. Subtle urban park patches (Công viên 23/9, Thảo Cầm Viên, Vinhomes Central Park, Khu du lịch Suối Tiên)
+    // 2. Urban park patches (Central Green, Botanical Park, Riverside Commons, Campus Reserve)
     ctx.fillStyle = '#E1E7DC';
     const parks: [number, number, number, number][] = [
       [50, 770, 115, 58],
@@ -203,7 +203,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       ctx.stroke();
     }
 
-    // 4. Organic Sông Sài Gòn river corridor (authentic bend past Ba Son, Tân Cảng & Thảo Điền)
+    // 4. Organic East River corridor bending past Harborfront, River Crossing & Eastwood
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -220,7 +220,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
     ctx.lineWidth = 48;
     ctx.stroke();
 
-    // Rạch Chiếc tributary crossing between An Phú & Rạch Chiếc
+    // Bayview Canal tributary crossing between Bayview & Sports Park
     ctx.beginPath();
     ctx.moveTo(455, 480);
     ctx.quadraticCurveTo(565, 495, 650, 540);
@@ -230,7 +230,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
     ctx.stroke();
     ctx.restore();
 
-    // 5. Major road axis (Võ Nguyên Giáp / Xa lộ Hà Nội parallel corridor)
+    // 5. Major arterial boulevard running parallel to Metro Line 1
     ctx.save();
     ctx.strokeStyle = 'rgba(252, 251, 248, 0.85)';
     ctx.lineWidth = 10;
@@ -247,16 +247,16 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
 
     // 6. Quiet geographical district labels
     ctx.save();
-    ctx.font = '600 18px "Be Vietnam Pro", sans-serif';
+    ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = 'rgba(75, 72, 66, 0.42)';
     ctx.textAlign = 'center';
-    ctx.fillText('QUẬN 1', 155, 855);
-    ctx.fillText('BÌNH THẠNH', 270, 520);
-    ctx.fillText('THẢO ĐIỀN', 525, 575);
-    ctx.fillText('TP. THỦ ĐỨC', 735, 430);
-    ctx.font = '500 15px "Be Vietnam Pro", sans-serif';
+    ctx.fillText('DOWNTOWN', 155, 855);
+    ctx.fillText('MIDTOWN', 270, 520);
+    ctx.fillText('EASTSIDE', 525, 575);
+    ctx.fillText('TECH CORRIDOR', 735, 430);
+    ctx.font = '500 14.5px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = 'rgba(72, 102, 114, 0.72)';
-    ctx.fillText('Sông Sài Gòn', 392, 345);
+    ctx.fillText('East River', 392, 345);
     ctx.restore();
 
     // 7. Full Metro Line 1 corridor (underground dashed 0..2, elevated solid 2..13)
@@ -274,7 +274,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(20, 23, 28, 0.34)';
+      ctx.strokeStyle = 'rgba(18, 21, 26, 0.34)';
       ctx.lineWidth = 7;
       if (dashed) ctx.setLineDash([12, 8]);
       ctx.stroke();
@@ -284,7 +284,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
     drawSegment(0, 2, true);
     drawSegment(2, METRO_LINE_1_STATIONS.length - 1, false);
 
-    // 8. Highlighted active passenger route (amber machined rail + direction ticks)
+    // 8. Highlighted active passenger route (amber machined rail + directional chevrons)
     const minIdx = Math.min(fromIndex, toIndex);
     const maxIdx = Math.max(fromIndex, toIndex);
     if (minIdx !== maxIdx) {
@@ -295,7 +295,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
         if (i === minIdx) ctx.moveTo(st.mapX, st.mapY);
         else ctx.lineTo(st.mapX, st.mapY);
       }
-      ctx.strokeStyle = '#14171C';
+      ctx.strokeStyle = '#12151A';
       ctx.lineWidth = 12;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -330,7 +330,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
 
     ctx.restore();
 
-    // 9. Screen-space crisp stations + non-overlapping human-outcome pins
+    // 9. Screen-space crisp stations + non-overlapping outcome pins
     const quote = computeMetroQuote(fromIndex, toIndex);
 
     METRO_LINE_1_STATIONS.forEach((st, idx) => {
@@ -345,12 +345,12 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       // Station marker dot
       if (isFrom || isTo) {
         ctx.beginPath();
-        ctx.fillStyle = isFrom ? 'rgba(20, 23, 28, 0.16)' : 'rgba(201, 122, 43, 0.24)';
+        ctx.fillStyle = isFrom ? 'rgba(18, 21, 26, 0.16)' : 'rgba(201, 122, 43, 0.24)';
         ctx.arc(pos.x, pos.y, 14, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.beginPath();
-        ctx.fillStyle = isFrom ? '#14171C' : '#C97A2B';
+        ctx.fillStyle = isFrom ? '#12151A' : '#C97A2B';
         ctx.strokeStyle = '#FCFBF8';
         ctx.lineWidth = 2.5;
         ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
@@ -358,13 +358,13 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.fillStyle = isFrom ? '#E59A45' : '#14171C';
+        ctx.fillStyle = isFrom ? '#E8A34F' : '#12151A';
         ctx.arc(pos.x, pos.y, 3, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.fillStyle = isHover ? '#E59A45' : '#FCFBF8';
-        ctx.strokeStyle = inRange ? '#14171C' : 'rgba(24, 23, 21, 0.45)';
+        ctx.fillStyle = isHover ? '#E8A34F' : '#FCFBF8';
+        ctx.strokeStyle = inRange ? '#12151A' : 'rgba(24, 23, 21, 0.45)';
         ctx.lineWidth = inRange ? 2.2 : 1.6;
         ctx.arc(pos.x, pos.y, inRange ? 5.5 : 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -375,13 +375,13 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       const isKeyLandmark = idx === 0 || idx === 2 || idx === 4 || idx === 5 || idx === 11 || idx === 13;
       if (!isFrom && !isTo && (isHover || (isKeyLandmark && scale >= 0.44))) {
         ctx.save();
-        ctx.font = `${isHover ? '600' : '500'} 11.5px "Be Vietnam Pro", sans-serif`;
+        ctx.font = `${isHover ? '600' : '500'} 11.5px "Plus Jakarta Sans", sans-serif`;
         const text = st.shortName;
         const tw = ctx.measureText(text).width;
         const lx = pos.x + 10;
         const ly = pos.y + 4;
         if (lx + tw < width - 14 && ly > 116 && ly < height - 196) {
-          ctx.fillStyle = 'rgba(252, 251, 248, 0.90)';
+          ctx.fillStyle = 'rgba(252, 251, 248, 0.92)';
           drawRoundedRect(ctx, lx - 5, ly - 11, tw + 10, 18, 5);
           ctx.fill();
           ctx.fillStyle = '#181715';
@@ -393,7 +393,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       }
     });
 
-    // 10. Draw human-outcome callout pills for Origin & Destination on top of everything
+    // 10. Draw outcome callout pills for Origin & Destination on top of everything
     const drawCalloutPin = (
       stIdx: number,
       label: string,
@@ -405,7 +405,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       const st = METRO_LINE_1_STATIONS[stIdx];
       const pos = toScreen(st.mapX, st.mapY);
       ctx.save();
-      ctx.font = '600 12px "Be Vietnam Pro", sans-serif';
+      ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
       const padX = 10;
       const pillH = 28;
       const tw = ctx.measureText(label).width;
@@ -415,7 +415,7 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
       let by = preferAbove ? pos.y - pillH - 13 : pos.y + 13;
       if (by < 118) by = pos.y + 13;
       if (by + pillH > height - 208) by = pos.y - pillH - 13;
-      // Keep clear of the right-edge map control buttons (x: width-58..width-14, y: 120..224)
+      // Keep clear of right-edge map controls
       const rightPad = by < 232 && by + pillH > 114 ? 68 : 12;
       bx = Math.max(12, Math.min(width - pillW - rightPad, bx));
 
@@ -439,24 +439,24 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
 
     drawCalloutPin(
       fromIndex,
-      `Đi · ${fromSt.shortName}`,
-      '#14171C',
-      '#F4F5F7',
+      `From · ${fromSt.shortName}`,
+      '#12151A',
+      '#F5F6F8',
       'rgba(255,255,255,0.16)',
       !fromIsLower
     );
 
     const destOutcome =
       quote.stops > 0
-        ? `${toSt.shortName} · ${quote.minutes}p · ${formatVndPlain(quote.fareVnd)}`
+        ? `${toSt.shortName} · ${quote.minutes}m · ${formatUsdPlain(quote.fareUsd)}`
         : `${toSt.shortName}`;
 
     drawCalloutPin(
       toIndex,
       destOutcome,
       '#C97A2B',
-      '#14171C',
-      'rgba(20, 23, 28, 0.25)',
+      '#12151A',
+      'rgba(18, 21, 26, 0.25)',
       fromIsLower
     );
   }, [fromIndex, toIndex, size, hoverIdx, renderTick, toScreen]);
@@ -550,8 +550,8 @@ export const MetroSpatialMap: React.FC<MetroSpatialMapProps> = ({
         }}
         onPointerLeave={() => setHoverIdx(null)}
         role="img"
-        aria-label={`Bản đồ Metro Tuyến 1 TP.HCM từ ga ${fromName} đến ga ${toName}. Chạm vào ga trên bản đồ để chọn ${
-          selectionTarget === 'from' ? 'ga đi' : 'ga đến'
+        aria-label={`Metro Line 1 spatial map from ${fromName} to ${toName}. Tap any station on the map to choose your ${
+          selectionTarget === 'from' ? 'departure station' : 'destination station'
         }.`}
         className="block w-full h-full cursor-grab active:cursor-grabbing touch-none"
       />

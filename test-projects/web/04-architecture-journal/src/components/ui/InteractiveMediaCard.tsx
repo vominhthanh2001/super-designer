@@ -39,7 +39,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
       <button
         type="button"
         onClick={onInspect}
-        aria-label={`Phóng lớn ${plateNumber}: ${title}`}
+        aria-label={`Inspect ${plateNumber}: ${title}`}
         className="group block w-full text-left focus-visible:outline-none"
       >
         <div className="border border-hairline bg-paper-mount p-2 sm:p-2.5 transition-colors duration-200 group-hover:border-strong group-focus-visible:border-laterite">
@@ -55,7 +55,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
               aria-hidden="true"
               className="plate-cue pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-[3px] bg-ink-primary/90 px-2.5 py-1.5 text-xs font-medium leading-[1.4] text-paper-mount opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
             >
-              <span>Phóng lớn bản ảnh</span>
+              <span>Inspect Plate</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </span>
           </div>
@@ -79,7 +79,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
 
           <div className="shrink-0 text-right">
             <span className="inline-flex items-center gap-1 text-xs font-medium leading-[1.4] text-ink-secondary group-hover:text-laterite transition-colors duration-150">
-              <span>{locationShort ?? 'Xem ảnh'}</span>
+              <span>{locationShort ?? 'View plate'}</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </span>
           </div>

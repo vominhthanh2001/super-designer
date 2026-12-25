@@ -22,9 +22,9 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
   );
 
   return (
-    <aside className="space-y-4" aria-label="Bảng điều phối phụ trợ">
-      {/* Decision-First Priority Triage Queue on top */}
-      <div className="rounded-[10px] border border-line bg-surface p-4">
+    <aside className="space-y-4" aria-label="Clinical triage priority rail">
+      {/* Decision-First Priority Triage Queue */}
+      <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4">
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
           <div className="inline-flex items-center gap-1.5">
             <AlertTriangle
@@ -33,43 +33,48 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
               aria-hidden="true"
             />
             <h3 className="text-[13px] font-semibold leading-[1.4] text-ink-primary">
-              Ưu tiên xử trí ngay
+              Immediate Attention
             </h3>
           </div>
           <span className="tabular-mono text-xs font-semibold text-status-badInk">
-            {priorityQueue.length} ca
+            {priorityQueue.length} {priorityQueue.length === 1 ? 'case' : 'cases'}
           </span>
         </div>
 
-        <div className="mt-2.5 ml-1 pl-3 border-l border-line space-y-1.5">
+        <div className="mt-3 space-y-2">
           {priorityQueue.length === 0 ? (
             <p className="text-xs leading-[1.5] text-ink-muted py-1">
-              Không có ca cảnh báo sinh hiệu hoặc mẫu vượt ngưỡng trong ca này.
+              No critical vitals or flagged lab results for this shift.
             </p>
           ) : (
             priorityQueue.map((item) => {
               const flaggedLab = item.labOrders.find((l) => l.status === 'critical_flag');
+              const hasCriticalVitals = item.vitals.spo2 < 95 || item.vitals.bpSystolic >= 150;
+              const secondaryLine = hasCriticalVitals
+                ? `SpO2 ${item.vitals.spo2}% · BP ${item.vitals.bpSystolic}/${item.vitals.bpDiastolic}`
+                : flaggedLab
+                  ? `${flaggedLab.shortTestName ?? flaggedLab.testName} ${flaggedLab.resultValue} ${flaggedLab.unit}${
+                      item.vitals.tempC >= 38.0 ? ` · Temp ${item.vitals.tempC.toFixed(1)}°C` : ''
+                    }`
+                  : `Temp ${item.vitals.tempC.toFixed(1)}°C · HR ${item.vitals.heartRate} bpm`;
+
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectPatient(item)}
-                  className="flex min-h-[54px] w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left transition-colors duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+                  className="flex min-h-[58px] w-full items-center justify-between gap-2.5 rounded-[7px] border border-line bg-canvas/60 px-3 py-2.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold leading-[1.4] text-ink-primary truncate">
-                      {item.fullName}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] tabular-mono text-ink-muted leading-[1.4]">
-                      <span>{item.room}</span>
-                      <span>·</span>
-                      <span className="text-status-badInk font-medium">
-                        {item.vitals.spo2 < 95 || item.vitals.bpSystolic >= 150
-                          ? `SpO2 ${item.vitals.spo2}% · HA ${item.vitals.bpSystolic}/${item.vitals.bpDiastolic}`
-                          : flaggedLab
-                            ? `${flaggedLab.testName.split('(')[0].trim()}: ${flaggedLab.resultValue}`
-                            : `Nhiệt ${item.vitals.tempC.toFixed(1)}°C`}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="text-[13px] leading-[1.35] text-ink-primary">
+                      <span className="font-semibold">{item.fullName}</span>
+                      <span className="mx-1.5 text-ink-muted">·</span>
+                      <span className="tabular-mono text-xs font-medium text-ink-secondary">
+                        {item.room}
                       </span>
+                    </div>
+                    <div className="tabular-mono text-xs font-medium leading-[1.4] text-status-badInk">
+                      {secondaryLine}
                     </div>
                   </div>
                   <ChevronRight
@@ -88,10 +93,10 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
       <FlowCanvasChart patients={patients} shift={shift} />
 
       {/* Shift Room Load Collapsible */}
-      <div className="rounded-[10px] border border-line bg-surface px-4 py-2">
+      <div className="rounded-[10px] border border-line-card bg-surface shadow-card px-4 py-2">
         <Collapsible
-          title="Công suất phòng khám đang mở"
-          meta={`${rooms.length} phòng`}
+          title="Active Exam Room Load"
+          meta={`${rooms.length} rooms`}
           defaultOpen
           indent
         >
@@ -102,7 +107,7 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
               return (
                 <div key={room.id} className="py-2 first:pt-1 last:pb-0">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-ink-primary truncate">
+                    <span className="font-medium text-ink-primary">
                       <span className="tabular-mono text-clinical-ink mr-1.5">
                         {room.roomCode}
                       </span>

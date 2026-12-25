@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import {
   computeMetroQuote,
-  formatVndPlain,
+  formatUsdPlain,
   METRO_LINE_1_STATIONS,
 } from '../data/transitData';
 import { MetroSpatialMap, SheetDetent } from './MetroSpatialMap';
@@ -26,8 +26,8 @@ interface MetroTabProps {
 const QUICK_DEST_INDICES = [5, 4, 11, 13, 0];
 
 export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
-  const [fromIdx, setFromIdx] = useState(0); // Bến Thành
-  const [toIdx, setToIdx] = useState(5); // Thảo Điền
+  const [fromIdx, setFromIdx] = useState(0); // Central Station
+  const [toIdx, setToIdx] = useState(5); // Eastwood
   const [selectionTarget, setSelectionTarget] = useState<'from' | 'to'>('to');
   const [detent, setDetent] = useState<SheetDetent>('peek');
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,35 +96,35 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
 
   const handleOpenTapPass = () => {
     const code = `M1-${String(fromIdx + 1).padStart(2, '0')}${String(toIdx + 1).padStart(2, '0')}`;
-    const direction = toIdx >= fromIdx ? 'Hướng Suối Tiên' : 'Hướng Bến Thành';
+    const direction = toIdx >= fromIdx ? 'Eastbound' : 'Westbound';
     onOpenMetroQr({
       id: `metro-${fromStation.code}-${toStation.code}`,
-      title: 'VÉ LƯỢT METRO TUYẾN 1',
-      routeLine: `${fromStation.name} → ${toStation.name}`,
-      operator: 'Metro Tuyến 1 TP.HCM',
+      title: 'METRO LINE 1 PASS',
+      routeLine: `${fromStation.shortName} → ${toStation.shortName}`,
+      operator: 'Metro Line 1',
       code,
       pnr: `M1${fromStation.code}${toStation.code}`,
-      gateTitle: 'Hướng đi',
+      gateTitle: 'Direction',
       gateValue: direction,
-      seatTitle: 'Hành trình',
-      seatValue: `${quote.stops} trạm · ~${quote.minutes}p`,
-      timeTitle: 'Giá vé',
-      timeValue: formatVndPlain(quote.fareVnd),
-      passenger: `Tàu tiếp theo ~4 phút · Quét mã cả cổng vào và cổng ra`,
-      qrData: `LOTRINH|METRO-L1|${fromStation.code}-${toStation.code}|STOPS:${quote.stops}|VND:${quote.fareVnd}`,
+      seatTitle: 'Trip',
+      seatValue: `${quote.stops} stops · ~${quote.minutes}m`,
+      timeTitle: 'Fare',
+      timeValue: formatUsdPlain(quote.fareUsd),
+      passenger: 'Next train in ~4 min · Scan at entry & exit gates',
+      qrData: `WAYPASS|METRO-L1|${fromStation.code}-${toStation.code}|STOPS:${quote.stops}|USD:${quote.fareUsd.toFixed(2)}`,
       offlineReady: true,
     });
   };
 
-  const directionLabel = toIdx >= fromIdx ? 'Hướng Suối Tiên' : 'Hướng Bến Thành';
+  const directionLabel = toIdx >= fromIdx ? 'Eastbound' : 'Westbound';
 
-  // GPU-only translate3d positions for the 3 detents (never animate height!)
+  // GPU-only translate3d positions for the 3 detents
   const sheetTransformStyle =
     detent === 'full'
       ? 'translate3d(0, 0%, 0)'
       : detent === 'half'
       ? 'translate3d(0, 44%, 0)'
-      : 'translate3d(0, calc(100% - 190px), 0)';
+      : 'translate3d(0, calc(100% - 188px), 0)';
 
   const undergroundStations = METRO_LINE_1_STATIONS.filter((s) => s.type === 'underground');
   const elevatedStations = METRO_LINE_1_STATIONS.filter((s) => s.type === 'elevated');
@@ -141,7 +141,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
         onSelectStation={(idx) => handleSelectStation(idx)}
       />
 
-      {/* LAYER 1: SINGLE FLOATING SEARCH PILL + 1-TAP HUMAN DESTINATION CHIPS */}
+      {/* LAYER 1: SINGLE FLOATING SEARCH PILL + 1-TAP DESTINATION CHIPS */}
       <div className="absolute top-0 left-0 right-0 z-30 px-3.5 pt-safe-top pointer-events-none">
         <div className="pointer-events-auto relative">
           <div className="h-11 min-h-[44px] rounded-full bg-card border border-line-strong shadow-popover px-3.5 flex items-center gap-2">
@@ -152,22 +152,22 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
               onFocus={() => setSearchFocused(true)}
               onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm ga Metro Tuyến 1..."
-              aria-label="Tìm ga Metro Tuyến 1"
+              placeholder="Search Line 1 stations..."
+              aria-label="Search Metro Line 1 stations"
               className="flex-1 min-w-0 h-full bg-transparent text-base text-ink placeholder:text-ink-muted/85 leading-[1.4] focus:outline-none"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Xóa từ khóa tìm ga"
+                aria-label="Clear station search"
                 className="h-11 w-11 -mr-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-ink-muted hover:text-ink"
               >
                 <X className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
               </button>
             ) : (
               <span className="font-mono text-[11px] font-semibold text-accent-ink px-2 py-1 rounded-full bg-accent-soft leading-[1.4] shrink-0">
-                14 ga
+                14 stops
               </span>
             )}
           </div>
@@ -177,12 +177,12 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
             <div
               role="listbox"
               data-popover="station-search"
-              aria-label="Kết quả tìm ga Metro"
+              aria-label="Metro station search results"
               className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-[14px] bg-card border border-line-strong shadow-popover p-1.5 max-h-[260px] overflow-y-auto overscroll-contain"
             >
               {searchMatches.length === 0 ? (
                 <p className="px-3 py-3 text-[13px] text-ink-muted leading-[1.45]">
-                  Không tìm thấy ga phù hợp. Thử nhập Thảo Điền, Tân Cảng hoặc Suối Tiên.
+                  No matching stations. Try Eastwood, River Crossing, or Tech District.
                 </p>
               ) : (
                 searchMatches.map((st) => {
@@ -199,14 +199,14 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                     >
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-semibold text-ink leading-[1.4] truncate">
-                          Ga {st.name}
+                          {st.name}
                         </div>
                         <div className="text-[12px] text-ink-muted leading-[1.4] truncate">
                           {st.landmark}
                         </div>
                       </div>
                       <span className="font-mono text-[12px] font-semibold text-accent-ink tabular-nums shrink-0 leading-[1.4]">
-                        {st.index === fromIdx ? 'Ga đi' : `${est.minutes}p · ${formatVndPlain(est.fareVnd)}`}
+                        {st.index === fromIdx ? 'Origin' : `${est.minutes}m · ${formatUsdPlain(est.fareUsd)}`}
                       </span>
                     </button>
                   );
@@ -216,7 +216,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
           )}
         </div>
 
-        {/* 1-tap human-outcome quick-destination chips */}
+        {/* 1-tap quick destination chips */}
         <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 pointer-events-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {QUICK_DEST_INDICES.map((idx) => {
             const st = METRO_LINE_1_STATIONS[idx];
@@ -246,7 +246,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                     active ? 'text-accent-bright' : 'text-ink-muted'
                   }`}
                 >
-                  {est.minutes}p
+                  {est.minutes}m
                 </span>
               </button>
             );
@@ -254,14 +254,14 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
         </div>
       </div>
 
-      {/* LAYER 2: COMPACT RIGHT-EDGE MAP CONTROLS (Hidden when sheet is full to guarantee 0 overlap) */}
+      {/* LAYER 2: COMPACT RIGHT-EDGE MAP CONTROLS (Hidden in full sheet detent) */}
       {detent !== 'full' && (
         <div className="absolute right-3.5 top-[122px] z-10 flex flex-col gap-2">
           <button
             type="button"
             onClick={() => setRecenterNonce((n) => n + 1)}
-            aria-label="Căn giữa tuyến đi trên bản đồ"
-            title="Căn giữa tuyến"
+            aria-label="Center active route on map"
+            title="Center route"
             className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-[12px] bg-card border border-line-strong shadow-popover text-ink inline-flex items-center justify-center hover:bg-subtle active:scale-[0.97] transition-[background-color,transform] duration-150"
           >
             <Crosshair className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
@@ -269,8 +269,8 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
           <button
             type="button"
             onClick={handleSwap}
-            aria-label="Đổi chiều ga đi và ga đến"
-            title="Đổi chiều"
+            aria-label="Swap origin and destination"
+            title="Swap direction"
             className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-[12px] bg-card border border-line-strong shadow-popover text-ink inline-flex items-center justify-center hover:bg-subtle active:scale-[0.97] transition-[background-color,transform] duration-150"
           >
             <ArrowUpDown className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
@@ -280,7 +280,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
 
       {/* LAYER 3: 3-DETENT PEEKABLE BOTTOM SHEET (peek -> half -> full) */}
       <section
-        aria-label="Thông tin tuyến Metro Tuyến 1"
+        aria-label="Metro Line 1 route summary"
         style={{
           height: 'calc(100% - 118px)',
           transform: sheetTransformStyle,
@@ -295,7 +295,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
         >
           <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent-ink leading-[1.4]">
             <TramFront className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-            <span>Tàu tiếp theo ~4 phút</span>
+            <span>Next train in ~4 min</span>
           </div>
 
           <button
@@ -303,15 +303,15 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
             onClick={handleCycleDetent}
             aria-label={
               detent === 'peek'
-                ? 'Mở rộng chi tiết tuyến Metro'
+                ? 'Expand route details'
                 : detent === 'half'
-                ? 'Xem danh sách toàn bộ 14 ga'
-                : 'Thu gọn xuống bản đồ'
+                ? 'View all 14 stations'
+                : 'Collapse sheet to map'
             }
             className="h-11 min-h-[44px] px-2.5 -my-1.5 rounded-[10px] inline-flex items-center gap-1 text-[12px] font-semibold text-ink-secondary hover:text-ink hover:bg-subtle transition-colors duration-150"
           >
             <span>
-              {detent === 'peek' ? 'Chi tiết' : detent === 'half' ? '14 ga' : 'Xem bản đồ'}
+              {detent === 'peek' ? 'Details' : detent === 'half' ? 'All 14 stops' : 'Show map'}
             </span>
             {detent === 'full' ? (
               <ChevronDown className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
@@ -321,7 +321,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
           </button>
         </div>
 
-        {/* ALWAYS-VISIBLE PEEK SUMMARY (3 human cues + instant QR gate button) */}
+        {/* ALWAYS-VISIBLE PEEK SUMMARY (3 cues + instant QR gate button) */}
         <div className="shrink-0 px-4 pt-3 pb-3.5 bg-card border-b border-line space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -329,28 +329,28 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                 {fromStation.shortName} → {toStation.shortName}
               </h2>
               <p className="text-[13px] text-ink-secondary leading-[1.45] mt-0.5 tabular-nums">
-                {quote.stops} trạm · Khoảng {quote.minutes} phút · {directionLabel}
+                {quote.stops} stops · ~{quote.minutes} min · {directionLabel}
               </p>
             </div>
             <div className="text-right shrink-0">
               <div className="font-mono text-[16px] font-bold text-accent-ink tabular-nums leading-[1.35]">
-                {formatVndPlain(quote.fareVnd)}
+                {formatUsdPlain(quote.fareUsd)}
               </div>
-              <div className="text-[11.5px] text-ink-muted leading-[1.4]">Vé lượt</div>
+              <div className="text-[11.5px] text-ink-muted leading-[1.4]">Single ride</div>
             </div>
           </div>
 
           <Button
             variant="accent"
             fullWidth
-            icon={<QrCode className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
+            icon={<QrCode className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />}
             onClick={handleOpenTapPass}
           >
-            Mở mã QR qua cổng · {formatVndPlain(quote.fareVnd)}
+            Show Gate QR · {formatUsdPlain(quote.fareUsd)}
           </Button>
         </div>
 
-        {/* EXPANDED BODY (visible in half & full detents; hidden in peek to avoid hidden focus/overlap) */}
+        {/* EXPANDED BODY (visible in half & full detents) */}
         <div
           aria-hidden={detent === 'peek'}
           className={[
@@ -375,7 +375,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                   selectionTarget === 'from' ? 'text-accent-bright' : 'text-ink-muted'
                 }`}
               >
-                Ga đi {selectionTarget === 'from' ? '· Đang chọn' : ''}
+                From {selectionTarget === 'from' ? '· Selecting' : ''}
               </div>
               <div className="text-[13.5px] font-bold leading-[1.4] truncate mt-0.5">
                 {fromStation.name}
@@ -397,7 +397,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                   selectionTarget === 'to' ? 'text-accent-bright' : 'text-ink-muted'
                 }`}
               >
-                Ga đến {selectionTarget === 'to' ? '· Đang chọn' : ''}
+                To {selectionTarget === 'to' ? '· Selecting' : ''}
               </div>
               <div className="text-[13.5px] font-bold leading-[1.4] truncate mt-0.5">
                 {toStation.name}
@@ -405,41 +405,41 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
             </button>
           </div>
 
-          {/* Human exit & bus guidance for chosen destination */}
+          {/* Exit & shuttle guidance for chosen destination */}
           <div className="rounded-[12px] border border-line bg-canvas p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-bold text-ink leading-[1.4]">
-                Khi xuống ga {toStation.shortName}
+                Arriving at {toStation.shortName}
               </span>
               <span className="font-mono text-[11.5px] font-semibold text-ink-muted tabular-nums leading-[1.4]">
-                Mỗi 8 phút/chuyến
+                Every 8 min
               </span>
             </div>
             <div className="ml-1 pl-3 border-l border-line-strong space-y-1.5 text-[12.5px] text-ink-secondary leading-[1.45]">
               <p>
-                <strong className="font-semibold text-ink">Lối ra:</strong> {toStation.exitHint}
+                <strong className="font-semibold text-ink">Exit:</strong> {toStation.exitHint}
               </p>
               <p>
-                <strong className="font-semibold text-ink">Xe buýt nối tuyến:</strong>{' '}
+                <strong className="font-semibold text-ink">Connections:</strong>{' '}
                 {toStation.busConnections}
               </p>
             </div>
           </div>
 
-          {/* Full 14-station list (grouped clearly with structural left indentation) */}
+          {/* Full 14-station list */}
           <div className="space-y-3 pb-2">
             <div className="flex items-center justify-between">
               <h3 className="text-[13.5px] font-bold text-ink leading-[1.4]">
-                Chọn nhanh trong 14 ga Tuyến 1
+                Line 1 Stations (14 stops)
               </h3>
               <span className="text-[12px] text-accent-ink font-medium leading-[1.4]">
-                Chạm chọn {selectionTarget === 'from' ? 'ga đi' : 'ga đến'}
+                Tap to set {selectionTarget === 'from' ? 'origin' : 'destination'}
               </span>
             </div>
 
             {[
-              { title: 'Đoạn đi ngầm · Trung tâm Quận 1 (3 ga)', list: undergroundStations },
-              { title: 'Đoạn trên cao · Bình Thạnh & TP. Thủ Đức (11 ga)', list: elevatedStations },
+              { title: 'Underground · Downtown Core (3 stops)', list: undergroundStations },
+              { title: 'Elevated · Midtown & East Corridor (11 stops)', list: elevatedStations },
             ].map((group) => (
               <div key={group.title} className="space-y-1.5">
                 <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-ink-muted leading-[1.4]">
@@ -497,7 +497,7 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
                               : 'text-ink-secondary'
                           }`}
                         >
-                          {isFrom ? 'Ga đi' : isTo ? `${est.minutes}p · Đến` : `${est.minutes}p`}
+                          {isFrom ? 'Origin' : isTo ? `${est.minutes}m · Dest` : `${est.minutes}m`}
                         </span>
                       </button>
                     );

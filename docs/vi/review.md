@@ -4,6 +4,7 @@
 > **🇻🇳 Tiếng Việt** |
 > [🇬🇧 English Review](../en/review.md) |
 > [🇨🇳 中文评测](../zh/review.md) |
+> [📊 Benchmark thật 25 app](../benchmarks/2026-12-26-real-benchmark.md) |
 > [Về trang Tiếng Việt](./README.md) |
 > [Trang gốc](../../README.md)
 
@@ -19,48 +20,50 @@
 
 ## Kết quả Benchmark thực tế: Google Chrome vs Microsoft Edge (Tải 4× CPU)
 
-Đo bằng [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) trên **Chrome `159`** và **Microsoft Edge `159`** (cuộn chuột thật, giả lập tải laptop `4× CPU`, `1440×900` & `375×812`):
+Đo bằng [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) trên **Chrome `159.0.8154.113`** và **Microsoft Edge `159.0.4402.78`** (cuộn chuột thật, giả lập tải laptop `4× CPU`, `1440×900` & `375×812` — [xem bảng đủ 25 app](../benchmarks/2026-12-26-real-benchmark.md)):
 
-- **Kiểm tra tĩnh (`audit_ui.py`, 48 luật):** **10/10 dự án đạt `0 ERROR / 0 WARN`** (0 QA dropdown, 0 QA test drawer, 0 lỗi tương phản/ngôn ngữ).
-- **Hiệu năng khung hình Chrome vs Edge:** **131–144 FPS** (`p95 ~7.1ms`), **độ chênh Edge so với Chrome ≤ ±2 FPS** (không tụt FPS trên DirectComposition của Edge), `0px` tràn ngang, `0` cắt dấu tiếng Việt, `0` lỗi mạng/console.
+- **Kiểm tra tĩnh (`audit_ui.py`, 48 luật):** **10/10 dự án đạt `0 ERROR / 0 WARN`** (so với `0/5` sạch và TB `22.2` lỗi/app khi không dùng skill).
+- **Hiệu năng khung hình Chrome vs Edge:** TB **141.5 FPS Chrome / 141.6 FPS Edge**, **`0` lỗi FAIL runtime**, `0px` tràn ngang, `0` đè phần tử, `0` cắt chữ, `0` nút `<44px`, điểm khách quan TB **`99.4 / 100`** (so với **`24.6 / 100`** không dùng skill).
+
+![So sánh No-Skill và Super-Designer v3.0 trên Web & Desktop](../media/h2h-web-desktop-en.png)
 
 ---
 
 ## 1. Web (`test-projects/web/` — 3 dự án)
 
-### 01 · Sương Bếp — Ẩm thực Omakase theo mùa tại Huế (`http://127.0.0.1:4191/`)
-- Trả lời thẳng *"Tối nay còn bàn không?"* ngay màn đầu bằng câu kết luận dịu mắt đồng bộ bảng màu giấy ấm.
-- Sơ đồ **quầy gỗ óc chó 8 ghế tương tác** chọn trực tiếp vị trí ngồi đối diện bếp than hoa, đồ thị nhịp vị giác 6 món có 1 đường chuẩn cân bằng, xóa bỏ hoàn toàn checkbox giả lập QA.
+### 01 · Kiri Counter — Ẩm thực Omakase theo mùa tại Portland (`http://127.0.0.1:4191/`)
+- Trả lời thẳng *"Tối nay còn ghế không?"* ngay màn đầu bằng câu kết luận dịu mắt (`3 seats open — 2 together at 6:00 PM, 1 at 8:30 PM`), tiêu đề 2 dòng cân đối và giá `$165 / guest` rõ ràng.
+- Sơ đồ **quầy gỗ óc chó 8 ghế tương tác**, đồ thị nhịp vị giác 6 món có 1 đường chuẩn cân bằng, xóa bỏ hoàn toàn checkbox giả lập QA.
 
-![Sương Bếp v3.0](../media/01-web-suong-bep.png)
+![Kiri Counter v3.0](../media/01-web-omakase.png)
 
-### 02 · Vang Âm Lab — Phòng thu Mastering & Đèn Analog (`http://127.0.0.1:4192/`)
-- Giữ trọn máy đo analog lớp A nhưng đặt **kết luận âm sắc sống** ngay trên đồ thị (*"Giọng hát ấm dày, mượt dải cao — đạt chuẩn phát hành Spotify & Apple Music"*), vùng chuẩn `±1.5 dB` và nút **Nghe thử âm sắc** chạy Web Audio thật.
-- Gắn 1 dòng cảm nhận đời thường ngay cạnh từng cần EQ và dưới `LUFS / CORR / THD` để ca sĩ lẫn kỹ sư đều hiểu ngay.
+### 02 · Kestrel Mastering — Phòng thu Mastering & Đèn Analog (`http://127.0.0.1:4192/`)
+- Giữ trọn máy đo analog lớp A nhưng đặt **kết luận âm sắc sống** ngay trên đồ thị (*"Warm vocals, silky top end — ready for Spotify & Apple Music"*), vùng chuẩn `±1.5 dB` và nút **Audition Tone** chạy Web Audio thật.
+- Gắn 1 dòng cảm nhận âm nhạc đời thường dưới từng chỉ số `-13.5 LUFS / +0.92 CORR / 0.28% THD` thoáng và dễ đọc.
 
-![Vang Âm Lab v3.0](../media/02-web-vang-am.png)
+![Kestrel Mastering v3.0](../media/02-web-analog-studio.png)
 
-### 03 · Tạp Chí Dáng Việt — Kiến trúc & Vật liệu Bản địa (`http://127.0.0.1:4194/`)
-- Mở bài bằng cảm giác không gian thật (*"Bước qua bức tường đá ong dày bốn tấc giữa trưa hè Sơn Tây, cái nóng dịu xuống ngay ba bốn độ"*), gắn cảm nhận nhiệt ẩm ngay cạnh thông số tường dày.
-- Bổ sung biểu đồ cản nhiệt kết luận trực diện (1 đường mốc tường gạch ống `0,81 W/m·K`), bản vẽ mặt cắt đổi góc nắng tương tác và nhịp đọc tĩnh lặng `65ch`.
+### 03 · Monolith — Tạp chí Kiến trúc & Vật liệu Tự nhiên (`http://127.0.0.1:4194/`)
+- Mở bài bằng cảm giác không gian thật (`3–7°C cooler indoors without mechanical air`), lưới metadata 2×2 sắc nét và nhịp đọc tạp chí tĩnh lặng `65ch`.
+- Biểu đồ cản nhiệt có 1 đường mốc `Standard Brick · 0.81`, bản vẽ mặt cắt đổi góc nắng tương tác.
 
-![Tạp Chí Dáng Việt v3.0](../media/03-web-dang-viet.png)
+![Monolith Journal v3.0](../media/03-web-architecture-journal.png)
 
 ---
 
 ## 2. Desktop Workspaces (`test-projects/desktop/` — 2 dự án)
 
-### 04 · AnTâm Clinic OS — Quản trị Phòng khám & Bệnh án (`http://127.0.0.1:4193/`)
-- Gỡ bỏ hoàn toàn dropdown giả lập `[Dữ liệu thực ▾]` khỏi header, chỉ giữ 2 bộ chọn ca trực & vai trò thực tế.
-- Dải KPI ưu tiên theo độ khẩn lâm sàng (`Cần xử trí ngay` đứng đầu), thanh bảng gom gọn thành `Hiển thị` + `Xuất / Nhập ▾` + `+ Tiếp nhận` (ẩn icon copy khi nghỉ), và biểu đồ lưu lượng kết luận thẳng điểm nghẽn cùng **1 đường mốc SLA 15 phút**.
+### 04 · Alder Clinical — Quản trị Hàng đợi & Xét nghiệm Phòng khám (`http://127.0.0.1:4193/`)
+- Gỡ bỏ hoàn toàn dropdown giả lập QA khỏi header, chỉ giữ bộ chọn ca trực & vai trò thật.
+- 4 thẻ KPI khẩn cấp có khung viền neo chắc chắn, thanh bảng gom gọn thành `Display` + `Export / Import ▾` + `+ Admit`, cột cảnh báo `Immediate Attention` hiển thị trọn vẹn không bị cắt `...`, kèm biểu đồ **mốc SLA 15 phút**.
 
-![AnTâm Clinic OS v3.0](../media/04-desktop-antam-clinic.png)
+![Alder Clinical v3.0](../media/04-desktop-clinical-os.png)
 
-### 05 · Vốn Lõi — Quản trị Tài sản & Dòng tiền Cá nhân (`http://127.0.0.1:4195/`)
-- Header thu gọn còn 1 bộ chọn kỳ `30 ngày ▾` + `Chỉ xem` + `Cập nhật`; dải đầu tách rõ **Tiền sẵn dùng ngay (`348,5 triệu`)** khỏi tổng tài sản ròng và mở lối tắt `2 khoản chờ đối soát`.
-- Biểu đồ kể chuyện kèm 1 đường nét đứt `Mục tiêu cuối năm · 4,80 tỷ`, bảng phân bổ ghi rõ tính thanh khoản đời thường, và modal `+ Ghi giao dịch` tự đọc số tiền VND bằng chữ tiếng Việt + ghi rõ `Phí: 0 ₫`.
+### 05 · Ledgerline — Quản trị Tài sản & Dòng tiền Cá nhân (`http://127.0.0.1:4195/`)
+- Header tối giản (`Last 30 days` + `View Only` + `Sync`); tách rõ **tiền sẵn dùng ngay (`$184,200`)** khỏi tổng tài sản ròng (`$2,486,500`) kèm lối tắt `2 pending items`.
+- Biểu đồ kể chuyện có 1 đường mục tiêu `Year-end plan · $2.38M`, bảng phân bổ thoáng và modal `+ Record Entry` tự đọc số tiền USD bằng chữ + ghi rõ phí `$0.00`.
 
-![Vốn Lõi v3.0](../media/05-desktop-von-loi.png)
+![Ledgerline v3.0](../media/05-desktop-wealth-os.png)
 
 ---
 
@@ -68,28 +71,28 @@
 
 ![5 Ứng dụng Mobile Human-First v3.0](../media/00-mobile-showcase-strip.png)
 
-### 06 · Trạm Xanh — Bản đồ Trạm Sạc Xe Điện (`http://127.0.0.1:4201/`)
-- Thay hoàn toàn kiểu "bản đồ nhốt hộp `240px`" bằng **bản đồ TP.HCM tràn viền toàn màn hình**, 1 thanh tìm nổi + nút định vị + chip lọc 1 chạm (`Còn chỗ ngay`, `Sạc nhanh ~20p`).
-- Ghim bản đồ nói thẳng kết quả cho người lái (`Trống 4 chỗ · 7p`, `Còn 1 · 14p`, `Hết chỗ`) kèm **Bottom Sheet 3 nấc** (`peek → half → full`) mượt trên GPU.
+### 06 · VoltWay — Bản đồ Trạm Sạc Xe Điện Tràn Viền (`http://127.0.0.1:4201/`)
+- Bản đồ vector San Francisco tràn viền toàn màn hình, 1 thanh tìm nổi + 3 chip lọc 1 chạm gọn gàng (`All`, `Open now`, `Fast ~20m`) không bị cắt mép.
+- Ghim bản đồ nói thẳng kết quả (`3 open · 4m`, `5 open · 9m`, `Full`) kèm **Bottom Sheet 3 nấc** (`peek → half → full`) mượt trên GPU.
 
-![Trạm Xanh v3.0](../media/06-app-tram-xanh.png)
+![VoltWay v3.0](../media/06-app-ev-map.png)
 
-### 07 · Hạt Mộc — Đặt Cà Phê Đặc Sản & Tích Điểm (`http://127.0.0.1:4202/`)
-- Header 1 dòng gọn (`Hạt Mộc` + `Thảo Điền · ~4 phút ▾`), hero nói thẳng hương vị & thời gian lấy đồ, thêm đặt lại món hay uống 1 chạm, thẻ món 3 thông tin và tab **Tích điểm** có biểu đồ tiền tiết kiệm.
+### 07 · Alder Roasters — Đặt Cà Phê Đặc Sản & Tích Điểm (`http://127.0.0.1:4202/`)
+- Header 1 dòng (`Alder Roasters` + `SoHo · ~4 min ▾`), hero 1 dòng eyebrow gọn gàng với khung ly cà phê kiểu mái vòm, đặt lại món quen 1 chạm và tab **Rewards** kèm mã QR lấy đồ.
 
-![Hạt Mộc v3.0](../media/07-app-hat-moc.png)
+![Alder Roasters v3.0](../media/07-app-specialty-coffee.png)
 
-### 08 · Nhịp Sâu — Giấc Ngủ, Nhịp Tim & Phục Hồi (`http://127.0.0.1:4203/`)
-- Header 1 dòng sạch (`Nhịp Sâu` + `Đêm qua ▾`), màn đầu kết luận trong 2 giây (*"Sáng nay cơ thể đủ sức"*) gắn **thanh vùng ổn định cá nhân**, đẩy `HRV / RHR / SpO2` vào bảng giải thích dễ hiểu 1 chạm và Việt hóa hoàn toàn biểu đồ giấc ngủ (`Tỉnh giấc / Ngủ mơ / Ngủ nhẹ / Ngủ sâu`).
+### 08 · Duskline — Giấc Ngủ, Nhịp Tim & Phục Hồi (`http://127.0.0.1:4203/`)
+- Header 1 dòng sạch (`Duskline` + `Last Night ▾`), kết luận thể trạng trong 2 giây gắn **vùng ổn định cá nhân (`86/100`)**, đẩy `HRV / RHR / SpO2` vào bảng giải thích 1 chạm và biểu đồ giấc ngủ dạng viên thuốc mềm mại (`Awake / REM / Light / Deep`).
 
-![Nhịp Sâu v3.0](../media/08-app-nhip-sau.png)
+![Duskline v3.0](../media/08-app-sleep-recovery.png)
 
-### 09 · Tổ Ấm OS — Nhà Thông Minh & Tiền Điện Gia Đình (`http://127.0.0.1:4204/`)
-- Bảng màu ấm gia đình, nút **`Chữ lớn`** ngay trên header cho người lớn tuổi, màn đầu nói thẳng cảm giác & tiền điện (`"Nhà đang mát mẻ, tiền điện ở mức nhẹ"`, `24.900 ₫ / 40.000 ₫`, `Khoảng 3.600 ₫/giờ`), bỏ toàn bộ số Watt kỹ thuật trên thẻ thiết bị.
+### 09 · Hearth Home — Nhà Thông Minh & Tiền Điện Gia Đình (`http://127.0.0.1:4204/`)
+- Tông giấy ấm gia đình, nút **`Large Text`** trên header cho người lớn tuổi, báo thẳng tiền điện (`$1.85 / $3.00`, `About $0.28/hr`) thay vì thông số `kW` thô, thẻ thiết bị 48dp tên 1 dòng rõ ràng.
 
-![Tổ Ấm OS v3.0](../media/09-app-to-am.png)
+![Hearth Home v3.0](../media/09-app-smart-home.png)
 
-### 10 · Lộ Trình — Ví Vé Metro, Chuyến Bay & Tàu Hỏa (`http://127.0.0.1:4205/`)
-- Header 1 dòng (`Lộ Trình` + `+ Thêm vé`), đẩy hành động cần làm ngay lên đầu vé (**"Ra Cửa 14B trước 14:25 · Còn khoảng 33 phút"**), nút mở mã QR độ tương phản cao và tab **Bản đồ M1** tràn viền 14 ga kèm bottom sheet 3 nấc.
+### 10 · Waypass — Ví Vé Bay, Metro & Tàu Hỏa (`http://127.0.0.1:4205/`)
+- Header 1 dòng (`Waypass` + `+ Add Pass`) cùng 3 chip chế độ vừa vặn (`Flight`, `Metro Line 1`, `Rail`), đẩy hành động cần làm lên đầu vé (**"Head to Gate 14B before 2:25 PM"**), nút QR tương phản cao, lịch trình đầy đủ không bị cắt và tab **Metro Map** tràn viền.
 
-![Lộ Trình v3.0](../media/10-app-lo-trinh.png)
+![Waypass v3.0](../media/10-app-transit-wallet.png)

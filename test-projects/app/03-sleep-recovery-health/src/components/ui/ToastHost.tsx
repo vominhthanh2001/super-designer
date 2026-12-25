@@ -65,7 +65,7 @@ export function ToastHost({ toast, onDismiss }: ToastHostProps) {
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Đóng thông báo"
+            aria-label="Dismiss notification"
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-3 hover:text-ink transition-colors touch-manipulation"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />

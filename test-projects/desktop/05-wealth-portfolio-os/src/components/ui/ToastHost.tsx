@@ -61,7 +61,7 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
             <button
               type="button"
               onClick={() => onDismiss(t.id)}
-              aria-label="Đóng thông báo"
+              aria-label="Dismiss notification"
               className="inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-[5px] text-ink-muted hover:bg-hover hover:text-ink-primary transition-colors duration-150"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />

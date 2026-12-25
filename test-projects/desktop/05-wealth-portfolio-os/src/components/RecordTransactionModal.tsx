@@ -6,7 +6,7 @@ import {
   TransactionStatus,
   WealthTransaction,
 } from '../data/wealthData';
-import { formatVnd, vndToVietnameseWords } from '../lib/format';
+import { formatUsd, usdToEnglishWords } from '../lib/format';
 import { Button } from './ui/Button';
 import { Combobox } from './ui/Combobox';
 import { OverlaySurface } from './ui/OverlaySurface';
@@ -44,15 +44,19 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
   const [direction, setDirection] = useState<FlowDirection>('outflow');
   const [category, setCategory] = useState('');
   const [note, setNote] = useState('');
-  const [amountInput, setAmountInput] = useState('15000000');
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'acc-tcb-liq');
+  const [amountInput, setAmountInput] = useState('2500');
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'acc-mercury-chk');
   const [status, setStatus] = useState<TransactionStatus>('reconciled');
   const [taxDeductible, setTaxDeductible] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const numericAmount = useMemo(() => {
-    const digits = amountInput.replace(/[^\d]/g, '');
-    return digits ? Number(digits) : 0;
+    const cleaned = amountInput.replace(/[^0-9.]/g, '');
+    if (!cleaned) return 0;
+    const parts = cleaned.split('.');
+    const normalized = parts.length > 1 ? `${parts[0]}.${parts[1].slice(0, 2)}` : parts[0];
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
   }, [amountInput]);
 
   const signedAmount = direction === 'outflow' ? -numericAmount : numericAmount;
@@ -62,11 +66,11 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     e.preventDefault();
     const trimmedTitle = category.trim();
     if (!trimmedTitle) {
-      setErrorMsg('Nhập tên khoản thu, chi hoặc quỹ đầu tư.');
+      setErrorMsg('Enter a description for this entry.');
       return;
     }
     if (numericAmount <= 0) {
-      setErrorMsg('Số tiền giao dịch phải lớn hơn 0 ₫.');
+      setErrorMsg('Transaction amount must be greater than $0.00.');
       return;
     }
     const now = new Date();
@@ -75,30 +79,32 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     const isoDate = '2026-12-25';
     const seq = String(Math.floor(100 + Math.random() * 899));
     const tx: WealthTransaction = {
-      id: `VL-2612-${seq}`,
+      id: `LL-2612-${seq}`,
       category: trimmedTitle,
       fundOrCounterparty:
         note.trim() ||
-        (direction === 'inflow' ? 'Ghi nhận thu nhập mới' : 'Ghi nhận chi tiêu / góp quỹ mới'),
-      assetGroup: selectedAccount?.assetGroup ?? 'stable_deposit',
-      accountName: selectedAccount?.shortName ?? 'Tài khoản thanh toán chính',
-      accountCode: selectedAccount?.accountCode ?? '1903 8421 0940 12',
+        (direction === 'inflow' ? 'Direct income entry' : 'Direct expense or allocation entry'),
+      assetGroup: selectedAccount?.assetGroup ?? 'cash_reserves',
+      accountName: selectedAccount?.shortName ?? 'Mercury Checking',
+      accountCode: selectedAccount?.accountCode ?? '4082 9104 3318',
       recordedAt: `${isoDate} ${hhmm}`,
       isoDate,
-      amountVnd: signedAmount,
-      feeVnd: 0,
+      amountUsd: signedAmount,
+      feeUsd: 0,
       status,
       taxDeductible,
-      taxNote: taxDeductible ? 'Đã gắn thẻ lưu hồ sơ giảm trừ thuế' : 'Giao dịch cá nhân ghi sổ trực tiếp',
-      bankRef: `VL${Date.now().toString().slice(-10)}`,
-      settlementChannel: 'Ghi nhận trực tiếp trên Vốn Lõi',
-      auditTrail: [{ time: hhmm, step: 'Ghi nhận giao dịch mới vào sổ cá nhân' }],
+      taxNote: taxDeductible
+        ? 'Flagged for tax deduction documentation'
+        : 'Manual personal ledger entry · $0.00 fee',
+      bankRef: `LL${Date.now().toString().slice(-10)}`,
+      settlementChannel: 'Recorded directly in Ledgerline',
+      auditTrail: [{ time: hhmm, step: 'Posted new entry to personal wealth ledger' }],
     };
 
     onCreateTransaction(tx);
     setCategory('');
     setNote('');
-    setAmountInput('15000000');
+    setAmountInput('2500');
     setTaxDeductible(false);
     setErrorMsg(null);
     onClose();
@@ -110,16 +116,16 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
       onClose={onClose}
       placement="modal-center"
       size="md"
-      title="Ghi nhận giao dịch mới"
-      subtitle="Kiểm tra kỹ số tiền bằng chữ và phí trước khi lưu"
+      title="Record Entry"
+      subtitle="Verify the spelled-out USD amount and zero fee before posting"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs tabular-nums text-ink-muted">
-            Phí giao dịch: <strong className="text-ink-primary">0 ₫</strong>
+            Processing: <strong className="text-ink-primary">$0.00 fee</strong>
           </span>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={onClose}>
-              Hủy
+              Cancel
             </Button>
             <Button
               variant="primary"
@@ -127,7 +133,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
               form="record-tx-form"
               icon={<Plus className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
             >
-              Lưu vào sổ
+              Record Entry
             </Button>
           </div>
         </div>
@@ -135,15 +141,15 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     >
       <form id="record-tx-form" onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-medium text-ink-secondary">Loại dòng tiền</span>
+          <span className="text-xs font-medium text-ink-secondary">Flow Direction</span>
           <SegmentedTabs<FlowDirection>
-            ariaLabel="Chọn khoản chi hay khoản thu"
+            ariaLabel="Select outflow or inflow"
             size="compact"
             value={direction}
             onChange={setDirection}
             items={[
-              { value: 'outflow', label: 'Khoản chi / Góp quỹ' },
-              { value: 'inflow', label: 'Khoản thu' },
+              { value: 'outflow', label: 'Outflow / Buy' },
+              { value: 'inflow', label: 'Inflow / Credit' },
             ]}
           />
         </div>
@@ -153,7 +159,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
             htmlFor="record-tx-category"
             className="block text-xs font-medium text-ink-secondary mb-1.5"
           >
-            Nội dung giao dịch
+            Description
           </label>
           <input
             id="record-tx-category"
@@ -163,7 +169,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
               setCategory(e.target.value);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="Ví dụ: Góp quỹ VCBF-FIF tháng 12 hoặc Thanh toán học phí"
+            placeholder="e.g., Vanguard S&P 500 ETF buy or Quarterly advisory retainer"
             className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line px-3 text-base sm:text-sm leading-[1.4] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
           />
         </div>
@@ -173,49 +179,56 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
             htmlFor="record-tx-amount"
             className="block text-xs font-medium text-ink-secondary mb-1.5"
           >
-            Số tiền (VND)
+            Amount (USD)
           </label>
-          <input
-            id="record-tx-amount"
-            type="text"
-            inputMode="numeric"
-            value={numericAmount > 0 ? new Intl.NumberFormat('vi-VN').format(numericAmount) : ''}
-            onChange={(e) => {
-              setAmountInput(e.target.value);
-              if (errorMsg) setErrorMsg(null);
-            }}
-            placeholder="0"
-            className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line px-3 font-mono text-base sm:text-sm tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
-          />
-          {/* Human-first confirmation preview: spell out large VND amounts + upfront fee */}
-          <div className="mt-2 rounded-[7px] bg-elevated border border-line px-3 py-2 space-y-0.5">
+          <div className="relative">
+            <span
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-muted"
+              aria-hidden="true"
+            >
+              $
+            </span>
+            <input
+              id="record-tx-amount"
+              type="text"
+              inputMode="decimal"
+              value={amountInput}
+              onChange={(e) => {
+                setAmountInput(e.target.value.replace(/[^0-9.,]/g, ''));
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder="0.00"
+              className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line pl-7 pr-3 font-mono text-base sm:text-sm tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
+            />
+          </div>
+
+          {/* Live USD-to-words confirmation + upfront $0.00 fee */}
+          <div className="mt-2.5 rounded-[7px] bg-elevated border border-line px-3.5 py-2.5 space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[11px] text-ink-muted">Xác nhận giá trị</span>
+              <span className="text-[11px] text-ink-muted">Amount confirmation · $0.00 fee</span>
               <span
                 className={`font-mono text-sm font-semibold tabular-nums ${
                   direction === 'inflow' ? 'text-status-ok' : 'text-ink-primary'
                 }`}
               >
-                {numericAmount > 0 ? formatVnd(signedAmount, true) : '0 ₫'}
+                {numericAmount > 0 ? formatUsd(signedAmount, true) : '$0.00'}
               </span>
             </div>
             <p className="text-xs leading-[1.45] text-brass">
-              {vndToVietnameseWords(numericAmount)}
+              {usdToEnglishWords(numericAmount)}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <span className="block text-xs font-medium text-ink-secondary mb-1.5">
-              Tài khoản thực hiện
-            </span>
+            <span className="block text-xs font-medium text-ink-secondary mb-1.5">Account</span>
             <Combobox
-              ariaLabel="Chọn tài khoản thực hiện"
+              ariaLabel="Select account"
               value={accountId}
               onChange={setAccountId}
               className="w-full"
-              menuMinWidth="min-w-[260px]"
+              menuMinWidth="min-w-[240px]"
               options={accounts.map((acc) => ({
                 value: acc.id,
                 label: acc.shortName,
@@ -225,19 +238,19 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
 
           <div>
             <span className="block text-xs font-medium text-ink-secondary mb-1.5">
-              Trạng thái đối soát
+              Reconciliation Status
             </span>
             <Combobox<TransactionStatus>
-              ariaLabel="Chọn trạng thái đối soát"
+              ariaLabel="Select reconciliation status"
               value={status}
               onChange={setStatus}
               align="right"
               className="w-full"
-              menuMinWidth="min-w-[190px]"
+              menuMinWidth="min-w-[180px]"
               options={[
-                { value: 'reconciled', label: 'Đã đối soát', dotColor: '#5DD39E' },
-                { value: 'pending', label: 'Chờ đối soát', dotColor: '#E8B863' },
-                { value: 'internal', label: 'Chuyển nội bộ', dotColor: '#BCC4D0' },
+                { value: 'reconciled', label: 'Reconciled', dotColor: '#5DD39E' },
+                { value: 'pending', label: 'Pending', dotColor: '#E8B863' },
+                { value: 'internal', label: 'Internal', dotColor: '#BCC4D0' },
               ]}
             />
           </div>
@@ -248,14 +261,14 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
             htmlFor="record-tx-note"
             className="block text-xs font-medium text-ink-secondary mb-1.5"
           >
-            Ghi chú ngắn (không bắt buộc)
+            Counterparty or Memo (optional)
           </label>
           <input
             id="record-tx-note"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Đối tác, đợt thanh toán hoặc mã hóa đơn"
+            placeholder="Invoice number, share count, or settlement memo"
             className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line px-3 text-base sm:text-sm leading-[1.4] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
           />
         </div>
@@ -274,7 +287,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
           >
             <Check className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
           </span>
-          <span>Lưu chứng từ để khấu trừ / quyết toán thuế</span>
+          <span>Flag receipt as tax-deductible for year-end filing</span>
         </button>
 
         {errorMsg && (

@@ -10,15 +10,15 @@ interface HrvRhrCanvasProps {
 }
 
 const CANVAS_HEIGHT = 172;
-const PAD_LEFT = 14;
-const PAD_RIGHT = 14;
+const PAD_LEFT = 10;
+const PAD_RIGHT = 10;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 26;
 
 export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(320);
+  const [width, setWidth] = useState(312);
   const [activeIdx, setActiveIdx] = useState(points.length - 1);
 
   useEffect(() => {
@@ -40,9 +40,10 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
   const isRhr = metric === 'rhr';
   const bandLow = isRhr ? PERSONAL_BASELINES.rhrLow : PERSONAL_BASELINES.hrvLow;
   const bandHigh = isRhr ? PERSONAL_BASELINES.rhrHigh : PERSONAL_BASELINES.hrvHigh;
-  const lineColor = isRhr ? '#D9A45B' : '#58B894';
-  const bandFill = isRhr ? 'rgba(217, 164, 91, 0.11)' : 'rgba(88, 184, 148, 0.11)';
-  const bandStroke = isRhr ? 'rgba(217, 164, 91, 0.30)' : 'rgba(88, 184, 148, 0.30)';
+  const lineColor = isRhr ? '#D9A45B' : '#5CC49E';
+  const bandFill = isRhr ? 'rgba(217, 164, 91, 0.10)' : 'rgba(92, 196, 158, 0.10)';
+  const bandStroke = isRhr ? 'rgba(217, 164, 91, 0.28)' : 'rgba(92, 196, 158, 0.28)';
+  const areaTop = isRhr ? 'rgba(217, 164, 91, 0.14)' : 'rgba(92, 196, 158, 0.14)';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,7 +74,7 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     const yForVal = (v: number) =>
       PAD_TOP + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
 
-    // Single clear personal baseline reference band (Zero horizontal gridline clutter!)
+    // Personal steady reference band
     const bandTop = yForVal(bandHigh);
     const bandBottom = yForVal(bandLow);
     ctx.fillStyle = bandFill;
@@ -90,20 +91,37 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Quiet single label anchored to the personal band
-    ctx.font = '500 11px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillStyle = '#9CA6B5';
+    // Quiet single label anchored to personal band
+    ctx.font = '500 11px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#96A1B2';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
     ctx.fillText(
-      `Vùng quen của bạn (${bandLow}–${bandHigh}${isRhr ? ' nhịp/p' : ' ms'})`,
-      PAD_LEFT + 4,
+      `Your baseline (${bandLow}–${bandHigh} ${isRhr ? 'bpm' : 'ms'})`,
+      PAD_LEFT + 2,
       Math.max(15, bandTop - 5)
     );
 
-    // Draw single clean story curve
+    // Subtle dark-mode area gradient wash beneath line
+    const areaGrad = ctx.createLinearGradient(0, PAD_TOP, 0, PAD_TOP + plotH);
+    areaGrad.addColorStop(0, areaTop);
+    areaGrad.addColorStop(1, 'rgba(17, 20, 26, 0)');
+    ctx.fillStyle = areaGrad;
+    ctx.beginPath();
+    points.forEach((p, idx) => {
+      const x = xForIndex(idx);
+      const y = yForVal(valOf(p));
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xForIndex(points.length - 1), PAD_TOP + plotH);
+    ctx.lineTo(xForIndex(0), PAD_TOP + plotH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Primary trend curve
     ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 2.25;
+    ctx.lineWidth = 2.15;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -115,45 +133,46 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     });
     ctx.stroke();
 
-    // Active scrub guide line
+    // Active scrub guide hairline
     const ax = Math.round(xForIndex(activeIdx)) + 0.5;
-    ctx.strokeStyle = 'rgba(242, 244, 247, 0.30)';
+    ctx.strokeStyle = 'rgba(242, 244, 247, 0.28)';
     ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
+    ctx.setLineDash([2.5, 3]);
     ctx.beginPath();
     ctx.moveTo(ax, PAD_TOP);
     ctx.lineTo(ax, PAD_TOP + plotH + 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Data points with highlighted active point
+    // Data nodes
     points.forEach((p, idx) => {
       const x = xForIndex(idx);
       const y = yForVal(valOf(p));
       const isSelected = idx === activeIdx;
       if (isSelected) {
-        ctx.fillStyle = '#090B0E';
+        ctx.fillStyle = '#181C24';
         ctx.beginPath();
         ctx.arc(x, y, 6.5, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = lineColor;
       ctx.beginPath();
-      ctx.arc(x, y, isSelected ? 4.2 : 2.5, 0, Math.PI * 2);
+      ctx.arc(x, y, isSelected ? 4 : 2.4, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Clean X-axis date ticks (first, middle, last)
     const labelIndices = [0, Math.floor((points.length - 1) / 2), points.length - 1];
-    ctx.font = '500 11px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#9CA6B5';
+    ctx.font = '500 10.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#8C97A8';
     ctx.textBaseline = 'top';
     labelIndices.forEach((idx, pos) => {
       const x = xForIndex(idx);
-      ctx.textAlign = pos === 0 ? 'left' : pos === labelIndices.length - 1 ? 'right' : 'center';
+      ctx.textAlign =
+        pos === 0 ? 'left' : pos === labelIndices.length - 1 ? 'right' : 'center';
       ctx.fillText(points[idx].label, x, CANVAS_HEIGHT - PAD_BOTTOM + 8);
     });
-  }, [width, points, activeIdx, isRhr, bandLow, bandHigh, lineColor, bandFill, bandStroke]);
+  }, [width, points, activeIdx, isRhr, bandLow, bandHigh, lineColor, bandFill, bandStroke, areaTop]);
 
   const handleScrub = useCallback(
     (clientX: number) => {
@@ -172,15 +191,15 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
   const inPersonalBand = activeVal >= bandLow && activeVal <= bandHigh;
   const humanVerdict = isRhr
     ? activeVal < bandLow
-      ? 'Rất êm'
+      ? 'Very calm'
       : activeVal <= bandHigh
-        ? 'Trong vùng quen'
-        : 'Hơi nhanh hơn quen'
+        ? 'In your band'
+        : 'Slightly elevated'
     : activeVal > bandHigh
-      ? 'Rất thoải mái'
+      ? 'Well recovered'
       : activeVal >= bandLow
-        ? 'Trong vùng quen'
-        : 'Hơi căng nhẹ';
+        ? 'In your band'
+        : 'Mild strain';
 
   return (
     <div className="space-y-2.5">
@@ -190,10 +209,10 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
           <span className={`font-mono font-semibold ${isRhr ? 'text-accent' : 'text-sage'}`}>
             {privacyLocked
               ? isRhr
-                ? '•• nhịp/p'
+                ? '•• bpm'
                 : '•• ms'
               : isRhr
-                ? `${activeVal} nhịp/phút`
+                ? `${activeVal} bpm`
                 : `${activeVal} ms`}
           </span>
           <span className={inPersonalBand ? 'text-ink-3' : 'text-accent'}>
@@ -208,8 +227,8 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
           role="img"
           aria-label={
             isRhr
-              ? 'Biểu đồ nhịp tim khi ngủ so với vùng quen thuộc của bạn'
-              : 'Biểu đồ độ thư giãn cơ thể so với vùng quen thuộc của bạn'
+              ? 'Resting heart rate trend against your personal baseline'
+              : 'Heart rate variability trend against your personal baseline'
           }
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => {

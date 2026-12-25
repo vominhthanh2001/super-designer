@@ -16,28 +16,32 @@ import { SegmentedTabs, type SegmentedTabItem } from './ui/SegmentedTabs';
 
 interface BookingLedgerProps {
   isOnline: boolean;
-  onSelectPackage: (pkg: SessionPackage, preferredBranch?: 'danang' | 'hanoi') => void;
+  onSelectPackage: (pkg: SessionPackage, preferredBranch?: 'nashville' | 'london') => void;
 }
 
 type FilterKey = 'all' | PackageCategory;
 
 const FILTER_ITEMS: SegmentedTabItem<FilterKey>[] = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'recording', label: 'Thu âm' },
+  { value: 'all', label: 'All' },
+  { value: 'recording', label: 'Tracking' },
   { value: 'mastering', label: 'Mastering' },
-  { value: 'craft', label: 'Đĩa than' },
+  { value: 'craft', label: 'Vinyl & Craft' },
 ];
 
 const BRANCH_OPTIONS: ComboboxOption<StudioBranchId>[] = [
-  { value: 'all', label: 'Đà Nẵng & Hà Nội', hint: 'Hiển thị cả hai phòng thu' },
-  { value: 'danang', label: 'Đà Nẵng · Phòng R-02', hint: '48 Bạch Đằng · Đủ xưởng đĩa than' },
-  { value: 'hanoi', label: 'Hà Nội · Phòng B', hint: '19 Tràng Thi · Thu âm & Mastering' },
+  { value: 'all', label: 'Nashville & London', hint: 'Show both studio rooms' },
+  { value: 'nashville', label: 'Nashville · Studio A', hint: 'Music Row · Includes lacquer lathe' },
+  { value: 'london', label: 'London · Room B', hint: 'Soho · Tracking & Mastering' },
 ];
 
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
+const USD_FORMATTER = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
-function formatVnd(amount: number): string {
-  return `${VND_FORMATTER.format(amount)} ₫`;
+function formatUsd(amount: number): string {
+  return USD_FORMATTER.format(amount);
 }
 
 /**
@@ -120,28 +124,28 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
   const renderEmptyState = () => (
     <div className="surface-panel rounded-[6px] px-6 py-10 sm:py-12 text-center space-y-4">
       <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-tube-bright">
-        Không có gói phù hợp tại cơ sở đang chọn
+        Not available at the selected room
       </p>
       <h3 className="font-display text-lg sm:text-xl font-semibold text-ink-primary leading-[1.3]">
-        Cắt đĩa thử Lacquer &amp; cân chỉnh đèn hiện chỉ thực hiện tại xưởng Đà Nẵng.
+        12&quot; reference lacquer cutting and tube calibration are performed at our Nashville workshop.
       </h3>
       <p className="text-sm leading-[1.6] text-ink-secondary max-w-[54ch] mx-auto">
-        Nghệ sĩ tại Hà Nội vẫn có thể gửi bản phối trực tiếp vào xưởng Đà Nẵng hoặc xem các gói thu âm &amp; mastering tại Phòng B.
+        London artists can upload pre-masters directly to Nashville for lacquer cuts, or browse tracking and mastering sessions at Soho Room B.
       </p>
       <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
         <Button
           variant="primary"
           size="md"
-          onClick={() => setBranch('danang')}
+          onClick={() => setBranch('nashville')}
         >
-          Chuyển sang xưởng Đà Nẵng
+          Switch to Nashville Shop
         </Button>
         <Button
           variant="secondary"
           size="md"
           onClick={() => setFilter('all')}
         >
-          Xem tất cả gói tại Hà Nội
+          View All London Sessions
         </Button>
       </div>
     </div>
@@ -149,7 +153,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
 
   return (
     <section
-      id="dat-lich"
+      id="sessions"
       className="section-cadence border-t border-[rgba(255,255,255,0.08)]"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -157,16 +161,16 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-8 lg:mb-10">
           <div className="lg:col-span-6">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              03 / Biểu phí &amp; lịch hai cơ sở
+              03 / Session Rates &amp; Studio Schedule
             </p>
             <h2 className="mt-2.5 display-section text-ink-primary">
-              Đặt lịch thu âm &amp; Mastering cùng kỹ sư phòng thu.
+              Book tracking and mastering with our senior engineers.
             </h2>
           </div>
 
           <div className="lg:col-span-5 lg:col-start-8">
             <p className="text-sm leading-[1.65] text-ink-secondary">
-              Hoạt động đồng bộ tại Đà Nẵng và Hà Nội. Chọn cơ sở gần bạn hoặc gửi tệp pre-master 24-bit trực tuyến để kỹ sư chuẩn bị mạch đèn trước giờ thu.
+              Matched analog chains in Nashville and London. Reserve an attended room or send 24-bit pre-masters online for same-week turnaround.
             </p>
           </div>
         </div>
@@ -198,7 +202,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                     </p>
                   </div>
                   <span className="font-mono text-[11px] text-ink-muted py-1 leading-[1.45] shrink-0">
-                    {isSelected ? 'Đang lọc' : 'Xem lịch'}
+                    {isSelected ? 'Filtered' : 'View slots'}
                   </span>
                 </div>
                 <p className="mt-2.5 text-xs leading-[1.6] text-ink-secondary">
@@ -220,10 +224,10 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
           >
             <div className="flex items-center gap-2.5 text-sm text-ink-primary">
               <WifiOff className="w-4 h-4 text-tube-bright shrink-0" strokeWidth={1.5} />
-              <span>Đang mất mạng — bảng giá và nháp đặt lịch của bạn vẫn an toàn.</span>
+              <span>You are offline — session rates and your booking draft remain safe.</span>
             </div>
             <Button variant="secondary" size="sm" onClick={handleRefreshSchedule}>
-              Thử lại
+              Retry
             </Button>
           </div>
         )}
@@ -235,8 +239,8 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
               value={filter}
               items={FILTER_ITEMS}
               onChange={setFilter}
-              ariaLabel="Lọc theo hạng mục dịch vụ"
-              className="w-full sm:w-auto sm:min-w-[356px]"
+              ariaLabel="Filter by service category"
+              className="w-full sm:w-auto sm:min-w-[368px]"
             />
           </div>
 
@@ -245,7 +249,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
               value={branch}
               options={BRANCH_OPTIONS}
               onChange={setBranch}
-              ariaLabel="Chọn cơ sở phòng thu"
+              ariaLabel="Select studio location"
               className="flex-1 sm:flex-initial"
             />
             <Button
@@ -255,7 +259,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
               icon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />}
               onClick={handleRefreshSchedule}
             >
-              Cập nhật lịch
+              Refresh Slots
             </Button>
           </div>
         </div>
@@ -277,28 +281,28 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                         scope="col"
                         className="py-3.5 px-5 rounded-tl-[6px] font-mono text-[11px] uppercase tracking-[0.07em] font-medium text-ink-muted"
                       >
-                        Gói dịch vụ &amp; cơ sở
+                        Session &amp; Room
                       </th>
                       <th
                         scope="col"
                         className="py-3.5 px-5 font-mono text-[11px] uppercase tracking-[0.07em] font-medium text-ink-muted"
                       >
-                        Kết quả &amp; chuỗi tín hiệu
+                        Sonic Outcome &amp; Signal Path
                       </th>
                       <th
                         scope="col"
                         className="py-3.5 px-5 font-mono text-[11px] uppercase tracking-[0.07em] font-medium text-ink-muted"
                       >
-                        Lịch phòng
+                        Availability
                       </th>
                       <th
                         scope="col"
                         className="py-3.5 px-5 font-mono text-[11px] uppercase tracking-[0.07em] font-medium text-ink-muted text-right tabular-nums"
                       >
-                        Chi phí (VNĐ)
+                        Rate (USD)
                       </th>
                       <th scope="col" className="py-3.5 px-5 rounded-tr-[6px] text-right w-[132px]">
-                        <span className="sr-only">Đặt lịch</span>
+                        <span className="sr-only">Action</span>
                       </th>
                     </tr>
                   </thead>
@@ -322,7 +326,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                               <div className="h-6 w-28 rounded-[3px] skeleton-shimmer" />
                             </td>
                             <td className="py-5 px-5 text-right">
-                              <div className="ml-auto h-4 w-24 rounded-[3px] skeleton-shimmer" />
+                              <div className="ml-auto h-4 w-20 rounded-[3px] skeleton-shimmer" />
                             </td>
                             <td className="py-5 px-5 text-right">
                               <div className="ml-auto h-8 w-20 rounded-[4px] skeleton-shimmer" />
@@ -360,7 +364,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                                 />
                               </td>
                               <td className="py-5 px-5 align-top text-right font-mono text-[15px] font-medium text-ink-primary tabular-nums whitespace-nowrap">
-                                {formatVnd(pkg.priceVnd)}
+                                {formatUsd(pkg.priceUsd)}
                               </td>
                               <td className="py-5 px-5 align-top text-right">
                                 <Button
@@ -371,7 +375,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                                     onSelectPackage(pkg, preferredBranch);
                                   }}
                                 >
-                                  {isFull ? 'Ghi danh' : 'Chọn gói'}
+                                  {isFull ? 'Waitlist' : 'Select'}
                                 </Button>
                               </td>
                             </tr>
@@ -396,7 +400,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                       </div>
                       <div className="h-4 w-full rounded-[3px] skeleton-shimmer" />
                       <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] flex items-center justify-between">
-                        <div className="h-5 w-28 rounded-[3px] skeleton-shimmer" />
+                        <div className="h-5 w-20 rounded-[3px] skeleton-shimmer" />
                         <div className="h-11 w-28 rounded-[4px] skeleton-shimmer" />
                       </div>
                     </div>
@@ -424,7 +428,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                           {pkg.outcomeNote}
                         </p>
 
-                        <Collapsible title="Hạng mục bàn giao" meta={`${pkg.deliverables.length} mục`} indent>
+                        <Collapsible title="Deliverables" meta={`${pkg.deliverables.length} items`} indent>
                           <ul className="space-y-1.5 text-xs leading-[1.55]">
                             {pkg.deliverables.map((item) => (
                               <li key={item}>{item}</li>
@@ -434,7 +438,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
 
                         <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] flex items-center justify-between gap-4">
                           <span className="font-mono text-base font-medium text-ink-primary tabular-nums">
-                            {formatVnd(pkg.priceVnd)}
+                            {formatUsd(pkg.priceUsd)}
                           </span>
                           <Button
                             variant={isFull ? 'secondary' : 'primary'}
@@ -449,7 +453,7 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                             }
                             onClick={() => onSelectPackage(pkg, preferredBranch)}
                           >
-                            {isFull ? 'Ghi danh chờ' : 'Đặt phiên'}
+                            {isFull ? 'Join Waitlist' : 'Book Session'}
                           </Button>
                         </div>
                       </article>

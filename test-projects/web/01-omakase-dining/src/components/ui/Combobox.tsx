@@ -23,7 +23,7 @@ export function Combobox<T extends string = string>({
   onChange,
   options,
   ariaLabel,
-  placeholder = 'Chọn mục',
+  placeholder = 'Select an option',
   className = '',
   menuAlign = 'left',
 }: ComboboxProps<T>) {

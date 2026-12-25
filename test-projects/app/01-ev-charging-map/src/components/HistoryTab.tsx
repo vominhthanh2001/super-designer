@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Download, ReceiptText, RotateCcw, Search, X } from 'lucide-react';
 import {
   CHART_MONTHS,
-  formatCompactVnd,
-  formatVnd,
+  formatCompactUsd,
+  formatUsd,
   type ChargingReceipt,
 } from '../data/evData';
 import { Button, type ButtonActionState } from './ui/Button';
@@ -23,7 +23,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
   const monthlyStats = useMemo(() => {
     return CHART_MONTHS.map((m) => {
       const items = receipts.filter((r) => r.monthKey === m.key);
-      const total = items.reduce((sum, r) => sum + r.totalVnd, 0);
+      const total = Number(items.reduce((sum, r) => sum + r.totalUsd, 0).toFixed(2));
       return {
         ...m,
         count: items.length,
@@ -32,16 +32,16 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
     });
   }, [receipts]);
 
-  const maxMonthlyVnd = useMemo(
+  const maxMonthlyUsd = useMemo(
     () => Math.max(1, ...monthlyStats.map((m) => m.total)),
     [monthlyStats],
   );
 
-  const avgMonthlyVnd = useMemo(() => {
+  const avgMonthlyUsd = useMemo(() => {
     const activeMonths = monthlyStats.filter((m) => m.total > 0);
     if (activeMonths.length === 0) return 0;
     const sum = activeMonths.reduce((acc, m) => acc + m.total, 0);
-    return Math.round(sum / activeMonths.length);
+    return Number((sum / activeMonths.length).toFixed(2));
   }, [monthlyStats]);
 
   // Declarative story-first headline computed strictly from live receipts
@@ -49,16 +49,16 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
     const dec = monthlyStats[monthlyStats.length - 1];
     const nov = monthlyStats[monthlyStats.length - 2];
     if (!dec || !nov || nov.total === 0) {
-      return `Tổng chi ${formatVnd(receipts.reduce((s, r) => s + r.totalVnd, 0))}`;
+      return `Total spend ${formatUsd(receipts.reduce((s, r) => s + r.totalUsd, 0))}`;
     }
     const diffPct = Math.round(((dec.total - nov.total) / nov.total) * 100);
     if (diffPct <= -5) {
-      return `Tháng 12 tốn ít hơn tháng 11 khoảng ${Math.abs(diffPct)}%`;
+      return `December spend is ~${Math.abs(diffPct)}% lower than November`;
     }
     if (diffPct >= 5) {
-      return `Tháng 12 chi nhiều hơn tháng 11 khoảng ${diffPct}%`;
+      return `December spend is ~${diffPct}% higher than November`;
     }
-    return 'Chi phí tháng 12 đang ổn định quanh mức quen thuộc';
+    return 'December spend is tracking close to last month';
   }, [monthlyStats, receipts]);
 
   const focusedMonthStat = useMemo(
@@ -83,13 +83,13 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
     if (exportState !== 'idle' || filtered.length === 0) return;
     setExportState('loading');
 
-    const headers = ['Ma bien lai', 'Tram sac', 'Ngay gio', 'So dien (kWh)', 'Tong VND', 'Thanh toan'];
+    const headers = ['Receipt ID', 'Station', 'Date', 'Energy (kWh)', 'Total (USD)', 'Payment'];
     const rows = filtered.map((r) => [
       r.receiptCode,
       `"${r.stationName}"`,
       `"${r.dateLabel}"`,
       r.kwh.toFixed(1),
-      String(r.totalVnd),
+      r.totalUsd.toFixed(2),
       `"${r.paymentMethod}"`,
     ]);
     const csv = `\uFEFF${[headers.join(','), ...rows.map((r) => r.join(','))].join('\n')}`;
@@ -100,7 +100,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `tram-xanh-chi-phi-${selectedMonth}.csv`;
+        link.download = `voltway-charging-history-${selectedMonth}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -114,24 +114,26 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
   };
 
   const avgLineBottomPct =
-    maxMonthlyVnd > 0 ? Math.min(90, Math.max(15, Math.round((avgMonthlyVnd / maxMonthlyVnd) * 100))) : 50;
+    maxMonthlyUsd > 0
+      ? Math.min(90, Math.max(15, Math.round((avgMonthlyUsd / maxMonthlyUsd) * 100)))
+      : 50;
 
   return (
     <div className="px-4 py-3.5 space-y-3.5">
       {/* Story-First Monthly Spend Chart (1 declarative takeaway + 1 accurate reference line, zero clutter) */}
       <section
-        aria-label="Biểu đồ chi phí sạc theo tháng"
+        aria-label="Monthly EV charging spend chart"
         className="rounded-2xl border border-line-strong bg-surface p-4 shadow-card space-y-3"
       >
         <div className="space-y-1">
-          <h2 className="text-[15.5px] font-semibold tracking-[-0.01em] text-ink leading-[1.35]">
+          <h2 className="text-[15.5px] font-semibold tracking-[-0.015em] text-ink leading-[1.35]">
             {chartHeadline}
           </h2>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[12.5px] text-ink-muted leading-[1.4] tabular-nums">
               {focusedMonthStat
-                ? `${focusedMonthStat.fullLabel} · ${formatVnd(focusedMonthStat.total)} (${focusedMonthStat.count} lần)`
-                : `Trung bình ${formatVnd(avgMonthlyVnd)}/tháng · Chạm cột để lọc`}
+                ? `${focusedMonthStat.fullLabel} · ${formatUsd(focusedMonthStat.total)} (${focusedMonthStat.count} ${focusedMonthStat.count === 1 ? 'session' : 'sessions'})`
+                : `Avg ${formatUsd(avgMonthlyUsd)}/mo · Tap a bar to filter`}
             </p>
             {focusedMonthStat && (
               <button
@@ -139,7 +141,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
                 onClick={() => setSelectedMonth('all')}
                 className="min-h-[44px] px-2.5 py-1.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover shrink-0"
               >
-                Tất cả
+                All
               </button>
             )}
           </div>
@@ -149,14 +151,17 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-ink-subtle leading-[1.35]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block w-4 border-t border-dashed border-ink/40" aria-hidden="true" />
-              Mức trung bình {formatCompactVnd(avgMonthlyVnd)}
+              <span
+                className="inline-block w-4 border-t border-dashed border-ink/40"
+                aria-hidden="true"
+              />
+              Monthly avg {formatCompactUsd(avgMonthlyUsd)}
             </span>
           </div>
 
           <div className="relative">
             {/* Single reference line strictly anchored inside the 84px bar plot zone */}
-            {avgMonthlyVnd > 0 && (
+            {avgMonthlyUsd > 0 && (
               <div
                 style={{ bottom: `${28 + Math.round((avgLineBottomPct / 100) * 84)}px` }}
                 className="pointer-events-none absolute inset-x-0 border-t border-dashed border-ink/30 z-10"
@@ -168,13 +173,13 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
               {monthlyStats.map((m) => {
                 const isSelected = selectedMonth === m.key;
                 const isDimmed = selectedMonth !== 'all' && !isSelected;
-                const barPx = Math.max(12, Math.round((m.total / maxMonthlyVnd) * 84));
+                const barPx = Math.max(12, Math.round((m.total / maxMonthlyUsd) * 84));
                 return (
                   <button
                     key={m.key}
                     type="button"
                     aria-pressed={isSelected}
-                    aria-label={`${m.fullLabel}: ${formatVnd(m.total)}, ${m.count} lần sạc`}
+                    aria-label={`${m.fullLabel}: ${formatUsd(m.total)}, ${m.count} charging sessions`}
                     onClick={() => setSelectedMonth(isSelected ? 'all' : m.key)}
                     className="min-h-[44px] py-1 flex flex-col items-center justify-end gap-1.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-xl"
                   >
@@ -184,7 +189,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
                         isSelected ? 'font-semibold text-accent' : 'text-ink-subtle',
                       ].join(' ')}
                     >
-                      {formatCompactVnd(m.total)}
+                      {formatCompactUsd(m.total)}
                     </span>
                     <div className="w-full h-[84px] flex items-end justify-center">
                       <div
@@ -226,15 +231,15 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Tìm biên lai theo tên trạm hoặc mã biên lai"
-          placeholder="Tìm tên trạm hoặc mã biên lai..."
+          aria-label="Search receipts by station name or receipt ID"
+          placeholder="Search station or receipt ID..."
           className="w-full h-11 min-h-[44px] pl-10 pr-11 rounded-xl bg-surface border border-line-strong text-base text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
-            aria-label="Xóa từ khóa tìm kiếm"
+            aria-label="Clear search query"
             className="absolute right-0 top-0 w-11 h-11 min-h-[44px] inline-flex items-center justify-center text-ink-subtle hover:text-ink"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />
@@ -245,15 +250,19 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
       {/* Receipt List (3 human cues resting; detailed breakdown on tap) */}
       {filtered.length === 0 ? (
         <div className="page-enter rounded-2xl border border-line bg-surface p-5 text-center space-y-3">
-          <ReceiptText className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} aria-hidden="true" />
+          <ReceiptText
+            className="w-5 h-5 text-ink-subtle mx-auto"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <div className="space-y-1">
             <div className="text-[14.5px] font-semibold text-ink leading-[1.4]">
-              Không có lần sạc nào phù hợp
+              No matching sessions
             </div>
             <p className="text-[13px] text-ink-muted leading-[1.45]">
               {query.trim()
-                ? `Không tìm thấy "${query.trim()}" trong kỳ đã chọn.`
-                : 'Tháng này chưa có biên lai sạc nào.'}
+                ? `No receipts found for "${query.trim()}" in this period.`
+                : 'No charging receipts recorded for this month.'}
             </p>
           </div>
           <Button
@@ -264,7 +273,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
               setSelectedMonth('all');
             }}
           >
-            Xem lại tất cả
+            Show all receipts
           </Button>
         </div>
       ) : (
@@ -287,41 +296,39 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
                       </div>
                     </div>
                     <div className="text-[14.5px] font-mono font-semibold text-ink tabular-nums leading-[1.38] shrink-0">
-                      {formatVnd(item.totalVnd)}
+                      {formatUsd(item.totalUsd)}
                     </div>
                   </div>
                 }
               >
                 <div className="space-y-1.5 text-[12.5px] pt-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-ink-muted">Mã biên lai</span>
-                    <CopyableValue value={item.receiptCode} label="mã biên lai" />
+                    <span className="text-ink-muted">Receipt ID</span>
+                    <CopyableValue value={item.receiptCode} label="receipt ID" />
                   </div>
                   <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="text-ink-muted">Thời gian sạc</span>
+                    <span className="text-ink-muted">Duration</span>
                     <span className="text-ink font-medium tabular-nums">
-                      {item.durationMin} phút · {item.speedSummary}
+                      {item.durationMin} min · {item.speedSummary}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="text-ink-muted">
-                      Tiền điện ({item.kwh.toFixed(1).replace('.', ',')} số)
-                    </span>
+                    <span className="text-ink-muted">Energy ({item.kwh.toFixed(1)} kWh)</span>
                     <span className="font-mono tabular-nums text-ink">
-                      {formatVnd(item.energyCost)}
+                      {formatUsd(item.energyCost)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="text-ink-muted">Gửi xe</span>
+                    <span className="text-ink-muted">Parking</span>
                     <span className="font-mono tabular-nums text-ink">
-                      {item.parkingFee === 0 ? 'Miễn phí' : formatVnd(item.parkingFee)}
+                      {item.parkingFee === 0 ? 'Free' : formatUsd(item.parkingFee)}
                     </span>
                   </div>
                   {item.promoDiscount !== 0 && (
                     <div className="flex items-center justify-between gap-2 py-0.5">
-                      <span className="text-ink-muted">Ưu đãi</span>
+                      <span className="text-ink-muted">Credit applied</span>
                       <span className="font-mono tabular-nums text-accent font-medium">
-                        {formatVnd(item.promoDiscount)}
+                        {formatUsd(item.promoDiscount)}
                       </span>
                     </div>
                   )}
@@ -329,7 +336,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
                     <span className="text-ink-muted">{item.paymentMethod}</span>
                     <StatusBadge
                       tone={item.status === 'settled' ? 'ok' : 'neutral'}
-                      label={item.status === 'settled' ? 'Đã thanh toán' : 'Miễn phí'}
+                      label={item.status === 'settled' ? 'Paid' : 'Complimentary'}
                     />
                   </div>
                 </div>
@@ -346,7 +353,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
               icon={<Download className="w-4 h-4" strokeWidth={1.5} />}
               onClick={handleExportCsv}
             >
-              Tải bảng kê chi phí (CSV)
+              Download statement (CSV)
             </Button>
           </div>
         </div>

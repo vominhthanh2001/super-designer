@@ -18,7 +18,8 @@
 基于 **5 个盲测无技能应用**、**10 个 `v2.1.0` 应用**（`a783b7e`）与 **10 个 `v3.0.0` 应用**（`HEAD`）在 **Chrome 159 与 Edge 159**（`4× CPU` 限速）下的真实测量结果：
 
 ![25 应用实测核心指标对比](../media/sd-card-01-numbers.png)
-![无技能与 Super-Designer v3.0 真实界面对比](../media/sd-card-02-before-after.png)
+![无技能与 Super-Designer v3.0 移动端真实对比](../media/sd-card-02-before-after.png)
+![无技能与 Super-Designer v3.0 Web 与桌面端真实对比](../media/h2h-web-desktop-en.png)
 ![build 与 fix 自动校验修复闭环](../media/sd-card-03-build-fix-flow.png)
 ![Chrome 与 Edge 双引擎诊断示例](../media/sd-card-04-verify-bench.png)
 ![实测评分拆解与 IDE/CLI 快捷指令](../media/sd-card-05-score-audit.png)

@@ -131,7 +131,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
           <div className="flex shrink-0 items-center gap-1.5">
             {headerActions}
             <IconButton
-              label="Đóng cửa sổ"
+              label="Close panel"
               variant="ghost"
               size="sm"
               onClick={onClose}

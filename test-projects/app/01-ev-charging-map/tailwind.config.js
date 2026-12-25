@@ -4,11 +4,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        studio: '#E9EEEB',
+        studio: '#E8EEEA',
         canvas: '#F4F6F5',
         'surface-sub': '#E9EEEC',
         surface: '#FAFBFB',
@@ -28,13 +28,22 @@ export default {
       },
       borderColor: {
         line: 'rgba(17, 24, 22, 0.10)',
-        'line-strong': 'rgba(17, 24, 22, 0.18)',
+        'line-strong': 'rgba(17, 24, 22, 0.16)',
         'accent-line': 'rgba(14, 122, 95, 0.28)',
       },
       boxShadow: {
-        phone: '0 28px 64px -22px rgba(19, 26, 24, 0.20), 0 6px 18px -4px rgba(19, 26, 24, 0.08)',
-        popover: '0 14px 32px -10px rgba(19, 26, 24, 0.16), 0 2px 6px rgba(19, 26, 24, 0.06)',
-        sheet: '0 -12px 32px -8px rgba(19, 26, 24, 0.14)',
+        phone:
+          '0 32px 72px -24px rgba(19, 26, 24, 0.22), 0 8px 20px -6px rgba(19, 26, 24, 0.08)',
+        search:
+          '0 10px 28px -8px rgba(19, 26, 24, 0.16), 0 2px 8px -2px rgba(19, 26, 24, 0.08)',
+        chip: '0 4px 12px -4px rgba(19, 26, 24, 0.14), 0 1px 3px rgba(19, 26, 24, 0.06)',
+        pin: '0 6px 16px -4px rgba(19, 26, 24, 0.18), 0 2px 5px -1px rgba(19, 26, 24, 0.10)',
+        'pin-active':
+          '0 12px 26px -6px rgba(14, 122, 95, 0.42), 0 4px 10px -2px rgba(19, 26, 24, 0.16)',
+        popover:
+          '0 14px 32px -10px rgba(19, 26, 24, 0.16), 0 2px 6px rgba(19, 26, 24, 0.06)',
+        sheet:
+          '0 -14px 36px -8px rgba(19, 26, 24, 0.14), 0 -2px 8px -2px rgba(19, 26, 24, 0.05)',
         card: '0 1px 2px rgba(19, 26, 24, 0.04)',
       },
     },

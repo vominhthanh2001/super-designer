@@ -148,7 +148,7 @@ export function OverlaySurface({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng cửa sổ"
+            aria-label="Close dialog"
             className="w-11 h-11 sm:w-9 sm:h-9 -mt-1 -mr-1.5 shrink-0 inline-flex items-center justify-center rounded-[4px] text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
           >
             <X className="w-4 h-4" strokeWidth={1.5} strokeLinecap="square" strokeLinejoin="miter" />

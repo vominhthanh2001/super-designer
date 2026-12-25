@@ -60,15 +60,15 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm điều hòa, đèn, rèm..."
-          aria-label="Tìm thiết bị trong nhà"
-          className="min-h-[48px] w-full rounded-2xl border border-line bg-elevated pl-10 pr-12 text-base leading-[1.4] text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          placeholder="Search AC, lights, shades..."
+          aria-label="Search home devices"
+          className="min-h-[48px] w-full rounded-2xl border border-line bg-elevated pl-10 pr-12 text-base leading-[1.4] text-ink shadow-pill placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
-            aria-label="Xóa từ khóa tìm kiếm"
+            aria-label="Clear search"
             className="absolute right-0 inline-flex h-[48px] w-[48px] items-center justify-center rounded-xl text-ink-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X strokeWidth={1.55} className="h-4 w-4" aria-hidden="true" />
@@ -78,8 +78,8 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
 
       {/* Family Child & Safety Lock Control */}
       <section
-        aria-label="Khóa an toàn thiết bị nóng"
-        className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition-colors duration-150 ${
+        aria-label="Child safety lock"
+        className={`flex items-center justify-between gap-3 rounded-[18px] border p-3.5 shadow-card transition-colors duration-150 ${
           guestLocked
             ? 'border-status-warn-dot/40 bg-status-warn-bg/75'
             : 'border-line bg-elevated'
@@ -101,31 +101,31 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
           )}
           <div className="min-w-0">
             <p className="t-card-title text-[14.5px] font-semibold leading-[1.35] text-ink">
-              Khóa an toàn trẻ nhỏ
+              Child safety lock
             </p>
             <p className="t-meta text-[12.5px] leading-[1.4] text-ink-2">
-              Khóa bình nóng lạnh &amp; bếp từ
+              Locks water heater &amp; kitchen range
             </p>
           </div>
         </div>
         <MaterialSwitch
           checked={guestLocked}
           onChange={onToggleGuestLock}
-          ariaLabel="Bật hoặc tắt khóa an toàn trẻ nhỏ"
+          ariaLabel="Toggle child safety lock"
         />
       </section>
 
       {/* Room-by-Room Grouped Directory with Structural Indentation */}
       {groupedRooms.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-line bg-elevated p-5 text-center">
+        <div className="space-y-3 rounded-[18px] border border-line bg-elevated p-5 text-center shadow-card">
           <p className="text-[15px] font-semibold leading-[1.4] text-ink">
-            Không tìm thấy “{query}”
+            No matches for &ldquo;{query}&rdquo;
           </p>
           <p className="text-[13px] leading-[1.45] text-ink-2">
-            Thử gõ tên quen thuộc như điều hòa, đèn, rèm hoặc bình nóng lạnh.
+            Try searching for AC, light, purifier, shades, or water heater.
           </p>
           <Button variant="secondary" size="sm" onClick={() => setQuery('')}>
-            Xem lại tất cả thiết bị
+            Show all devices
           </Button>
         </div>
       ) : (
@@ -144,31 +144,31 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
                   const humanStatus = getDeviceHumanStatus(device);
                   const timerHint =
                     device.timer !== 'off' && device.isOn
-                      ? ` · Hẹn ${device.timer === '30m' ? '30p' : device.timer}`
+                      ? ` · ${device.timer} timer`
                       : '';
 
                   return (
                     <div
                       key={device.id}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 transition-colors duration-150 ${
+                      className={`flex items-center justify-between gap-2 rounded-[14px] border px-3 py-1.5 transition-colors duration-150 ${
                         device.isOn
-                          ? 'border-accent/30 bg-elevated'
-                          : 'border-line bg-surface/65'
+                          ? 'border-accent/30 bg-elevated shadow-card-active'
+                          : 'border-line bg-surface/80'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => onOpenDevice(device.id)}
-                        className="group flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="group flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <DeviceIcon
                           kind={device.kind}
                           className={`h-[19px] w-[19px] shrink-0 ${
-                            device.isOn ? 'text-accent' : 'text-ink-2'
+                            device.isOn ? 'text-accent' : 'text-ink-3'
                           }`}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="t-card-title truncate text-[14px] font-semibold leading-[1.38] text-ink group-hover:text-accent">
+                          <p className="t-card-title truncate whitespace-nowrap text-[14px] font-semibold leading-[1.35] text-ink group-hover:text-accent">
                             {device.name}
                           </p>
                           <p
@@ -181,7 +181,7 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
                             }`}
                           >
                             {isLocked
-                              ? 'Đã khóa an toàn'
+                              ? 'Safety locked'
                               : `${humanStatus}${timerHint}`}
                           </p>
                         </div>
@@ -197,7 +197,7 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
                         locked={isLocked}
                         stopPropagation
                         onChange={() => onToggleDevice(device.id)}
-                        ariaLabel={`Bật hoặc tắt ${device.name}`}
+                        ariaLabel={`Toggle ${device.name}`}
                       />
                     </div>
                   );

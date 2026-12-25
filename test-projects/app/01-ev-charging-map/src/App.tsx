@@ -14,10 +14,10 @@ import {
 import {
   EV_STATIONS,
   FILTER_CHIPS,
-  formatVnd,
+  formatUsd,
   INITIAL_ACTIVE_SESSION,
   INITIAL_RECEIPTS,
-  rangeKmFromPercent,
+  rangeMiFromPercent,
   VEHICLE_PROFILE,
   type ActiveChargeSession,
   type ChargingReceipt,
@@ -43,22 +43,30 @@ import { useSmoothScroll } from './components/ui/useSmoothScroll';
 type TabId = 'map' | 'session' | 'history' | 'vehicle';
 
 const NAV_TABS: { id: TabId; label: string; icon: typeof MapIcon }[] = [
-  { id: 'map', label: 'Bản đồ', icon: MapIcon },
-  { id: 'session', label: 'Đang sạc', icon: Zap },
-  { id: 'history', label: 'Lịch sử', icon: ReceiptText },
-  { id: 'vehicle', label: 'Xe của tôi', icon: CarFront },
+  { id: 'map', label: 'Map', icon: MapIcon },
+  { id: 'session', label: 'Charging', icon: Zap },
+  { id: 'history', label: 'History', icon: ReceiptText },
+  { id: 'vehicle', label: 'My EV', icon: CarFront },
 ];
 
 const TAB_TITLES: Record<Exclude<TabId, 'map'>, string> = {
-  session: 'Phiên sạc',
-  history: 'Lịch sử sạc',
-  vehicle: 'Xe của tôi',
+  session: 'Charging',
+  history: 'Charging History',
+  vehicle: 'My EV',
 };
+
+function formatClockTime(date: Date): string {
+  const rawHours = date.getHours();
+  const suffix = rawHours >= 12 ? 'PM' : 'AM';
+  const hours = rawHours % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes} ${suffix}`;
+}
 
 function renderTabSkeleton(tab: Exclude<TabId, 'map'>) {
   if (tab === 'history') {
     return (
-      <div className="px-4 py-3.5 space-y-3.5" aria-label="Đang tải lịch sử sạc">
+      <div className="px-4 py-3.5 space-y-3.5" aria-label="Loading charging history">
         <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
           <SkeletonBlock className="h-5 w-56" />
           <SkeletonBlock className="h-3.5 w-44" />
@@ -71,7 +79,10 @@ function renderTabSkeleton(tab: Exclude<TabId, 'map'>) {
         </div>
         <SkeletonBlock className="h-11 w-full rounded-xl" />
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-2xl border border-line bg-surface p-3.5 flex justify-between">
+          <div
+            key={i}
+            className="rounded-2xl border border-line bg-surface p-3.5 flex justify-between"
+          >
             <div className="space-y-2">
               <SkeletonBlock className="h-4 w-40" />
               <SkeletonBlock className="h-3.5 w-24" />
@@ -84,7 +95,7 @@ function renderTabSkeleton(tab: Exclude<TabId, 'map'>) {
   }
 
   return (
-    <div className="px-4 py-3.5 space-y-3.5" aria-label="Đang tải dữ liệu">
+    <div className="px-4 py-3.5 space-y-3.5" aria-label="Loading session data">
       <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
         <SkeletonBlock className="h-4 w-40" />
         <SkeletonBlock className="h-6 w-60" />
@@ -110,7 +121,7 @@ export function App() {
   const [sheetDetent, setSheetDetent] = useState<MapSheetDetent>('peek');
   const [recenterTick, setRecenterTick] = useState(0);
 
-  // Passive real connectivity detection (plus discreet preview toggle inside VehicleTab)
+  // Passive real connectivity detection
   const [browserOffline, setBrowserOffline] = useState(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
@@ -125,8 +136,8 @@ export function App() {
   );
   const [lastStoppedSummary, setLastStoppedSummary] = useState<{
     stationName: string;
-    addedKm: number;
-    totalVnd: number;
+    addedMi: number;
+    totalUsd: number;
   } | null>(null);
   const [receipts, setReceipts] = useState<ChargingReceipt[]>(INITIAL_RECEIPTS);
 
@@ -195,7 +206,6 @@ export function App() {
     return EV_STATIONS.filter((st) => {
       if (activeChip === 'available' && st.availablePorts === 0) return false;
       if (activeChip === 'fast20' && st.fastChargeMinutes > 20) return false;
-      if (activeChip === 'freeParking' && !st.freeParking) return false;
       if (!q) return true;
       return (
         st.name.toLowerCase().includes(q) ||
@@ -230,28 +240,26 @@ export function App() {
     connector: StationConnector,
     manualCode?: string,
   ) => {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
+    const startedAt = formatClockTime(new Date());
     const nextSession: ActiveChargeSession = {
       sessionCode: manualCode
-        ? `PS-${manualCode}`
-        : `PS-202612-${String(Math.floor(100 + Math.random() * 899))}`,
+        ? `VW-${manualCode}`
+        : `VW-2612-${String(Math.floor(100 + Math.random() * 899))}`,
       stationId: station.id,
       stationName: station.name,
       stationCode: station.code,
       connectorId: connector.id,
       bayName: connector.bayName,
-      humanSpeedLabel: connector.powerKw >= 120 ? 'Sạc nhanh' : 'Sạc ổn định',
+      humanSpeedLabel: connector.powerKw >= 120 ? 'Fast charging' : 'Steady charging',
       techSpec: `${connector.standard} · ${connector.powerKw} kW`,
       targetPercent: 80,
-      startPercent: 36,
-      currentPercent: 38,
-      powerKw: Math.min(connector.powerKw, VEHICLE_PROFILE.maxDcKw, 118.4),
-      kwhDelivered: 1.8,
+      startPercent: 34,
+      currentPercent: 36,
+      powerKw: Math.min(connector.powerKw, VEHICLE_PROFILE.maxDcKw, 148.0),
+      kwhDelivered: 1.6,
       pricePerKwh: connector.pricePerKwh,
       elapsedMinutes: 1,
-      startedAt: `${hh}:${mm}`,
+      startedAt,
       paymentMethod: VEHICLE_PROFILE.defaultPayment,
     };
     setActiveSession(nextSession);
@@ -265,35 +273,35 @@ export function App() {
   const handleStopSession = () => {
     if (!activeSession) return;
     const snapshot = activeSession;
-    const totalVnd = Math.round(snapshot.kwhDelivered * snapshot.pricePerKwh);
-    const addedKm = Math.max(
-      4,
-      rangeKmFromPercent(snapshot.currentPercent) - rangeKmFromPercent(snapshot.startPercent),
+    const totalUsd = Number((snapshot.kwhDelivered * snapshot.pricePerKwh).toFixed(2));
+    const addedMi = Math.max(
+      3,
+      rangeMiFromPercent(snapshot.currentPercent) - rangeMiFromPercent(snapshot.startPercent),
     );
     const createdReceiptId = `rc-live-${Date.now()}`;
     const newReceipt: ChargingReceipt = {
       id: createdReceiptId,
-      receiptCode: `HD-202612-${snapshot.sessionCode.slice(-3)}9`,
+      receiptCode: `RC-2612-${snapshot.sessionCode.slice(-3)}9`,
       stationName: snapshot.stationName,
       stationCode: snapshot.stationCode,
       speedSummary: snapshot.humanSpeedLabel,
       techSpec: `${snapshot.bayName} · ${snapshot.techSpec}`,
-      dateLabel: `Hôm nay · ${snapshot.startedAt}`,
+      dateLabel: `Today · ${snapshot.startedAt}`,
       monthKey: '2026-12',
       durationMin: snapshot.elapsedMinutes,
       kwh: snapshot.kwhDelivered,
-      energyCost: totalVnd,
+      energyCost: totalUsd,
       parkingFee: 0,
       promoDiscount: 0,
-      totalVnd,
+      totalUsd,
       paymentMethod: snapshot.paymentMethod,
-      status: totalVnd === 0 ? 'promo_zero' : 'settled',
+      status: totalUsd === 0 ? 'promo_zero' : 'settled',
     };
 
     setLastStoppedSummary({
       stationName: snapshot.stationName,
-      addedKm,
-      totalVnd,
+      addedMi,
+      totalUsd,
     });
     setReceipts((prev) => [newReceipt, ...prev]);
     setActiveSession(null);
@@ -301,8 +309,8 @@ export function App() {
     showToast({
       id: createdReceiptId,
       tone: 'undo',
-      message: `Đã dừng sạc (${formatVnd(totalVnd)})`,
-      undoLabel: 'Hoàn tác',
+      message: `Charging stopped (${formatUsd(totalUsd)})`,
+      undoLabel: 'Undo',
       onUndo: () => {
         setActiveSession(snapshot);
         setReceipts((prev) => prev.filter((r) => r.id !== createdReceiptId));
@@ -343,7 +351,7 @@ export function App() {
       <PhonePortalContext.Provider value={portalRoot}>
         {/* Mobile Phone Viewport Container (Full-bleed <640px, calibrated 430x844 frame >=640px) */}
         <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas overflow-hidden flex flex-col relative">
-          {/* Calm safety-first offline strip (appears ONLY when truly offline or testing offline state) */}
+          {/* Calm safety-first offline strip (appears ONLY when truly offline) */}
           {isOffline && (
             <div className="shrink-0 relative z-30 bg-status-bad-bg border-b border-status-bad/25 safe-top-pad px-3.5 pb-2 flex items-center justify-between gap-2.5">
               <div className="flex items-start gap-2 min-w-0">
@@ -353,7 +361,7 @@ export function App() {
                   aria-hidden="true"
                 />
                 <p className="text-[12.5px] font-medium text-ink leading-[1.4]">
-                  Đang mất mạng — phiên sạc và dữ liệu của bạn vẫn an toàn.
+                  You are offline — your session and charging data remain safe.
                 </p>
               </div>
               <Button
@@ -363,7 +371,7 @@ export function App() {
                 onClick={handleRetryConnection}
                 className="shrink-0 px-3"
               >
-                Thử lại
+                Retry
               </Button>
             </div>
           )}
@@ -371,7 +379,7 @@ export function App() {
           {/* Map Tab: Full-Bleed Edge-to-Edge Spatial Canvas + 1 Floating Search Pill + 3-Detent Peek Sheet */}
           {activeTab === 'map' ? (
             <main className="flex-1 min-h-0 relative overflow-hidden z-10">
-              {/* Full-bleed interactive TP.HCM map */}
+              {/* Full-bleed interactive San Francisco EV map */}
               <CityEvMap
                 stations={isForcedEmpty ? [] : EV_STATIONS}
                 matchedStationIds={matchedIds}
@@ -387,17 +395,17 @@ export function App() {
                 }}
               />
 
-              {/* Floating Top Overlay: 1 Search Pill + 1 GPS Action + Compact 1-Tap Filter Chips */}
+              {/* Floating Top Overlay: 1 Search Pill + 1 GPS Action + 3 Unclipped Filter Chips */}
               <div
                 className={[
-                  'absolute inset-x-0 top-0 z-20 px-3.5 pb-1 space-y-2 pointer-events-none',
+                  'absolute inset-x-0 top-0 z-20 px-3 pb-1 space-y-1.5 pointer-events-none',
                   isOffline ? 'pt-2.5' : 'safe-top-pad',
                 ].join(' ')}
               >
-                <div className="pointer-events-auto flex items-center gap-2">
-                  {/* Single floating search pill with bespoke Trạm Xanh emblem */}
-                  <div className="flex-1 min-w-0 h-11 min-h-[44px] rounded-full bg-surface border border-line-strong shadow-popover pl-2.5 pr-1 flex items-center gap-2 focus-within:ring-2 focus-within:ring-accent/40">
-                    <BrandLogo iconOnly size={26} />
+                <div className="pointer-events-auto flex items-center gap-1.5">
+                  {/* Single floating search pill with bespoke VoltWay emblem */}
+                  <div className="flex-1 min-w-0 h-11 min-h-[44px] rounded-full bg-[#FFFFFF] border border-[#131A18]/10 shadow-search pl-2 pr-2 flex items-center gap-1.5 focus-within:ring-2 focus-within:ring-accent/40">
+                    <BrandLogo iconOnly size={24} />
                     <input
                       type="search"
                       value={mapQuery}
@@ -407,16 +415,16 @@ export function App() {
                           setSheetDetent('half');
                         }
                       }}
-                      aria-label="Tìm trạm sạc hoặc khu vực tại TP.HCM"
-                      placeholder="Tìm trạm sạc, đường, quận..."
-                      className="flex-1 min-w-0 bg-transparent text-base text-ink placeholder:text-ink-subtle focus:outline-none"
+                      aria-label="Search EV chargers, streets, or districts in San Francisco"
+                      placeholder="Search chargers or streets..."
+                      className="flex-1 min-w-0 bg-transparent text-base tracking-[-0.02em] text-ink placeholder:text-ink-subtle focus:outline-none"
                     />
                     {mapQuery && (
                       <button
                         type="button"
                         onClick={() => setMapQuery('')}
-                        aria-label="Xóa từ khóa tìm trạm"
-                        className="w-11 h-11 min-h-[44px] -mr-1 rounded-full inline-flex items-center justify-center text-ink-subtle hover:text-ink shrink-0"
+                        aria-label="Clear station search"
+                        className="w-11 h-11 min-h-[44px] -mr-2 rounded-full inline-flex items-center justify-center text-ink-subtle hover:text-ink shrink-0"
                       >
                         <X className="w-4 h-4" strokeWidth={1.6} />
                       </button>
@@ -430,18 +438,18 @@ export function App() {
                       setRecenterTick((t) => t + 1);
                       setSheetDetent('peek');
                     }}
-                    aria-label="Đưa bản đồ về vị trí xe hiện tại"
-                    className="w-11 h-11 min-h-[44px] rounded-full bg-surface border border-line-strong shadow-popover inline-flex items-center justify-center text-accent hover:bg-surface-hover active:scale-[0.96] transition-[transform,background-color] duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    aria-label="Center map on current vehicle location"
+                    className="w-11 h-11 min-h-[44px] rounded-full bg-[#FFFFFF] border border-[#131A18]/10 shadow-search inline-flex items-center justify-center text-accent hover:bg-surface-hover active:scale-[0.96] transition-[transform,background-color] duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   >
                     <Crosshair className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
                   </button>
                 </div>
 
-                {/* Compact horizontal 1-tap human filter chips */}
+                {/* 3 compact 1-tap human filter chips — generous room on 375px with zero clipping */}
                 <div
-                  className="pointer-events-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+                  className="pointer-events-auto flex items-center gap-2"
                   role="group"
-                  aria-label="Lọc nhanh trạm sạc"
+                  aria-label="Quick charger filters"
                 >
                   {FILTER_CHIPS.map((chip) => {
                     const active = activeChip === chip.id;
@@ -451,15 +459,20 @@ export function App() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setActiveChip(chip.id)}
-                        className={[
-                          'min-h-[44px] px-3.5 py-2 rounded-full border text-[13px] font-medium leading-[1.4] whitespace-nowrap shrink-0 shadow-card',
-                          'transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98]',
-                          active
-                            ? 'bg-accent text-surface border-accent'
-                            : 'bg-surface text-ink border-line-strong hover:bg-surface-hover',
-                        ].join(' ')}
+                        className="group min-h-[44px] inline-flex items-center shrink-0 focus-visible:outline-none"
                       >
-                        {chip.label}
+                        <span
+                          className={[
+                            'h-[35px] px-3.5 rounded-full border text-[13px] font-medium leading-[1.35] whitespace-nowrap inline-flex items-center shadow-chip',
+                            'transition-[transform,background-color,border-color,color] duration-150 group-active:scale-[0.97]',
+                            'group-focus-visible:ring-2 group-focus-visible:ring-accent/40',
+                            active
+                              ? 'bg-accent text-[#FAFBFB] border-accent'
+                              : 'bg-[#FFFFFF] text-ink border-[#131A18]/10 group-hover:bg-surface-hover',
+                          ].join(' ')}
+                        >
+                          {chip.label}
+                        </span>
                       </button>
                     );
                   })}
@@ -469,11 +482,11 @@ export function App() {
               {/* Map Loading / Empty / 3-Detent Peek Sheet */}
               {isLoading ? (
                 <div
-                  aria-label="Đang tải trạm sạc gần bạn"
-                  className="absolute inset-x-0 bottom-0 z-20 rounded-t-[24px] bg-surface border-t border-line-strong shadow-sheet p-4 space-y-3"
+                  aria-label="Loading nearby chargers"
+                  className="absolute inset-x-0 bottom-0 z-20 rounded-t-[24px] bg-surface border-t border-line shadow-sheet p-4 space-y-3"
                 >
                   <div className="flex justify-center">
-                    <span className="w-10 h-1 rounded-full bg-ink/15" aria-hidden="true" />
+                    <span className="w-9 h-[4px] rounded-full bg-ink/20" aria-hidden="true" />
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <SkeletonBlock className="h-4 w-44" />
@@ -482,7 +495,7 @@ export function App() {
                       onClick={() => setPreviewMode('normal')}
                       className="min-h-[44px] px-2.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover"
                     >
-                      Hoàn tất
+                      Done
                     </button>
                   </div>
                   <div className="rounded-2xl border border-line bg-canvas p-3.5 space-y-2">
@@ -495,13 +508,17 @@ export function App() {
                 </div>
               ) : isForcedEmpty ? (
                 <div className="absolute inset-x-3.5 bottom-4 z-20 rounded-2xl border border-line-strong bg-surface p-5 text-center space-y-3 shadow-popover">
-                  <MapPin className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} aria-hidden="true" />
+                  <MapPin
+                    className="w-5 h-5 text-ink-subtle mx-auto"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   <div className="space-y-1">
                     <h1 className="text-[15.5px] font-semibold text-ink leading-[1.35]">
-                      Chưa có trạm sạc trong khu vực này
+                      No chargers in this area
                     </h1>
                     <p className="text-[13px] text-ink-muted leading-[1.45]">
-                      Mở rộng bản đồ để xem các trạm đang trống tại TP.HCM.
+                      Reset your map view to see open stations across San Francisco.
                     </p>
                   </div>
                   <Button
@@ -513,7 +530,7 @@ export function App() {
                       setActiveChip('all');
                     }}
                   >
-                    Hiện 6 trạm quanh TP.HCM
+                    Show all 6 SF stations
                   </Button>
                 </div>
               ) : (
@@ -541,7 +558,7 @@ export function App() {
                 ].join(' ')}
               >
                 <div className="h-11 flex items-center min-w-0">
-                  <h1 className="text-[18px] font-semibold tracking-[-0.015em] text-ink leading-[1.35] truncate">
+                  <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-ink leading-[1.35] truncate">
                     {TAB_TITLES[activeTab]}
                   </h1>
                 </div>
@@ -552,7 +569,7 @@ export function App() {
                     icon={<Zap className="w-4 h-4" strokeWidth={1.6} />}
                     onClick={() => handleTabSwitch('session')}
                     className="shrink-0 px-3"
-                    aria-label="Mở phiên sạc đang chạy"
+                    aria-label="Open active charging session"
                   >
                     <span className="font-mono tabular-nums text-[13px]">
                       {activeSession.currentPercent}%
@@ -582,20 +599,24 @@ export function App() {
                           icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
                           onClick={() => setPreviewMode('normal')}
                         >
-                          Hoàn tất xem thử
+                          Done loading
                         </Button>
                       </div>
                     </div>
                   ) : isForcedEmpty && activeTab !== 'vehicle' ? (
                     <div className="px-4 py-8">
                       <div className="rounded-2xl border border-line-strong bg-surface p-5 text-center space-y-3 shadow-card">
-                        <MapPin className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} aria-hidden="true" />
+                        <MapPin
+                          className="w-5 h-5 text-ink-subtle mx-auto"
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
                         <div className="space-y-1">
                           <h2 className="text-[15.5px] font-semibold text-ink leading-[1.35]">
-                            Chưa có dữ liệu trong mục này
+                            No charging activity yet
                           </h2>
                           <p className="text-[13px] text-ink-muted leading-[1.45]">
-                            Bắt đầu một chuyến sạc để theo dõi tiến trình và chi phí tại đây.
+                            Start a session from the map to track live progress and receipts here.
                           </p>
                         </div>
                         <Button
@@ -606,7 +627,7 @@ export function App() {
                             handleTabSwitch('map');
                           }}
                         >
-                          Mở bản đồ trạm sạc
+                          Open charger map
                         </Button>
                       </div>
                     </div>
@@ -641,7 +662,7 @@ export function App() {
 
           {/* 4-Tab Mobile Bottom Navigation Bar (min-h-[48px] touch targets, safe-area bottom) */}
           <nav
-            aria-label="Điều hướng chính"
+            aria-label="Primary navigation"
             className="shrink-0 relative z-30 bg-surface border-t border-line safe-bottom-pad px-2 pt-1.5 min-h-[56px]"
           >
             <div className="grid grid-cols-4 gap-1">
@@ -693,7 +714,10 @@ export function App() {
           </nav>
 
           {/* Phone-contained portal mount for Bottom Sheets & Undo Toasts */}
-          <div ref={setPortalRoot} className="pointer-events-none absolute inset-0 z-40 overflow-hidden" />
+          <div
+            ref={setPortalRoot}
+            className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
+          />
         </div>
 
         {/* Station Detail & Start-Charging Bottom Sheet */}

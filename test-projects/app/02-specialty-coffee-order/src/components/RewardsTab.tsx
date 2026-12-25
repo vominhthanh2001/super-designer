@@ -4,7 +4,7 @@ import {
   HARVEST_STORIES,
   MEMBER_REWARDS,
   WEEKLY_HABIT_DATA,
-  formatVnd,
+  formatUsd,
 } from '../data/coffeeData';
 import { Button, type ButtonActionState } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
@@ -53,7 +53,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
   const remainingToFreeCup = Math.max(0, STAMP_GOAL - filledStamps);
   const readyVoucherCount = redeemedIds.filter((id) => !usedVoucherIds.includes(id)).length;
 
-  const monthlySavedVnd = WEEKLY_HABIT_DATA.reduce((sum, w) => sum + w.savedVnd, 0);
+  const monthlySavedUsd = WEEKLY_HABIT_DATA.reduce((sum, w) => sum + w.savedUsd, 0);
   const monthlyCups = WEEKLY_HABIT_DATA.reduce((sum, w) => sum + w.cups, 0);
   const maxWeekCups = Math.max(3, ...WEEKLY_HABIT_DATA.map((w) => w.cups));
   const selectedWeek = WEEKLY_HABIT_DATA[selectedWeekIdx] ?? WEEKLY_HABIT_DATA[0];
@@ -83,29 +83,31 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
     <div className="space-y-6">
       {/* Verdict-First 8-Stamp Loyalty Card */}
       <section
-        aria-label="Tiến độ tích dấu hạt"
+        aria-label="Roast bean stamp card"
         className="rounded-card bg-surface-elevated border border-line-strong p-4 space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h1 className="font-display-vi text-[21px] font-medium text-ink">
+            <h1 className="font-display-editorial text-[21px] font-medium text-ink">
               {remainingToFreeCup > 0
-                ? `Còn ${remainingToFreeCup} ly nữa nhận 1 ly miễn phí`
-                : 'Đủ 8 dấu hạt — bạn có 1 ly miễn phí'}
+                ? `${remainingToFreeCup} more ${remainingToFreeCup === 1 ? 'cup' : 'cups'} to a free drink`
+                : '8 beans collected — enjoy a free drink'}
             </h1>
             <p className="text-[13px] text-ink-secondary leading-[1.45]">
-              Mỗi ly đặt trước tặng 1 dấu hạt, dùng đổi quà bất cứ lúc nào.
+              Every mobile pickup earns 1 bean toward milk upgrades, beans, or a free bar drink.
             </p>
           </div>
           <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-accent-soft border border-accent-border px-2.5 py-1 font-mono text-[12px] font-semibold text-accent tabular-nums leading-[1.45]">
             <Award className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-            <span>{beanBalance} hạt</span>
+            <span>
+              {beanBalance} {beanBalance === 1 ? 'bean' : 'beans'}
+            </span>
           </span>
         </div>
 
         <div
           className="grid grid-cols-4 gap-2.5 py-3 border-y border-line"
-          aria-label={`Đã tích ${filledStamps} trên ${STAMP_GOAL} dấu hạt`}
+          aria-label={`Collected ${filledStamps} of ${STAMP_GOAL} beans`}
         >
           {Array.from({ length: STAMP_GOAL }).map((_, idx) => {
             const isFilled = idx < filledStamps;
@@ -124,7 +126,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
                   <StampBeanGlyph />
                 ) : (
                   <span className="font-mono text-[11px] text-ink-tertiary tabular-nums leading-[1.35] text-center">
-                    {isGiftSlot ? 'Tặng' : `0${idx + 1}`}
+                    {isGiftSlot ? 'Free' : `0${idx + 1}`}
                   </span>
                 )}
               </div>
@@ -134,36 +136,36 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
 
         <p className="text-[12.5px] text-ink-secondary leading-[1.45]">
           {readyVoucherCount > 0
-            ? `Bạn đang có ${readyVoucherCount} ưu đãi đã lưu — áp dụng ngay trong giỏ hàng.`
-            : 'Bạn đang có thể đổi sữa yến mạch miễn phí hoặc gói hạt giảm giá bên dưới.'}
+            ? `You have ${readyVoucherCount} saved ${readyVoucherCount === 1 ? 'reward' : 'rewards'} ready to apply in your bag.`
+            : 'Redeem your beans now for a complimentary oat milk upgrade or $4.00 off below.'}
         </p>
       </section>
 
       {/* Story-First Consumer Chart: 1 Takeaway Headline + 1 Reference Line + Tap Readout */}
       <section
-        aria-label="Thói quen đặt trước tháng này"
+        aria-label="Monthly order-ahead savings"
         className="rounded-card bg-surface-elevated border border-line p-4 space-y-3.5"
       >
         <div className="space-y-1">
-          <h2 className="font-display-vi text-[17px] font-medium text-ink">
-            Tháng này bạn tiết kiệm {formatVnd(monthlySavedVnd)} khi đặt trước
+          <h2 className="font-display-editorial text-[17px] font-medium text-ink">
+            You saved {formatUsd(monthlySavedUsd)} ordering ahead this month
           </h2>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="text-[12.5px] text-ink-secondary leading-[1.45] tabular-nums">
-              Tổng {monthlyCups} ly · Chạm từng tuần xem chi tiết
+              {monthlyCups} {monthlyCups === 1 ? 'cup' : 'cups'} total · Tap a week for details
             </p>
             <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-accent leading-[1.4] shrink-0">
               <span
                 className="inline-block w-3.5 border-t border-dashed border-accent"
                 aria-hidden="true"
               />
-              <span>Mức quen · 2 ly</span>
+              <span>Usual · 2 cups</span>
             </span>
           </div>
         </div>
 
         <div className="relative pt-1 pb-1">
-          {/* Single reference target line aligned exactly to 2 cups */}
+          {/* Single reference target line aligned cleanly to 2 cups */}
           <div
             className="pointer-events-none absolute left-1 right-1 border-t border-dashed border-accent/45 z-10"
             style={{
@@ -223,7 +225,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
             {selectedWeek.weekLabel}: {selectedWeek.note}
           </span>
           <span className="font-mono text-ink-secondary tabular-nums shrink-0">
-            {formatVnd(selectedWeek.spentVnd)}
+            {formatUsd(selectedWeek.spentUsd)}
           </span>
         </div>
       </section>
@@ -231,9 +233,9 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
       {/* Reward Redemption Section (3-Cue Cards) */}
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2 px-0.5">
-          <h2 className="font-display-vi text-[18px] font-medium text-ink">Đổi quà bằng hạt</h2>
+          <h2 className="font-display-editorial text-[18px] font-medium text-ink">Redeem beans</h2>
           <span className="font-mono text-[12px] text-ink-secondary tabular-nums">
-            {beanBalance} hạt khả dụng
+            {beanBalance} available
           </span>
         </div>
 
@@ -261,7 +263,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-surface-muted border border-line px-2.5 py-1 font-mono text-[12px] font-medium text-ink tabular-nums leading-[1.45]">
-                    {reward.costBeans} hạt
+                    {reward.costBeans} beans
                   </span>
                 </div>
 
@@ -273,7 +275,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
                   {showSavedState ? (
                     <span className="inline-flex items-center gap-1.5 rounded-xl bg-accent-soft border border-accent-border px-3 py-1.5 text-[12.5px] font-medium text-accent leading-[1.45]">
                       <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
-                      <span>{isUsed ? 'Đã dùng' : 'Đã lưu · Dùng ở giỏ'}</span>
+                      <span>{isUsed ? 'Used' : 'Saved · Apply in bag'}</span>
                     </span>
                   ) : isLocked ? (
                     <Button
@@ -282,7 +284,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
                       disabled
                       leadingIcon={<Lock className="h-3.5 w-3.5" strokeWidth={1.5} />}
                     >
-                      Thiếu {missingBeans} hạt
+                      Need {missingBeans} more
                     </Button>
                   ) : (
                     <Button
@@ -292,7 +294,7 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
                       leadingIcon={<Gift className="h-3.5 w-3.5" strokeWidth={1.55} />}
                       onClick={() => handleRedeem(reward.id, reward.costBeans)}
                     >
-                      Đổi ngay
+                      Redeem
                     </Button>
                   )}
                 </div>
@@ -302,11 +304,11 @@ export const RewardsTab: React.FC<RewardsTabProps> = ({
         </div>
       </div>
 
-      {/* Optional Progressive Disclosure: Cầu Đất / Đà Lạt Coffee Craft Story (collapsed by default) */}
+      {/* Optional Progressive Disclosure: Single-Origin Roastery Lots (collapsed by default) */}
       <div className="rounded-card bg-surface-elevated border border-line px-3.5 py-1.5">
         <Collapsible
-          title="Hạt Cầu Đất rang tuần này"
-          meta="Rang mộc tại xưởng Đà Lạt · Xem câu chuyện 3 vùng hạt"
+          title="Fresh lots roasted this week"
+          meta="Small-batch NYC roastery · Explore 3 single-origin lots"
           indent
         >
           <div className="space-y-3 divide-y divide-line">

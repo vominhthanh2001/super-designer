@@ -47,13 +47,13 @@ export const ToastHost: React.FC<ToastHostProps> = ({ notice, onDismiss }) => {
               className="min-h-[44px] px-2.5 py-1 rounded-[8px] bg-accent text-[#14171C] text-[12.5px] font-semibold leading-[1.4] inline-flex items-center gap-1 active:scale-[0.98]"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />
-              <span>{notice.undoLabel ?? 'Hoàn tác'}</span>
+              <span>{notice.undoLabel ?? 'Undo'}</span>
             </button>
           )}
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Đóng thông báo"
+            aria-label="Dismiss notification"
             className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[8px] text-graphite-muted hover:text-graphite-ink"
           >
             <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />

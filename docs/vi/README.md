@@ -18,7 +18,8 @@ Skill thiết kế và kiểm chứng giao diện **Web**, **Desktop** và **Mob
 Đo thực tế trên **5 app không dùng skill** (dựng mù cùng prompt), **10 app `v2.1.0`** (`a783b7e`) và **10 app `v3.0.0`** (`HEAD`) bằng **Chrome 159 & Edge 159** (`4× CPU` throttle):
 
 ![Số liệu đo thật trên 25 ứng dụng](../media/sd-card-01-numbers.png)
-![So sánh ảnh thật No-Skill và Super-Designer v3.0](../media/sd-card-02-before-after.png)
+![So sánh No-Skill và Super-Designer v3.0 trên Mobile](../media/sd-card-02-before-after.png)
+![So sánh No-Skill và Super-Designer v3.0 trên Web và Desktop](../media/h2h-web-desktop-en.png)
 ![Sơ đồ luồng hoạt động build và fix](../media/sd-card-03-build-fix-flow.png)
 ![Kiểm chứng hai lõi Chrome và Edge](../media/sd-card-04-verify-bench.png)
 ![Bảng chấm điểm thực tế và danh sách lệnh IDE/CLI](../media/sd-card-05-score-audit.png)

@@ -29,7 +29,7 @@ const TONE_MAP: Record<StatusTone, { box: string; dot: string }> = {
 
 /**
  * Operate-mode semantic status indicator.
- * Enforces py-1 + leading-[1.45] so tall Vietnamese diacritics never clip.
+ * Enforces py-1 + leading-[1.45] for crisp vertical balance and zero clipping.
  */
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ tone, label, className = '' }) => {
   const styles = TONE_MAP[tone];

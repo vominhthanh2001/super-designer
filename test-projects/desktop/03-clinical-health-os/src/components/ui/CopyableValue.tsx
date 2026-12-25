@@ -42,7 +42,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
   value,
   display,
   mono = true,
-  label = 'Sao chép giá trị',
+  label = 'Copy value',
   revealOnGroupHover = false,
   className = '',
 }) => {

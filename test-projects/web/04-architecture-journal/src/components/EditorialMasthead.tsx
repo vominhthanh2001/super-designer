@@ -29,8 +29,8 @@ const ISSUE_OPTIONS: ComboboxOption[] = ISSUES.map((issue) => ({
 }));
 
 const FONT_SCALE_OPTIONS: SegmentedTabOption<FontScaleMode>[] = [
-  { value: 'chuan', label: 'Chuẩn' },
-  { value: 'rong', label: 'Rộng' },
+  { value: 'standard', label: 'Standard' },
+  { value: 'relaxed', label: 'Relaxed' },
 ];
 
 /**
@@ -94,11 +94,11 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
   }, []);
 
   const activeNavGroup =
-    activeSectionId === 'bo-anh'
-      ? 'bo-anh'
-      : activeSectionId === 'ho-so-vat-lieu'
-        ? 'ho-so-vat-lieu'
-        : 'chuong-1';
+    activeSectionId === 'plates'
+      ? 'plates'
+      : activeSectionId === 'material-dossier'
+        ? 'material-dossier'
+        : 'chapter-1';
 
   const handleMobileJump = (id: string) => {
     setMobileMenuOpen(false);
@@ -114,7 +114,7 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
           {/* Brand anchor */}
           <a
             href="#top"
-            aria-label="Dáng Việt — Về đầu trang"
+            aria-label="Monolith — Return to top"
             className="inline-flex h-11 md:h-9 shrink-0 items-center text-ink-primary hover:opacity-85 transition-opacity duration-150"
           >
             <span className="hidden md:inline-flex">
@@ -127,8 +127,8 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
 
           {/* Desktop primary section anchors with active scroll-spy indicator */}
           <nav
-            aria-label="Chuyên mục ấn phẩm"
-            className="hidden lg:flex items-center gap-7"
+            aria-label="Journal sections"
+            className="hidden lg:flex items-center gap-8"
           >
             {MASTHEAD_SECTIONS.map((sec) => {
               const isActive = activeNavGroup === sec.id;
@@ -161,15 +161,15 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
               value={activeIssueId}
               options={ISSUE_OPTIONS}
               onChange={(val) => onIssueChange(val as IssueId)}
-              ariaLabel="Chọn số tạp chí Dáng Việt"
+              ariaLabel="Select Monolith issue"
               menuAlign="right"
-              className="w-[238px]"
+              className="w-[272px]"
             />
             <SegmentedTabs
               value={fontScale}
               options={FONT_SCALE_OPTIONS}
               onChange={onFontScaleChange}
-              ariaLabel="Cỡ chữ đọc bài"
+              ariaLabel="Reading type size"
               className="shrink-0"
             />
           </div>
@@ -179,10 +179,10 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
             <Button
               variant="secondary"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở mục lục, chọn số báo và cỡ chữ"
+              aria-label="Open contents, issue archive, and reading size"
               icon={<BookOpen className="h-4 w-4 text-laterite" strokeWidth={1.5} aria-hidden="true" />}
             >
-              {activeIssue.code} · Mục lục
+              {activeIssue.code} · Index
             </Button>
           </div>
         </div>
@@ -204,22 +204,22 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
       <OverlaySurface
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
-        ariaLabel="Tùy chọn đọc tạp chí Dáng Việt"
+        ariaLabel="Monolith reading controls and index"
         placement="bottom-sheet"
         maxWidthClass="max-w-lg"
       >
         <div className="flex items-center justify-between gap-3 border-b border-hairline bg-paper-canvas px-4 py-3">
           <div>
-            <p className="folio-label text-laterite font-medium">Dáng Việt</p>
+            <p className="folio-label text-laterite font-medium">Monolith</p>
             <p className="text-sm font-medium leading-[1.4] text-ink-primary">
-              Mục lục &amp; chọn số ấn phẩm
+              Contents &amp; Issue Archive
             </p>
           </div>
           <Button
             variant="ghost"
             size="compact"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Đóng bảng mục lục"
+            aria-label="Close contents sheet"
             className="min-w-[44px]"
             icon={<X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />}
           />
@@ -229,22 +229,22 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
           {/* Font Scale */}
           <div className="flex items-center justify-between gap-4 border-b border-hairline pb-5">
             <div>
-              <p className="folio-label text-ink-muted">Cỡ chữ đọc bài</p>
+              <p className="folio-label text-ink-muted">Reading Type</p>
               <p className="mt-0.5 text-xs text-ink-secondary">
-                Điều chỉnh độ thoáng dòng văn bản
+                Adjust essay text scale &amp; measure
               </p>
             </div>
             <SegmentedTabs
               value={fontScale}
               options={FONT_SCALE_OPTIONS}
               onChange={onFontScaleChange}
-              ariaLabel="Cỡ chữ đọc bài trên di động"
+              ariaLabel="Mobile reading type size"
             />
           </div>
 
           {/* Issue Switcher */}
           <div>
-            <p className="folio-label text-ink-muted mb-2.5">Chọn kỳ ấn phẩm</p>
+            <p className="folio-label text-ink-muted mb-2.5">Select Issue</p>
             <div className="divide-y divide-hairline border border-hairline bg-paper-canvas">
               {ISSUES.map((issue) => {
                 const selected = issue.id === activeIssueId;
@@ -286,8 +286,8 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
 
           {/* Quick section navigation */}
           <div>
-            <p className="folio-label text-ink-muted mb-2">Đi tới chuyên mục</p>
-            <nav aria-label="Đi tới chuyên mục (di động)" className="divide-y divide-hairline">
+            <p className="folio-label text-ink-muted mb-2">Jump to Section</p>
+            <nav aria-label="Jump to section (mobile)" className="divide-y divide-hairline">
               {CHAPTER_NAV.map((item) => {
                 const active = item.id === activeSectionId;
                 return (

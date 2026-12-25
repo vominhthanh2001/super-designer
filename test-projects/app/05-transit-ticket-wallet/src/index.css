@@ -15,11 +15,11 @@
   --bg-canvas: #F6F5F1;
   --bg-subtle: #ECEAE3;
   --bg-card: #FCFBF8;
-  --graphite: #14171C;
-  --graphite-elev: #1C2028;
+  --graphite: #12151A;
+  --graphite-elev: #1A1E26;
   --accent: #C97A2B;
-  --accent-bright: #E59A45;
-  --accent-ink: #8F4F12;
+  --accent-bright: #E8A34F;
+  --accent-ink: #8C4D11;
   --line: rgba(24, 23, 21, 0.11);
   --line-strong: rgba(24, 23, 21, 0.22);
 }
@@ -29,7 +29,7 @@
   body {
     margin: 0;
     padding: 0;
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-backdrop);
     color: #181715;
     -webkit-font-smoothing: antialiased;
@@ -57,32 +57,56 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Matte-Graphite Boarding Pass with static overhead specular edge */
+/* Signature Anodized Graphite Boarding Pass with subtle metallic top rim */
 .graphite-pass {
-  background-color: #14171C;
-  color: #F4F5F7;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: #12151A;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 38%);
+  color: #F5F6F8;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 12px 28px -12px rgba(20, 23, 28, 0.42);
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 14px 30px -14px rgba(18, 21, 26, 0.46),
+    0 2px 6px -1px rgba(18, 21, 26, 0.18);
 }
 
 .graphite-pass-elev {
-  background-color: #1C2028;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: #1A1E26;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Ticket perforation seam */
+.graphite-pass-amber-tile {
+  background-color: #1E1C1A;
+  border: 1px solid rgba(232, 163, 79, 0.32);
+  box-shadow: inset 0 1px 0 rgba(232, 163, 79, 0.16);
+}
+
+.metallic-amber-hairline {
+  background: linear-gradient(
+    90deg,
+    rgba(232, 163, 79, 0.92) 0%,
+    rgba(201, 122, 43, 0.55) 42%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+}
+
+/* Crisp perforated ticket hairline + symmetrical edge cutouts matched to p-3.5 (14px) */
 .ticket-perforation {
   position: relative;
-  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 5px,
+    transparent 5px,
+    transparent 10px
+  );
 }
 
 .ticket-notch-left,
 .ticket-notch-right {
   position: absolute;
-  top: -8px;
+  top: -7.5px;
   width: 16px;
   height: 16px;
   border-radius: 9999px;
@@ -91,13 +115,13 @@
 }
 
 .ticket-notch-left {
-  left: -24px;
-  box-shadow: inset -1px 0 0 rgba(24, 23, 21, 0.14);
+  left: -22px;
+  box-shadow: inset -1px 0 0 rgba(24, 23, 21, 0.16);
 }
 
 .ticket-notch-right {
-  right: -24px;
-  box-shadow: inset 1px 0 0 rgba(24, 23, 21, 0.14);
+  right: -22px;
+  box-shadow: inset 1px 0 0 rgba(24, 23, 21, 0.16);
 }
 
 /* Industrial-mechanical GPU-only motion primitives (Core Functional tier) */
@@ -140,7 +164,7 @@
 
 /* Ephemeral Overlay Surface (<= 4px scrim, prefixed for WebKit, single composite transition) */
 .overlay-scrim {
-  background-color: rgba(20, 23, 28, 0.52);
+  background-color: rgba(18, 21, 26, 0.52);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   transform: translateZ(0);
@@ -149,7 +173,7 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .overlay-scrim {
-    background-color: rgba(20, 23, 28, 0.72);
+    background-color: rgba(18, 21, 26, 0.72);
   }
 }
 

@@ -10,7 +10,7 @@ export function TransformerSchematicSvg() {
       viewBox="0 0 600 400"
       fill="none"
       role="img"
-      aria-label="Sơ đồ kỹ thuật mạch cân bằng biến áp TX-600"
+      aria-label="TX-600 balanced permalloy transformer technical schematic"
       className="w-full h-full bg-[#101216]"
     >
       <g stroke="rgba(255,255,255,0.05)" strokeWidth="1">
@@ -110,7 +110,7 @@ export function AcousticRoomSchematicSvg() {
       viewBox="0 0 600 400"
       fill="none"
       role="img"
-      aria-label="Mặt cắt âm học buồng tiêu âm gỗ tuyết tùng R-02"
+      aria-label="Room R-02 red cedar acoustic monitoring floor plan"
       className="w-full h-full bg-[#101216]"
     >
       <g stroke="rgba(255,255,255,0.05)" strokeWidth="1">
@@ -167,10 +167,10 @@ export function AcousticRoomSchematicSvg() {
       <path d="M268 262 A32 32 0 0 1 332 262" stroke="rgba(217,130,43,0.45)" strokeWidth="1.2" />
 
       <g fontFamily="'JetBrains Mono', monospace" fontSize="11">
-        <text x="242" y="98" fill="#B7BDC8">2.45 m TAM GIÁC ĐỀU</text>
+        <text x="236" y="98" fill="#B7BDC8">2.45 m EQUILATERAL</text>
         <text x="68" y="216" fill="#97A0AE">RT60 0.24s</text>
         <text x="454" y="216" fill="#97A0AE">NC-14</text>
-        <text x="218" y="316" fill="#E59542">QRD-7 GỖ TUYẾT TÙNG ĐỎ</text>
+        <text x="206" y="316" fill="#E59542">QRD-7 RED CEDAR DIFFUSER</text>
       </g>
     </svg>
   );
@@ -186,7 +186,7 @@ export function SignalStageOnePlate() {
     <div className="relative w-full h-full bg-[#0E1014]">
       <img
         src={macroTubesImg}
-        alt="Tầng tiền khuếch đại đèn Lớp A VA-300B"
+        alt="KM-300B Class-A vacuum-tube preamplifier stage"
         className="w-full h-full object-cover object-center opacity-85"
       />
       <div
@@ -221,7 +221,7 @@ export function SignalStageTwoPlate() {
       viewBox="0 0 600 400"
       fill="none"
       role="img"
-      aria-label="Tầng 02: Mạch cân chỉnh EQ thụ động cuộn cảm lõi permalloy"
+      aria-label="Stage 02: Permalloy-core passive inductor EQ circuit"
       className="w-full h-full bg-[#101216]"
     >
       <g stroke="rgba(255,255,255,0.05)" strokeWidth="1">
@@ -234,14 +234,14 @@ export function SignalStageTwoPlate() {
       </g>
 
       <text x="52" y="48" fill="#B7BDC8" fontFamily="'JetBrains Mono', monospace" fontSize="11">
-        EQ-P2 THỤ ĐỘNG · LÕI PERMALLOY · LỆCH PHA &lt; 2.8°
+        EQ-P2 PASSIVE · PERMALLOY CORE · PHASE &lt; 2.8°
       </text>
 
       {/* Stepped attenuator dials lifted cleanly into upper-mid safe zone */}
       {[
-        { cx: 140, label: '60 Hz · Trầm', val: '+1.5 dB', deg: -35 },
-        { cx: 300, label: '1.2 kHz · Giọng', val: '+0.5 dB', deg: 12 },
-        { cx: 460, label: '12 kHz · Thoáng', val: '+2.0 dB', deg: 42 },
+        { cx: 140, label: '60 Hz · Low', val: '+1.5 dB', deg: -35 },
+        { cx: 300, label: '1.2 kHz · Vocal', val: '+0.5 dB', deg: 12 },
+        { cx: 460, label: '12 kHz · Air', val: '+2.0 dB', deg: 42 },
       ].map((dial) => (
         <g key={dial.label}>
           <circle cx={dial.cx} cy="144" r="50" fill="#171A20" stroke="rgba(255,255,255,0.16)" strokeWidth="1.4" />
@@ -297,7 +297,7 @@ export function SignalStageThreePlate() {
       viewBox="0 0 600 400"
       fill="none"
       role="img"
-      aria-label="Tầng 03: Chuyển đổi DAC và đầu băng từ 1/4 inch 15 ips"
+      aria-label="Stage 03: High-resolution conversion and 1/4 inch 15 ips master tape deck"
       className="w-full h-full bg-[#101216]"
     >
       <g stroke="rgba(255,255,255,0.05)" strokeWidth="1">
@@ -310,7 +310,7 @@ export function SignalStageThreePlate() {
       </g>
 
       <text x="52" y="46" fill="#B7BDC8" fontFamily="'JetBrains Mono', monospace" fontSize="11">
-        BĂNG TỪ 1/4&quot; · 15 IPS NAB · CLOCK 96.000 kHz
+        1/4&quot; TAPE · 15 IPS NAB · CLOCK 96.000 kHz
       </text>
 
       {/* Dual 10.5" NAB aluminum tape reels */}

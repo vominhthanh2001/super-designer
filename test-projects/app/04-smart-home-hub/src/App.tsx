@@ -17,7 +17,7 @@ import { PageTransition } from './components/ui/PageTransition';
 import { ToastHost } from './components/ui/ToastHost';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 import {
-  BLENDED_RATE_VND,
+  BLENDED_RATE_USD,
   computeTotalWatts,
   INITIAL_HUBS,
 } from './data/smartHomeData';
@@ -75,7 +75,7 @@ export function App() {
     };
   }, []);
 
-  // Automatic real browser connectivity detection (zero header QA chrome)
+  // Automatic real browser connectivity detection (zero QA chrome)
   useEffect(() => {
     const handleOnline = () => {
       setHubState((prev) => (prev === 'offline' ? 'stable' : prev));
@@ -102,7 +102,7 @@ export function App() {
   );
 
   const todayKwh = activeHub.baseTodayKwh;
-  const estimatedVnd = todayKwh * BLENDED_RATE_VND;
+  const estimatedUsd = todayKwh * BLENDED_RATE_USD;
 
   const selectedDevice = useMemo(
     () => activeHub.devices.find((d) => d.id === selectedDeviceId) ?? null,
@@ -176,6 +176,12 @@ export function App() {
     }, 450);
   }, [schedule]);
 
+  const handleRestoreDevices = useCallback(() => {
+    const template = INITIAL_HUBS.find((h) => h.id === activeHubId);
+    if (!template) return;
+    updateActiveDevices(() => template.devices.map((d) => ({ ...d })));
+  }, [activeHubId, updateActiveDevices]);
+
   const handleToggleDevice = useCallback(
     (deviceId: string) => {
       const target = activeHub.devices.find((d) => d.id === deviceId);
@@ -197,8 +203,8 @@ export function App() {
           );
           pushToast({
             tone: 'error',
-            message: `Chưa bấm được ${target.name} vì đang mất mạng`,
-            actionLabel: 'Thử lại',
+            message: `Could not switch ${target.name} while offline`,
+            actionLabel: 'Retry',
             onAction: () => {
               setHubState('stable');
               updateActiveDevices((list) =>
@@ -240,8 +246,8 @@ export function App() {
           );
           pushToast({
             tone: 'error',
-            message: 'Đang mất mạng — đã giữ lại mức điều chỉnh cũ',
-            actionLabel: 'Thử lại',
+            message: 'Offline — kept your previous setting',
+            actionLabel: 'Retry',
             onAction: () => {
               setHubState('stable');
               updateActiveDevices((list) =>
@@ -276,7 +282,7 @@ export function App() {
   const handleQuickApplySaving = useCallback(
     (deviceId: string, kind: 'ac-eco' | 'heater-off') => {
       if (kind === 'ac-eco') {
-        handleChangeDeviceValue(deviceId, 26);
+        handleChangeDeviceValue(deviceId, 76);
       } else {
         handleToggleDevice(deviceId);
       }
@@ -293,8 +299,8 @@ export function App() {
           setSceneStates((prev) => ({ ...prev, [scene]: 'error' }));
           pushToast({
             tone: 'error',
-            message: 'Chưa chạy được chế độ vì đang mất mạng',
-            actionLabel: 'Thử lại',
+            message: 'Could not run scene while offline',
+            actionLabel: 'Retry',
             onAction: () => setHubState('stable'),
           });
           schedule(() => {
@@ -313,24 +319,24 @@ export function App() {
               return { ...d, isOn: false };
             }
             if (scene === 'arrive') {
-              if (d.kind === 'ac') return { ...d, isOn: true, value: 24 };
+              if (d.kind === 'ac') return { ...d, isOn: true, value: 72 };
               if (d.kind === 'light') return { ...d, isOn: true, value: 80 };
               if (d.kind === 'purifier') return { ...d, isOn: true, value: 55 };
               if (d.kind === 'curtain') return { ...d, isOn: true, value: 70 };
               return d;
             }
             if (scene === 'sleep') {
-              if (d.kind === 'ac') return { ...d, isOn: true, value: 26 };
+              if (d.kind === 'ac') return { ...d, isOn: true, value: 74 };
               if (d.kind === 'light') return { ...d, isOn: false };
               if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
               if (d.kind === 'curtain') return { ...d, isOn: false, value: 0 };
               if (!locked && d.kind === 'outlet') return { ...d, isOn: false };
               return d;
             }
-            // eco: Tiết kiệm điện
-            if (d.kind === 'ac') return { ...d, isOn: true, value: 27 };
+            // eco: Eco Save
+            if (d.kind === 'ac') return { ...d, isOn: true, value: 76 };
             if (d.kind === 'light') return { ...d, isOn: true, value: 45 };
-            if (d.kind === 'purifier') return { ...d, isOn: true, value: 35 };
+            if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
             if (d.kind === 'heater' || d.kind === 'outlet') {
               return { ...d, isOn: false };
             }
@@ -341,12 +347,12 @@ export function App() {
         setActiveScene(scene);
         setSceneStates((prev) => ({ ...prev, [scene]: 'success' }));
 
-        // Undo snackbar strictly reserved for bulk-off "Ra khỏi nhà"
+        // Undo snackbar strictly reserved for bulk-off "Leave Home"
         if (scene === 'leave') {
           pushToast({
             tone: 'neutral',
-            message: 'Đã tắt toàn bộ thiết bị trong nhà',
-            actionLabel: 'Hoàn tác',
+            message: 'All home devices turned off',
+            actionLabel: 'Undo',
             onAction: () => {
               updateActiveDevices(() => snapshot);
               setActiveScene(null);
@@ -374,8 +380,8 @@ export function App() {
       if (hubState === 'offline') {
         pushToast({
           tone: 'error',
-          message: 'Đang mất mạng — chưa lưu thay đổi lịch tự động',
-          actionLabel: 'Thử lại',
+          message: 'Offline — routine change was not saved',
+          actionLabel: 'Retry',
           onAction: () => setHubState('stable'),
         });
         return;
@@ -425,7 +431,7 @@ export function App() {
 
         <main
           ref={scrollRef}
-          className="phone-scroll relative flex-1 overflow-y-auto overscroll-contain pb-4"
+          className="phone-scroll relative flex-1 overflow-y-auto overscroll-contain pb-3"
         >
           {hubState === 'offline' && (
             <OfflineBanner
@@ -436,10 +442,10 @@ export function App() {
 
           {hubState === 'syncing' ? (
             <HubSyncSkeleton />
-          ) : hubState === 'empty' ? (
+          ) : activeHub.devices.length === 0 ? (
             <EmptyHubState
               hubName={activeHub.name}
-              onRestore={() => setHubState('stable')}
+              onRestore={handleRestoreDevices}
             />
           ) : (
             <PageTransition viewKey={`${activeHub.id}-${activeTab}`}>
@@ -449,9 +455,9 @@ export function App() {
                   roomFilter={roomFilter}
                   onRoomFilterChange={setRoomFilter}
                   totalWatts={totalWatts}
-                  estimatedVnd={estimatedVnd}
-                  dailyBudgetVnd={activeHub.dailyBudgetVnd}
-                  ambientTempC={activeHub.ambientTempC}
+                  estimatedUsd={estimatedUsd}
+                  dailyBudgetUsd={activeHub.dailyBudgetUsd}
+                  ambientTempF={activeHub.ambientTempF}
                   humidityPct={activeHub.humidityPct}
                   guestLocked={guestLocked}
                   activeScene={activeScene}
@@ -480,8 +486,8 @@ export function App() {
                   totalWatts={totalWatts}
                   todayKwh={todayKwh}
                   yesterdayKwh={activeHub.yesterdayKwh}
-                  estimatedVnd={estimatedVnd}
-                  dailyBudgetVnd={activeHub.dailyBudgetVnd}
+                  estimatedUsd={estimatedUsd}
+                  dailyBudgetUsd={activeHub.dailyBudgetUsd}
                   onOpenDevice={setSelectedDeviceId}
                   onQuickApplySaving={handleQuickApplySaving}
                 />
@@ -494,8 +500,6 @@ export function App() {
                   isOffline={hubState === 'offline'}
                   largeText={largeText}
                   onToggleLargeText={() => setLargeText((prev) => !prev)}
-                  hubState={hubState}
-                  onHubStateChange={setHubState}
                   onToggleRule={handleToggleRule}
                 />
               )}

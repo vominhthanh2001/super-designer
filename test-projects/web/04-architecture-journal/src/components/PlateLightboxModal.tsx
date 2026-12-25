@@ -62,7 +62,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
     <OverlaySurface
       open={Boolean(plate)}
       onClose={onClose}
-      ariaLabel={displayPlate ? `${displayPlate.number}: ${displayPlate.title}` : 'Bản ảnh kiến trúc'}
+      ariaLabel={displayPlate ? `${displayPlate.number}: ${displayPlate.title}` : 'Architectural plate'}
       maxWidthClass="max-w-5xl"
     >
       {displayPlate && (
@@ -83,7 +83,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 variant="secondary"
                 size="compact"
                 onClick={() => handleStep(-1)}
-                aria-label="Bản ảnh trước"
+                aria-label="Previous plate"
                 className="min-w-[44px] sm:min-w-[32px]"
                 icon={<ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
               />
@@ -91,7 +91,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 variant="secondary"
                 size="compact"
                 onClick={() => handleStep(1)}
-                aria-label="Bản ảnh kế tiếp"
+                aria-label="Next plate"
                 className="min-w-[44px] sm:min-w-[32px]"
                 icon={<ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
               />
@@ -99,7 +99,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 variant="ghost"
                 size="compact"
                 onClick={onClose}
-                aria-label="Đóng cửa sổ bản ảnh"
+                aria-label="Close plate lightbox"
                 className="min-w-[44px] sm:min-w-[32px]"
                 icon={<X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />}
               />
@@ -126,14 +126,14 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
               </div>
               <p className="mt-2.5 flex flex-wrap items-center justify-between gap-2 tabular-mono text-[11px] text-ink-muted">
                 <span>{displayPlate.locationShort} · {displayPlate.coordinates}</span>
-                <span>Khảo sát năm {displayPlate.year}</span>
+                <span>Surveyed {displayPlate.year}</span>
               </p>
             </div>
 
             <div className="md:col-span-5 space-y-5">
               {/* Verdict-first lived sensory experience */}
               <div className="border-l-2 border-laterite pl-3.5 py-0.5">
-                <p className="folio-label text-laterite font-medium">Cảm giác không gian</p>
+                <p className="folio-label text-laterite font-medium">Lived Atmosphere</p>
                 <p className="mt-1.5 text-sm leading-[1.65] text-ink-primary">
                   {displayPlate.livedAtmosphere}
                 </p>
@@ -142,7 +142,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
               {/* Technical specs paired directly with human-tangible meaning */}
               <dl className="divide-y divide-hairline border-y border-hairline text-sm">
                 <div className="py-3">
-                  <dt className="folio-label text-ink-muted">Nhiệt ẩm &amp; cảm nhận</dt>
+                  <dt className="folio-label text-ink-muted">Thermal &amp; Humidity Performance</dt>
                   <dd className="mt-1 text-ink-primary leading-[1.58]">
                     {displayPlate.thermalHumanMeaning}
                   </dd>
@@ -152,7 +152,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 </div>
 
                 <div className="py-3">
-                  <dt className="folio-label text-ink-muted">Ánh sáng lúc chụp</dt>
+                  <dt className="folio-label text-ink-muted">Daylight Conditions</dt>
                   <dd className="mt-1 text-ink-primary leading-[1.58]">
                     {displayPlate.lightHumanMeaning}
                   </dd>
@@ -162,7 +162,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 </div>
 
                 <div className="py-3">
-                  <dt className="folio-label text-ink-muted">Bề mặt &amp; kỹ thuật thi công</dt>
+                  <dt className="folio-label text-ink-muted">Surface &amp; Tectonics</dt>
                   <dd className="mt-1 text-xs leading-[1.6] text-ink-secondary">
                     {displayPlate.surfaceNote}
                   </dd>
@@ -170,19 +170,19 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
 
                 <div className="py-3 grid grid-cols-2 gap-3">
                   <div>
-                    <dt className="folio-label text-ink-muted">Thiết kế</dt>
+                    <dt className="folio-label text-ink-muted">Architecture</dt>
                     <dd className="mt-1 text-xs leading-[1.5] text-ink-primary">
                       {displayPlate.architect}
                     </dd>
                   </div>
                   <div>
-                    <dt className="folio-label text-ink-muted">Nhiếp ảnh</dt>
+                    <dt className="folio-label text-ink-muted">Photography</dt>
                     <dd className="mt-1 text-xs leading-[1.5] text-ink-primary">
                       {displayPlate.photographer}
                     </dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="folio-label text-ink-muted">Ống kính &amp; phơi sáng</dt>
+                    <dt className="folio-label text-ink-muted">Optics &amp; Exposure</dt>
                     <dd className="mt-0.5 tabular-mono text-[11px] text-ink-secondary">
                       {displayPlate.focalLength}
                     </dd>
@@ -200,7 +200,7 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
                 <span className="hidden sm:inline tabular-mono text-[11px] text-ink-muted">
-                  ← / → đổi ảnh
+                  ← / → switch plate
                 </span>
               </div>
             </div>

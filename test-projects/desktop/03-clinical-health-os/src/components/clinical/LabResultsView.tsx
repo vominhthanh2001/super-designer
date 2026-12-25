@@ -22,26 +22,26 @@ type PanelFilter = 'all' | LabOrder['panel'];
 type LabStatusFilter = 'all' | 'needs_action' | LabApprovalStatus;
 
 const PANEL_OPTIONS: ComboboxOption<PanelFilter>[] = [
-  { value: 'all', label: 'Tất cả nhóm XN' },
-  { value: 'Miễn dịch', label: 'Miễn dịch' },
-  { value: 'Sinh hóa', label: 'Sinh hóa' },
-  { value: 'Huyết học', label: 'Huyết học' },
-  { value: 'Chẩn đoán hình ảnh', label: 'Chẩn đoán hình ảnh' },
+  { value: 'all', label: 'All Panels' },
+  { value: 'Immunology', label: 'Immunology' },
+  { value: 'Chemistry', label: 'Chemistry' },
+  { value: 'Hematology', label: 'Hematology' },
+  { value: 'Imaging', label: 'Imaging' },
 ];
 
 const STATUS_OPTIONS: ComboboxOption<LabStatusFilter>[] = [
-  { value: 'all', label: 'Mọi trạng thái' },
-  { value: 'needs_action', label: 'Cần ký duyệt' },
-  { value: 'critical_flag', label: 'Vượt ngưỡng' },
-  { value: 'processing', label: 'Đang phân tích' },
-  { value: 'approved', label: 'Đã ký duyệt' },
+  { value: 'all', label: 'All Statuses' },
+  { value: 'needs_action', label: 'Needs Sign-Off' },
+  { value: 'critical_flag', label: 'Critical Flag' },
+  { value: 'processing', label: 'Processing' },
+  { value: 'approved', label: 'Signed Off' },
 ];
 
 const LAB_TONES: Record<LabOrder['status'], { label: string; tone: StatusTone }> = {
-  critical_flag: { label: 'Vượt ngưỡng', tone: 'critical' },
-  pending_review: { label: 'Chờ bác sĩ duyệt', tone: 'warn' },
-  processing: { label: 'Đang phân tích', tone: 'neutral' },
-  approved: { label: 'Đã ký duyệt', tone: 'ok' },
+  critical_flag: { label: 'Critical Flag', tone: 'critical' },
+  pending_review: { label: 'Pending Review', tone: 'warn' },
+  processing: { label: 'Processing', tone: 'neutral' },
+  approved: { label: 'Signed Off', tone: 'ok' },
 };
 
 const LAB_PRIORITY: Record<LabOrder['status'], number> = {
@@ -59,7 +59,7 @@ const LabRowApproveButton: React.FC<{
   const morph = useActionMorph();
   if (lab.status === 'approved') {
     return (
-      <span className="tabular-mono text-xs font-medium text-status-okInk px-2">Đã duyệt</span>
+      <span className="tabular-mono text-xs font-medium text-status-okInk px-2">Signed Off</span>
     );
   }
   return (
@@ -77,7 +77,7 @@ const LabRowApproveButton: React.FC<{
         )
       }
     >
-      Duyệt KQ
+      Sign Off
     </Button>
   );
 };
@@ -121,7 +121,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
   }, [allLabs, panel, search, statusFilter]);
 
   const panelStats = useMemo(() => {
-    const panels: LabOrder['panel'][] = ['Miễn dịch', 'Sinh hóa', 'Huyết học', 'Chẩn đoán hình ảnh'];
+    const panels: LabOrder['panel'][] = ['Immunology', 'Chemistry', 'Hematology', 'Imaging'];
     return panels.map((name) => {
       const items = allLabs.filter((x) => x.lab.panel === name);
       const pending = items.filter(
@@ -137,13 +137,13 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
 
   const tatTakeaway = useMemo(() => {
     const active = panelStats.filter((p) => p.total > 0);
-    if (active.length === 0) return 'Chưa có mẫu xét nghiệm trong ca trực';
+    if (active.length === 0) return 'No lab specimens logged in this shift';
     const onTime = active.filter((p) => p.avgTat <= LAB_TAT_SLA_MINUTES).length;
     const slowest = active.reduce((best, cur) => (cur.avgTat > best.avgTat ? cur : best), active[0]);
     if (onTime === active.length) {
-      return `Tất cả ${active.length} nhóm đạt chuẩn trả mẫu ≤ ${LAB_TAT_SLA_MINUTES} phút`;
+      return `All ${active.length} panels within ${LAB_TAT_SLA_MINUTES}m turnaround SLA`;
     }
-    return `${onTime}/${active.length} nhóm đạt mốc ${LAB_TAT_SLA_MINUTES}p — ${slowest.name} chậm TB ${slowest.avgTat}p`;
+    return `${onTime}/${active.length} panels on SLA — ${slowest.name} averaging ${slowest.avgTat}m`;
   }, [panelStats]);
 
   const criticalLabs = useMemo(
@@ -154,15 +154,15 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div className="lg:col-span-8">
-        <div className="rounded-[10px] border border-line bg-surface">
+        <div className="rounded-[10px] border border-line-card bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5">
             <div className="flex flex-1 min-w-0 flex-wrap sm:flex-nowrap items-center gap-2">
               <Input
                 ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã XN, xét nghiệm..."
-                aria-label="Tìm kết quả xét nghiệm"
+                placeholder="Search lab ID, test, patient..."
+                aria-label="Search lab results"
                 wrapperClassName="w-full sm:min-w-[224px] sm:flex-1 sm:max-w-[290px]"
                 leadingIcon={<Search className="h-4 w-4" strokeWidth={1.5} />}
                 trailingHint={
@@ -177,27 +177,27 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                 value={statusFilter}
                 options={STATUS_OPTIONS}
                 onChange={setStatusFilter}
-                ariaLabel="Lọc theo trạng thái duyệt"
+                ariaLabel="Filter by sign-off status"
                 className="w-full sm:w-[162px] shrink-0"
               />
               <Combobox
                 value={panel}
                 options={PANEL_OPTIONS}
                 onChange={setPanel}
-                ariaLabel="Lọc theo nhóm xét nghiệm"
+                ariaLabel="Filter by lab panel"
                 menuAlign="right"
-                className="w-full sm:w-[180px] shrink-0"
+                className="w-full sm:w-[160px] shrink-0"
               />
             </div>
             <span className="tabular-mono text-xs text-ink-muted shrink-0">
-              {filteredLabs.length} mẫu
+              {filteredLabs.length} {filteredLabs.length === 1 ? 'panel' : 'panels'}
             </span>
           </div>
 
           {filteredLabs.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <p className="text-sm font-medium text-ink-primary">
-                Không có mẫu xét nghiệm phù hợp bộ lọc hiện tại.
+                No lab results match the current filter.
               </p>
               <Button
                 variant="secondary"
@@ -209,7 +209,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                   setStatusFilter('all');
                 }}
               >
-                Đặt lại bộ lọc
+                Reset Filters
               </Button>
             </div>
           ) : (
@@ -228,7 +228,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                         <div className="flex flex-wrap items-center gap-2">
                           <CopyableValue
                             value={lab.id}
-                            label={`Chép mã mẫu ${lab.id}`}
+                            label={`Copy lab ID ${lab.id}`}
                             revealOnGroupHover
                             className="text-xs font-semibold text-clinical-ink"
                           />
@@ -238,7 +238,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                           </span>
                           <span className="text-xs text-ink-muted">·</span>
                           <span className="tabular-mono text-xs text-ink-muted">
-                            Chỉ định {lab.orderedAt} · TAT {lab.turnaroundMin}p
+                            Ordered {lab.orderedAt} · TAT {lab.turnaroundMin}m
                           </span>
                         </div>
                         <div className="mt-1 text-sm font-semibold leading-[1.4] text-ink-primary">
@@ -254,7 +254,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                           </button>
                           {isAbnormal && (
                             <span className="tabular-mono text-[11px] text-ink-muted">
-                              Ngưỡng chuẩn: {lab.referenceRange}
+                              Ref: {lab.referenceRange}
                             </span>
                           )}
                         </div>
@@ -284,19 +284,19 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
 
                     <div className="mt-1">
                       <Collapsible
-                        title="Ngưỡng tham chiếu & Kỹ thuật viên"
+                        title="Reference Range & Technician"
                         meta={lab.technician}
                         indent
                       >
                         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-secondary">
                           <span>
-                            Ngưỡng tham chiếu:{' '}
+                            Reference Range:{' '}
                             <strong className="tabular-mono text-ink-primary">
                               {lab.referenceRange}
                             </strong>
                           </span>
                           <span>
-                            Bác sĩ chỉ định:{' '}
+                            Ordering Physician:{' '}
                             <strong className="text-ink-primary">{patient.doctor}</strong>
                           </span>
                         </div>
@@ -312,7 +312,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
 
       {/* Decision-First Right Rail: Critical Flags FIRST, then SLA Turnaround Story */}
       <div className="lg:col-span-4 space-y-4">
-        <div className="rounded-[10px] border border-line bg-surface p-4">
+        <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
             <div className="inline-flex items-center gap-1.5">
               <AlertTriangle
@@ -321,17 +321,17 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                 aria-hidden="true"
               />
               <h3 className="text-[13px] font-semibold text-ink-primary">
-                Vượt ngưỡng cần ký duyệt
+                Critical Values Pending Sign-Off
               </h3>
             </div>
             <span className="tabular-mono text-xs font-semibold text-status-badInk">
-              {criticalLabs.length} mẫu
+              {criticalLabs.length} {criticalLabs.length === 1 ? 'panel' : 'panels'}
             </span>
           </div>
-          <div className="mt-2.5 ml-1 pl-3 border-l border-line space-y-1.5">
+          <div className="mt-3 space-y-2">
             {criticalLabs.length === 0 ? (
               <p className="text-xs leading-[1.5] text-ink-muted py-1">
-                Tất cả mẫu vượt ngưỡng đã được bác sĩ trực ký xác nhận.
+                All critical lab flags have been reviewed and signed off.
               </p>
             ) : (
               criticalLabs.map(({ lab, patient }) => (
@@ -339,13 +339,17 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                   key={lab.id}
                   type="button"
                   onClick={() => onSelectPatient(patient)}
-                  className="block w-full rounded-[6px] px-2.5 py-2 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+                  className="block w-full rounded-[7px] border border-line bg-canvas/60 px-3 py-2.5 text-left transition-colors hover:border-line-strong hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
                 >
-                  <div className="text-xs font-semibold leading-[1.4] text-status-badInk">
-                    {lab.testName}: <span className="tabular-mono">{lab.resultValue}</span>
+                  <div className="text-[13px] leading-[1.35] text-ink-primary">
+                    <span className="font-semibold">{patient.fullName}</span>
+                    <span className="mx-1.5 text-ink-muted">·</span>
+                    <span className="tabular-mono text-xs font-medium text-ink-secondary">
+                      {patient.room}
+                    </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] leading-[1.4] text-ink-secondary truncate">
-                    {patient.fullName} · {patient.room}
+                  <div className="mt-0.5 tabular-mono text-xs font-medium leading-[1.4] text-status-badInk">
+                    {lab.shortTestName ?? lab.testName}: {lab.resultValue} {lab.unit}
                   </div>
                 </button>
               ))
@@ -353,7 +357,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-[10px] border border-line bg-surface p-4">
+        <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4">
           <div className="flex items-start gap-2 pb-2.5 border-b border-line">
             <FlaskConical
               className="mt-0.5 h-4 w-4 text-clinical shrink-0"
@@ -365,11 +369,11 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                 {tatTakeaway}
               </h3>
               <p className="text-[11px] text-ink-muted">
-                Thời gian trả mẫu TB · Mốc chuẩn {LAB_TAT_SLA_MINUTES} phút
+                Avg turnaround time · {LAB_TAT_SLA_MINUTES}m clinical SLA
               </p>
             </div>
           </div>
-          <div className="mt-2.5 ml-1 pl-3 border-l border-line space-y-3">
+          <div className="mt-3 ml-1 pl-3 border-l border-line space-y-3">
             {panelStats.map((st) => {
               const barPct = Math.min(100, Math.round((st.avgTat / 30) * 100));
               const slaPct = Math.round((LAB_TAT_SLA_MINUTES / 30) * 100);
@@ -387,7 +391,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                             : 'text-clinical-ink'
                       }`}
                     >
-                      {st.total === 0 ? '—' : `${st.avgTat} phút`}
+                      {st.total === 0 ? '—' : `${st.avgTat} min`}
                     </span>
                   </div>
                   <div className="mt-1 relative h-1.5 w-full rounded-full bg-band">
@@ -404,7 +408,7 @@ export const LabResultsView: React.FC<LabResultsViewProps> = ({
                     />
                   </div>
                   <div className="mt-0.5 tabular-mono text-[11px] text-ink-muted">
-                    {st.total} mẫu · Chờ duyệt: {st.pending}
+                    {st.total} {st.total === 1 ? 'panel' : 'panels'} · Pending: {st.pending}
                   </div>
                 </div>
               );

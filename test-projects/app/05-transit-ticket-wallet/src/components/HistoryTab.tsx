@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  formatVnd,
+  formatUsd,
   PAST_TRIPS,
   PastTrip,
   TransitMode,
@@ -50,10 +50,10 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
 
   return (
     <div className="space-y-3.5">
-      {/* Story-first consumer commute chart with 1 single reference line */}
+      {/* Story-first consumer commute chart with 1 reference line */}
       <CommuteStoryChart filter={filter} />
 
-      {/* Clean Search Input (16px text-base, zero enterprise CSV chrome) */}
+      {/* Clean Search Input (16px text-base) */}
       <div className="relative">
         <Search
           className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -64,15 +64,15 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm điểm đến, hãng, mã vé..."
-          aria-label="Tìm trong lịch sử chuyến đi"
+          placeholder="Search routes, carriers, codes..."
+          aria-label="Search past trips"
           className="w-full h-11 min-h-[44px] pl-10 pr-11 py-1.5 rounded-[12px] bg-card border border-line-strong text-base text-ink placeholder:text-ink-muted/85 leading-[1.4] focus:outline-none focus:ring-2 focus:ring-accent"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
-            aria-label="Xóa từ khóa tìm kiếm"
+            aria-label="Clear search"
             className="absolute right-0 top-0 h-11 w-11 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-ink"
           >
             <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
@@ -82,25 +82,25 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
 
       {/* Mode Filter SegmentedTabs (min-h-[44px] each) */}
       <SegmentedTabs
-        ariaLabel="Lọc theo phương tiện"
+        ariaLabel="Filter trips by transit mode"
         value={filter}
         onChange={setFilter}
         items={[
-          { value: 'all', label: 'Tất cả' },
+          { value: 'all', label: 'All' },
           { value: 'metro', label: 'Metro' },
-          { value: 'flight', label: 'Máy bay' },
-          { value: 'rail', label: 'Tàu hỏa' },
+          { value: 'flight', label: 'Flight' },
+          { value: 'rail', label: 'Rail' },
         ]}
       />
 
-      {/* Strict 3-Cue Resting Trip Cards (tap for full receipt sheet) */}
+      {/* Strict 3-Cue Resting Trip Cards */}
       {filteredTrips.length === 0 ? (
         <div className="page-settle rounded-[14px] border border-line bg-card p-6 text-center space-y-3">
           <p className="text-[14.5px] font-semibold text-ink leading-[1.4]">
-            Chưa thấy chuyến đi nào khớp tìm kiếm
+            No matching trips found
           </p>
           <p className="text-[13px] text-ink-muted leading-[1.45]">
-            Thử chọn lại tất cả phương tiện hoặc xóa từ khóa vừa nhập.
+            Switch back to all transit modes or clear your search query.
           </p>
           <Button
             variant="secondary"
@@ -110,7 +110,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
               setFilter('all');
             }}
           >
-            Xem lại tất cả chuyến
+            Show All Trips
           </Button>
         </div>
       ) : (
@@ -132,7 +132,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
                     {trip.routeTitle}
                   </div>
                   <div className="text-[12.5px] text-ink-muted leading-[1.4] truncate mt-0.5 tabular-nums">
-                    {trip.date.slice(0, 5)} · {trip.operator}
+                    {trip.shortDate} · {trip.operator}
                   </div>
                 </div>
               </div>
@@ -140,7 +140,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
               {/* Cue 3 (Price) + disclosure arrow */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="font-mono text-[13.5px] font-bold text-ink tabular-nums leading-[1.4] text-right">
-                  {formatVnd(trip.fareVnd)}
+                  {formatUsd(trip.fareUsd)}
                 </span>
                 <ChevronRight className="w-4 h-4 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
               </div>

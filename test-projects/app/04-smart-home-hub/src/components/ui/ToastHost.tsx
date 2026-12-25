@@ -13,7 +13,7 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute bottom-[78px] left-3 right-3 z-40 flex flex-col gap-2"
+      className="pointer-events-none absolute bottom-[74px] left-3 right-3 z-40 flex flex-col gap-2"
     >
       {toasts.map((toast) => {
         const isError = toast.tone === 'error';
@@ -23,8 +23,8 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
             role="status"
             className={`reveal-from-bottom pointer-events-auto flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 shadow-popover ${
               isError
-                ? 'bg-status-bad-bg border-status-bad-dot/30 text-status-bad-ink'
-                : 'bg-[#1E1C1A] border-white/10 text-[#FCFBF8]'
+                ? 'border-status-bad-dot/30 bg-status-bad-bg text-status-bad-ink'
+                : 'border-white/10 bg-[#1E1C1A] text-[#FDFCF9]'
             }`}
           >
             <div className="flex min-w-0 items-center gap-2">
@@ -56,8 +56,8 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                aria-label="Đóng thông báo"
-                className="inline-flex h-[48px] w-[48px] -mr-2 items-center justify-center rounded-xl opacity-75 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                aria-label="Dismiss notification"
+                className="-mr-2 inline-flex h-[48px] w-[48px] items-center justify-center rounded-xl opacity-75 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
               </button>

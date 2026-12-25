@@ -30,11 +30,11 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-ink-muted leading-[1.45]">
-            Phục vụ trọn bộ 6 món theo trình tự tại quầy gỗ óc chó tám chỗ.
+            Served in sequence across all six courses at the eight-seat walnut counter.
           </p>
           <div className="flex items-center gap-2.5">
             <Button variant="secondary" size="standard" onClick={onClose}>
-              Đóng lại
+              Close
             </Button>
             <Button
               variant="primary"
@@ -44,7 +44,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 onBookFromCourse();
               }}
             >
-              Đặt bàn thưởng thức
+              Reserve this tasting
             </Button>
           </div>
         </div>
@@ -80,7 +80,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
 
               <div className="space-y-3 py-4">
                 <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-ink-muted leading-[1.42]">
-                  Cảm nhận hương vị
+                  Tasting Impression
                 </p>
                 <p className="font-display text-lg text-ink-primary leading-[1.45]">
                   “{displayCourse.sensorySummary}”
@@ -89,7 +89,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
 
               <div className="pt-4 border-t border-hairline space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-ink-muted">Độ đậm vị</span>
+                  <span className="text-ink-muted">Palate Intensity</span>
                   <span className="font-medium text-ink-primary">{displayCourse.intensityLabel}</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
@@ -125,7 +125,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Nguồn gốc nguyên liệu
+                  Provenance
                 </dt>
                 <dd className="mt-0.5 text-sm text-ink-primary leading-[1.5]">
                   {displayCourse.provenance}
@@ -137,7 +137,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <Flame className="h-4 w-4 mt-0.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Kỹ thuật nhiệt & cảm nhận khi nếm
+                  Heat &amp; Tasting Impression
                 </dt>
                 <dd className="mt-0.5 font-mono text-xs text-ink-muted tabular-nums leading-[1.45]">
                   {displayCourse.techniqueSpec}
@@ -152,7 +152,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <Wine className="h-4 w-4 mt-0.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Phối vị trà & rượu ủ
+                  Tea &amp; Sake Pairing
                 </dt>
                 <dd className="mt-0.5 text-sm text-ink-primary leading-[1.5]">
                   {displayCourse.pairing}
@@ -164,7 +164,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0 text-ink-muted" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Lưu ý thành phần
+                  Dietary Notes
                 </dt>
                 <dd className="mt-0.5 text-sm text-ink-secondary leading-[1.5]">
                   {displayCourse.dietaryNote}
@@ -173,7 +173,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
             </div>
           </dl>
 
-          <Collapsible title="Ghi chú chế biến từ bếp trưởng" defaultOpen indent className="border-t-0">
+          <Collapsible title="Chef's preparation note" defaultOpen indent className="border-t-0">
             <p>{displayCourse.chefNote}</p>
           </Collapsible>
         </div>

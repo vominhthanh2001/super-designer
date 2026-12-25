@@ -73,11 +73,11 @@ function formatFreq(hz: number): string {
 }
 
 function describeFreqBand(hz: number): string {
-  if (hz < 95) return 'Trầm sâu · Trống & bass';
-  if (hz < 380) return 'Độ dày · Thân nhạc cụ';
-  if (hz < 2400) return 'Trung âm · Thân giọng hát';
-  if (hz < 6800) return 'Độ rõ · Nét gảy & phát âm';
-  return 'Dải cao · Hơi thở & độ thoáng';
+  if (hz < 95) return 'Sub & Low · Kick weight & bass';
+  if (hz < 380) return 'Low-Mid · Warmth & body';
+  if (hz < 2400) return 'Midrange · Vocal core & focus';
+  if (hz < 6800) return 'Presence · Detail & articulation';
+  return 'Air Band · Shimmer & openness';
 }
 
 function formatDb(val: number): string {
@@ -138,7 +138,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     [modeId],
   );
 
-  // Story-first sonic verdict headline + human-tangible meaning beside every craft readout
+  // Story-first sonic verdict headline + calibrated 1-line musical descriptors
   const liveReadout = useMemo(() => {
     const eqEnergy = eq.low * 0.18 + eq.mid * 0.22 + eq.high * 0.14;
     const lufs = activeFormat.targetLufs + eqEnergy;
@@ -149,41 +149,41 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     const phasePenalty = (Math.abs(eq.low) + Math.abs(eq.mid) + Math.abs(eq.high)) * 0.005;
     const phase = Math.max(0.84, Math.min(0.99, activeMode.phaseCorr - phasePenalty));
 
-    let verdict = `Giọng hát ấm dày, mượt dải cao — đạt chuẩn ${activeFormat.humanAudienceHint}`;
+    let verdict = `Warm vocals, silky top end — ready for ${activeFormat.humanAudienceHint}`;
     if (eq.low >= 4) {
-      verdict = 'Dải trầm đang nâng mạnh — nên nghe kiểm tra trên loa kiểm âm R-02 để tránh ù bass';
+      verdict = 'Heavy low-end lift — check sub translation on full-range monitors';
     } else if (eq.high >= 4) {
-      verdict = 'Dải cao đang mở rất sáng — hợp bản thu tối tiếng, cần giữ dịu âm gió giọng hát';
+      verdict = 'Bright air lift — ideal for dark mixes; monitor vocal sibilance';
     } else if (eq.mid <= -3.5) {
-      verdict = 'Trung âm đang giảm sâu — giọng hát lùi nhẹ phía sau nền nhạc cụ';
+      verdict = 'Deep midrange scoop — vocals sit softly behind the rhythm section';
     } else if (modeId === 'studio-neutral') {
-      verdict = `Trong trẻo và giữ trọn độ động gốc — sẵn sàng cho ${activeFormat.humanAudienceHint}`;
+      verdict = `Transparent transient detail — ready for ${activeFormat.humanAudienceHint}`;
     } else if (modeId === 'tape-comp') {
-      verdict = `Trống và bass gom chặt, đỉnh âm dịu tai — chất băng từ cho ${activeFormat.humanAudienceHint}`;
+      verdict = `Glued low end, rounded peaks — tape character for ${activeFormat.humanAudienceHint}`;
     } else if (selectedFormat === 'vinyl-180g') {
-      verdict = 'Trầm gọn vững pha, trung âm ấm gần — tối ưu cắt rãnh đĩa than Vinyl 180g';
+      verdict = 'Tight mono-safe bass, intimate mids — ready for 180g vinyl cutting';
     }
 
     const lufsMeaning =
       selectedFormat === 'hires-24-96'
         ? lufs > -12.5
-          ? 'Mức âm lớn — nền tảng số có thể giảm nhẹ âm lượng'
-          : 'Đều tiếng trên Spotify & Apple Music, không bị nén nhỏ'
+          ? 'Hot master — watch headroom'
+          : 'Streaming-ready loudness'
         : selectedFormat === 'vinyl-180g'
-          ? 'Đủ lực đánh mà vẫn giữ khoảng thở an toàn cho rãnh đĩa'
-          : 'Đạt ngưỡng bão hòa ấm tự nhiên trên băng SM900 15 ips';
+          ? 'Safe vinyl groove headroom'
+          : 'Sweet spot on 15 ips tape';
 
     const phaseMeaning =
-      phase >= 0.93
-        ? 'Giọng hát đứng tâm rõ nét, đánh loa lớn không hụt trầm'
-        : 'Độ mở rộng vừa phải — giữ vững cân bằng hai loa trái/phải';
+      phase >= 0.91
+        ? 'Locked center, tight low end'
+        : 'Wide image, stable stereo';
 
     const thdMeaning =
       thd < 0.08
-        ? 'Đường tiếng siêu sạch, giữ nguyên màu bản phối gốc'
+        ? 'Pure, transparent wire path'
         : thd < 0.3
-          ? 'Thêm hài ấm dịu tai ở trung trầm, giữ đỉnh xung mượt'
-          : 'Màu bão hòa analog rõ nét, gom chặt các lớp nhạc cụ';
+          ? 'Warm even-order tube sheen'
+          : 'Rich analog tape saturation';
 
     return {
       verdict,
@@ -239,13 +239,13 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    ctx.fillStyle = '#0D0F13';
+    ctx.fillStyle = '#0B0D10';
     ctx.fillRect(0, 0, width, height);
 
     const padLeft = 40;
-    const padRight = 28;
+    const padRight = 24;
     const padTop = 18;
-    const meterAreaH = 70;
+    const meterAreaH = 72;
     const padBottom = meterAreaH + 28;
 
     const plotX = padLeft;
@@ -260,7 +260,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     // 1. Single unobstructed balanced reference corridor (±1.5 dB mastering target band)
     const bandTop = dbToY(1.5);
     const bandBot = dbToY(-1.5);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.038)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.036)';
     ctx.fillRect(plotX, bandTop, plotW, bandBot - bandTop);
 
     ctx.save();
@@ -275,7 +275,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     ctx.stroke();
     ctx.restore();
 
-    // 2. Minimal dB anchors (+6, 0, -6 — stripped dense gridline clutter)
+    // 2. Minimal dB anchors (+6, 0, -6)
     ctx.font = '11px "JetBrains Mono", monospace';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
@@ -293,7 +293,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       ctx.fillText(db > 0 ? `+${db}` : `${db}`, plotX - 8, y);
     }
 
-    // 3. Subtle bottom frequency tick marks (no full-height vertical grid clutter)
+    // 3. Subtle bottom frequency tick marks
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (const tick of FREQ_TICKS) {
@@ -301,7 +301,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       ctx.beginPath();
       ctx.moveTo(x, plotY + plotH - 5);
       ctx.lineTo(x, plotY + plotH);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -311,7 +311,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     }
 
     // Outer calibrated hairline frame
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
     ctx.lineWidth = 1;
     ctx.strokeRect(
       Math.floor(plotX) + 0.5,
@@ -320,7 +320,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       Math.floor(plotH),
     );
 
-    // 4. Subtle dashed format contour
+    // 4. Subtle dashed target-format contour
     ctx.save();
     ctx.beginPath();
     const samples = 110;
@@ -357,7 +357,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     ctx.lineTo(plotX, zeroY);
     ctx.closePath();
     const fillGrad = ctx.createLinearGradient(0, plotY, 0, plotY + plotH);
-    fillGrad.addColorStop(0, 'rgba(229, 149, 66, 0.22)');
+    fillGrad.addColorStop(0, 'rgba(229, 149, 66, 0.24)');
     fillGrad.addColorStop(0.5, 'rgba(217, 130, 43, 0.05)');
     fillGrad.addColorStop(1, 'rgba(217, 130, 43, 0.14)');
     ctx.fillStyle = fillGrad;
@@ -390,14 +390,14 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       ctx.lineTo(cx, cy + 4.5);
       ctx.lineTo(cx - 4.5, cy);
       ctx.closePath();
-      ctx.fillStyle = '#0D0F13';
+      ctx.fillStyle = '#0B0D10';
       ctx.fill();
       ctx.strokeStyle = '#E59542';
       ctx.lineWidth = 1.6;
       ctx.stroke();
     }
 
-    // 7. Interactive hover / touch scrub readout (cleanly avoids curve & edges)
+    // 7. Interactive hover / touch scrub readout
     const hoverNorm = hoverNormRef.current;
     if (hoverNorm !== null) {
       const clampedNorm = Math.max(0, Math.min(1, hoverNorm));
@@ -423,7 +423,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       const line2 = describeFreqBand(hz);
       ctx.font = '11px "JetBrains Mono", monospace';
       const w1 = ctx.measureText(line1).width;
-      ctx.font = '11px "Be Vietnam Pro", sans-serif';
+      ctx.font = '11px "Inter", system-ui, sans-serif';
       const w2 = ctx.measureText(line2).width;
 
       const boxW = Math.max(w1, w2) + 20;
@@ -434,7 +434,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
         : Math.min(plotX + plotW - boxW - 8, hx + 10);
       const by = hy < plotY + plotH * 0.45 ? plotY + plotH - boxH - 10 : plotY + 10;
 
-      ctx.fillStyle = 'rgba(9, 10, 12, 0.94)';
+      ctx.fillStyle = 'rgba(9, 10, 12, 0.95)';
       ctx.fillRect(bx, by, boxW, boxH);
       ctx.strokeStyle = 'rgba(229, 149, 66, 0.5)';
       ctx.lineWidth = 1;
@@ -445,7 +445,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
       ctx.font = '500 11px "JetBrains Mono", monospace';
       ctx.fillStyle = '#E59542';
       ctx.fillText(line1, bx + 10, by + 7);
-      ctx.font = '400 11px "Be Vietnam Pro", sans-serif';
+      ctx.font = '400 11px "Inter", system-ui, sans-serif';
       ctx.fillStyle = '#F3F4F6';
       ctx.fillText(line2, bx + 10, by + 23);
       ctx.restore();
@@ -480,7 +480,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
         if (isLit) {
           ctx.fillStyle = isHot ? '#E59542' : '#D9822B';
         } else {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
         }
         ctx.fillRect(sx, ch.y, Math.max(2, segW), 9);
       }
@@ -596,30 +596,37 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
 
   return (
     <section
-      id="am-thanh"
-      className="min-h-[calc(100svh-4rem)] flex items-center py-10 sm:py-16 lg:py-20"
+      id="tone"
+      className="min-h-[calc(100svh-4rem)] flex items-center py-9 sm:py-12 lg:py-14"
     >
       <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left 5 columns: Tier 1 Showcase headline + Tier 2 immediate tone controls */}
-          <div className="lg:col-span-5 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
+          {/* Left 5 columns: Sculpted 2-line display lockup + tactile analog console controls */}
+          <div className="lg:col-span-5 space-y-5">
             <RevealRegion direction="from-left" immediate>
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-                Phòng thu Analog Lớp A · Đà Nẵng &amp; Hà Nội
+              <p className="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.04em] sm:tracking-[0.09em] text-ink-muted whitespace-nowrap">
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-tube-bright shrink-0"
+                />
+                <span>Class-A Analog Mastering · Nashville &amp; London</span>
               </p>
               <h1 className="mt-3 display-hero text-ink-primary">
-                Âm sắc đèn lớp A cho bản thu cuối cùng.
+                Class-A tube warmth
+                <span className="block">
+                  for your final master<span className="text-tube-bright">.</span>
+                </span>
               </h1>
-              <p className="mt-4 text-[15px] sm:text-base leading-[1.6] text-ink-secondary">
-                Giữ trọn độ ấm của giọng hát và nhạc cụ mộc qua biến áp quấn tay, EQ thụ động và băng từ 1/4 inch.
+              <p className="mt-3.5 text-[15px] leading-[1.6] text-ink-secondary max-w-[46ch]">
+                Hand-wound transformers, passive inductor EQ, and 1/4&quot; master tape — preserving the breath and depth of every mix.
               </p>
             </RevealRegion>
 
-            {/* Circuit character tabs + 1-line human sensory outcome */}
-            <div className="space-y-2.5 pt-1">
+            {/* Circuit voicing tabs + 1-line musical description */}
+            <div className="space-y-2.5 pt-0.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                  Chọn chất âm mạch analog
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                  Analog Circuit Voicing
                 </span>
                 <span className="font-mono text-[11px] text-tube-bright tabular-nums">
                   {activeFormat.shortLabel}
@@ -630,7 +637,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                 value={modeId}
                 items={MODE_TABS}
                 onChange={setModeId}
-                ariaLabel="Chọn chất âm mạch analog"
+                ariaLabel="Select analog circuit voicing"
               />
 
               <p className="text-[13px] leading-[1.55] text-ink-secondary">
@@ -639,12 +646,12 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
             </div>
 
             {/* 3-Band Passive EQ + Real Web Audio Tone Audition */}
-            <div className="surface-panel rounded-[6px] p-4 sm:p-5 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
-                <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-secondary">
-                  Cân chỉnh EQ thụ động 3 dải
+            <div className="surface-panel rounded-[6px] p-4 sm:p-5 space-y-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-2 pb-3 sm:pb-2.5 border-b border-[rgba(255,255,255,0.09)]">
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-secondary">
+                  3-Band Passive EQ
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5">
                   <Button
                     variant={audition.isPlaying ? 'primary' : 'secondary'}
                     size="sm"
@@ -657,12 +664,13 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                       )
                     }
                   >
-                    {audition.isPlaying ? 'Dừng nghe' : 'Nghe thử âm sắc'}
+                    {audition.isPlaying ? 'Stop Audition' : 'Audition Tone'}
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     disabled={!isEqAdjusted}
+                    aria-label="Reset EQ bands to 0 dB"
                     onClick={() => setEq({ low: 0, mid: 0, high: 0 })}
                     icon={
                       <RotateCcw
@@ -680,9 +688,9 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
 
               {(
                 [
-                  { key: 'low', label: 'Trầm 60Hz', sensory: 'Độ dày trống & bass', value: eq.low },
-                  { key: 'mid', label: 'Trung 1.2kHz', sensory: 'Độ nổi giọng hát', value: eq.mid },
-                  { key: 'high', label: 'Cao 12kHz', sensory: 'Độ mở & hơi thở', value: eq.high },
+                  { key: 'low', label: 'Low 60Hz', sensory: 'Kick weight & warmth', value: eq.low },
+                  { key: 'mid', label: 'Mid 1.2kHz', sensory: 'Vocal presence & focus', value: eq.mid },
+                  { key: 'high', label: 'High 12kHz', sensory: 'Air & silk sheen', value: eq.high },
                 ] as const
               ).map((band) => (
                 <div key={band.key} className="pt-1.5">
@@ -714,15 +722,15 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
             </div>
 
             {/* Action strip with exact height parity */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-0.5">
               <Button variant="primary" size="md" onClick={onOpenBooking}>
-                Đặt lịch thu &amp; Mastering
+                Book a Session
               </Button>
               <a
-                href="#chuoi-tin-hieu"
+                href="#signal-chain"
                 className="h-11 sm:h-9 px-4 rounded-[4px] inline-flex items-center gap-2 text-sm font-medium leading-[1.4] py-1.5 text-ink-secondary bg-surface-elevated border border-[rgba(255,255,255,0.1)] hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
               >
-                <span>Chuỗi tín hiệu</span>
+                <span>Signal Chain</span>
                 <ArrowDown
                   className="w-3.5 h-3.5"
                   strokeWidth={1.5}
@@ -733,38 +741,44 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
             </div>
           </div>
 
-          {/* Right 7 columns: Story-first Sonic Verdict & Interactive HiDPI Console */}
+          {/* Right 7 columns: Calibrated Mastering Analyzer & Metric Console */}
           <RevealRegion
             direction="from-right"
             immediate
             delayMs={60}
             className="lg:col-span-7"
           >
-            <div className="surface-panel rounded-[6px] overflow-hidden">
+            <div className="surface-console rounded-[6px] overflow-hidden">
+              {/* Subtle amber machined chassis top hairline */}
+              <div
+                aria-hidden="true"
+                className="h-[2px] w-full bg-gradient-to-r from-tube-bright/85 via-tube/35 to-transparent"
+              />
+
               {/* Verdict-first chart header + unobstructed reference band legend */}
-              <div className="px-4 sm:px-5 py-4 border-b border-[rgba(255,255,255,0.08)] bg-surface-elevated/60 space-y-2.5">
+              <div className="px-5 sm:px-6 py-4 border-b border-[rgba(255,255,255,0.09)] bg-surface-elevated/70 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-tube-bright shrink-0"
+                      className="w-2 h-2 rounded-full bg-tube-bright ring-2 ring-tube/25 shrink-0"
                     />
-                    <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                      Cảm nhận âm sắc dự kiến · {activeMode.label}
+                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                      Live Sonic Verdict · {activeMode.label}
                     </span>
                   </div>
                   <div className="inline-flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-surface-primary border border-[rgba(255,255,255,0.1)] font-mono text-[11px] leading-[1.45] text-ink-secondary">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-surface-primary border border-[rgba(255,255,255,0.1)] font-mono text-[11px] leading-[1.45] text-ink-secondary">
                       <span
                         aria-hidden="true"
-                        className="w-3 h-2 inline-block bg-[rgba(255,255,255,0.12)] border-y border-dashed border-[rgba(255,255,255,0.38)]"
+                        className="w-3 h-2 inline-block bg-[rgba(255,255,255,0.12)] border-y border-dashed border-[rgba(255,255,255,0.4)]"
                       />
-                      <span>Vùng chuẩn ±1.5 dB</span>
+                      <span>Reference ±1.5 dB</span>
                     </span>
                   </div>
                 </div>
 
-                <p className="font-display text-base sm:text-[17px] font-medium leading-[1.35] text-ink-primary">
+                <p className="font-display text-[15.5px] sm:text-[17px] font-medium leading-[1.35] tracking-[-0.01em] text-ink-primary">
                   {liveReadout.verdict}
                 </p>
               </div>
@@ -772,12 +786,12 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
               {/* Locked 3:2 HiDPI Interactive Canvas Stage */}
               <div
                 ref={canvasWrapRef}
-                className="relative w-full aspect-[3/2] bg-[#0D0F13] cursor-crosshair"
+                className="relative w-full aspect-[3/2] bg-[#0B0D10] cursor-crosshair"
               >
                 <canvas
                   ref={canvasRef}
                   role="img"
-                  aria-label={`Đáp tuyến tần số chế độ ${activeMode.label} cho ${activeFormat.label}: ${liveReadout.verdict}`}
+                  aria-label={`Frequency response in ${activeMode.label} mode for ${activeFormat.label}: ${liveReadout.verdict}`}
                   onPointerMove={(e) => handleCanvasPointer(e.clientX, e.clientY)}
                   onPointerDown={(e) => handleCanvasPointer(e.clientX, e.clientY)}
                   onPointerLeave={handleCanvasLeave}
@@ -785,46 +799,46 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                 />
               </div>
 
-              {/* Calibrated craft specs paired directly with 1-line sensory meaning */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(255,255,255,0.08)] border-t border-[rgba(255,255,255,0.08)] bg-surface-primary">
-                <div className="px-4 sm:px-5 py-3.5">
+              {/* Calibrated bottom metric strip with airy vertical rhythm, hairline dividers & 1-line musical subtitles */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(255,255,255,0.09)] border-t border-[rgba(255,255,255,0.1)] bg-surface-primary">
+                <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
                   <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
-                      Âm lượng phát hành
+                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                      Output Loudness
                     </p>
-                    <p className="sm:mt-1 font-mono text-sm sm:text-base font-medium text-ink-primary tabular-nums">
+                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
                       {liveReadout.lufs}
                     </p>
                   </div>
-                  <p className="mt-1.5 text-xs leading-[1.5] text-ink-secondary">
+                  <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.lufsMeaning}
                   </p>
                 </div>
 
-                <div className="px-4 sm:px-5 py-3.5">
+                <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
                   <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
-                      Độ vững trường âm
+                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                      Stereo Phase
                     </p>
-                    <p className="sm:mt-1 font-mono text-sm sm:text-base font-medium text-tube-bright tabular-nums">
+                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-tube-bright tabular-nums leading-none">
                       {liveReadout.phase}
                     </p>
                   </div>
-                  <p className="mt-1.5 text-xs leading-[1.5] text-ink-secondary">
+                  <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.phaseMeaning}
                   </p>
                 </div>
 
-                <div className="px-4 sm:px-5 py-3.5">
+                <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
                   <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
-                      Độ ấm hài đèn
+                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                      Tube Harmonics
                     </p>
-                    <p className="sm:mt-1 font-mono text-sm sm:text-base font-medium text-ink-primary tabular-nums">
+                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
                       {liveReadout.thd}
                     </p>
                   </div>
-                  <p className="mt-1.5 text-xs leading-[1.5] text-ink-secondary">
+                  <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.thdMeaning}
                   </p>
                 </div>

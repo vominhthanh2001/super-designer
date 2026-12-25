@@ -12,7 +12,7 @@ import {
   type SugarOptionId,
   TEMP_OPTIONS,
   type TempOptionId,
-  formatVnd,
+  formatUsd,
 } from '../data/coffeeData';
 import { CoffeeArtwork } from './CoffeeArtwork';
 import { Button, type ButtonActionState } from './ui/Button';
@@ -65,7 +65,7 @@ function OptionGroup<T extends string>({
               <span className="block text-[13px] leading-[1.4]">{opt.label}</span>
               {opt.extraPrice > 0 && (
                 <span className="block font-mono text-[11px] text-accent tabular-nums mt-0.5 leading-[1.35]">
-                  +{formatVnd(opt.extraPrice)}
+                  +{formatUsd(opt.extraPrice)}
                 </span>
               )}
             </button>
@@ -144,12 +144,12 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
         <div className="flex items-center gap-3">
           <div
             className="h-11 inline-flex items-center rounded-xl bg-canvas ring-1 ring-inset ring-line-strong shrink-0"
-            aria-label="Số lượng ly"
+            aria-label="Cup quantity"
           >
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Giảm số lượng"
+              aria-label="Decrease quantity"
               disabled={quantity <= 1}
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             >
@@ -161,7 +161,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Tăng số lượng"
+              aria-label="Increase quantity"
               disabled={quantity >= 10}
               onClick={() => setQuantity((q) => Math.min(10, q + 1))}
             >
@@ -176,7 +176,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
             leadingIcon={<Plus className="h-4 w-4" strokeWidth={1.7} />}
             onClick={handleConfirm}
           >
-            <span className="tabular-nums">Thêm vào giỏ · {formatVnd(totalPrice)}</span>
+            <span className="tabular-nums">Add to bag · {formatUsd(totalPrice)}</span>
           </Button>
         </div>
       }
@@ -192,13 +192,13 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
               {displayDrink.originSummary}
             </p>
             <p className="font-mono text-[13px] font-semibold text-accent tabular-nums">
-              Giá từ {formatVnd(displayDrink.basePrice)} · Tích +1 dấu hạt
+              From {formatUsd(displayDrink.basePrice)} · Earns +1 bean
             </p>
           </div>
         </div>
 
         <OptionGroup
-          title="Cỡ ly"
+          title="Size"
           options={SIZE_OPTIONS}
           value={size}
           onChange={setSize}
@@ -206,7 +206,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
         />
 
         <OptionGroup
-          title="Nhiệt độ & Đá"
+          title="Temperature &amp; Ice"
           options={TEMP_OPTIONS}
           value={temp}
           onChange={setTemp}
@@ -214,7 +214,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
         />
 
         <OptionGroup
-          title="Độ ngọt"
+          title="Sweetness"
           options={SUGAR_OPTIONS}
           value={sugar}
           onChange={setSugar}
@@ -223,7 +223,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
 
         {displayDrink.supportsMilk && (
           <OptionGroup
-            title="Loại sữa"
+            title="Milk"
             options={MILK_OPTIONS}
             value={milk}
             onChange={setMilk}
@@ -233,11 +233,7 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
 
         {/* Progressive disclosure: bean origin & tasting craft */}
         <div className="rounded-xl bg-surface-elevated border border-line px-3.5 py-1">
-          <Collapsible
-            title="Nguồn gốc & hương vị hạt"
-            meta="Xem thêm về hạt Cầu Đất"
-            indent
-          >
+          <Collapsible title="Origin &amp; tasting notes" meta="About this roast lot" indent>
             <p className="text-[13px] text-ink-secondary leading-[1.55]">
               {displayDrink.storyNote}
             </p>

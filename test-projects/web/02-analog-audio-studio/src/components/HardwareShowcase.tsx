@@ -29,7 +29,7 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
 
   return (
     <section
-      id="thiet-bi"
+      id="hardware"
       className="section-cadence border-t border-[rgba(255,255,255,0.08)]"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -37,16 +37,16 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-12 lg:mb-16">
           <div className="lg:col-span-6">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              01 / Thiết bị chế tác &amp; phòng nghe
+              01 / Custom Hardware &amp; Monitoring
             </p>
             <h2 className="mt-2.5 display-section text-ink-primary">
-              Phần cứng rời rạc, giữ trọn sắc thái bản thu.
+              Discrete analog craft, preserving every nuance.
             </h2>
           </div>
 
           <div className="lg:col-span-4 lg:col-start-9">
             <p className="text-sm leading-[1.65] text-ink-secondary">
-              Mỗi mạch đèn, biến áp và buồng tiêu âm gỗ tuyết tùng được cân đo thủ công để bản thu ấm tự nhiên mà không mệt tai.
+              Every vacuum-tube stage, hand-wound transformer, and cedar monitoring room is bench-calibrated for warmth without listener fatigue.
             </p>
           </div>
         </div>

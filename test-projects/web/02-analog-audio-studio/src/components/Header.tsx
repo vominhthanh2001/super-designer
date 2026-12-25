@@ -17,10 +17,10 @@ interface HeaderProps {
 }
 
 const NAV_LINKS = [
-  { id: 'am-thanh', label: 'Âm sắc' },
-  { id: 'thiet-bi', label: 'Thiết bị' },
-  { id: 'chuoi-tin-hieu', label: 'Chuỗi tín hiệu' },
-  { id: 'dat-lich', label: 'Đặt lịch' },
+  { id: 'tone', label: 'Tone' },
+  { id: 'hardware', label: 'Hardware' },
+  { id: 'signal-chain', label: 'Signal Chain' },
+  { id: 'sessions', label: 'Sessions' },
 ] as const;
 
 const FORMAT_OPTIONS: ComboboxOption<MasteringFormatId>[] = MASTERING_FORMATS.map(
@@ -37,7 +37,7 @@ export function Header({
   onOpenBooking,
 }: HeaderProps) {
   const [stuck, setStuck] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>('am-thanh');
+  const [activeSection, setActiveSection] = useState<string>('tone');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function Header({
       setStuck(window.scrollY > 12);
 
       const probeY = window.scrollY + 140;
-      let current = 'am-thanh';
+      let current = 'tone';
       for (const link of NAV_LINKS) {
         const el = document.getElementById(link.id);
         if (el && el.offsetTop <= probeY) {
@@ -79,17 +79,17 @@ export function Header({
         className="sticky top-0 z-30 studio-header"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
           <a
             href="#top"
-            aria-label="Vang Âm Lab — Về đầu trang"
+            aria-label="Kestrel Mastering — Back to top"
             className="min-h-[44px] h-11 sm:min-h-0 sm:h-9 inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
           >
             <BrandLogo />
           </a>
 
           <nav
-            aria-label="Điều hướng chính"
+            aria-label="Primary navigation"
             className="hidden lg:flex items-center gap-1"
           >
             {NAV_LINKS.map((link) => {
@@ -117,14 +117,14 @@ export function Header({
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="hidden md:inline-flex items-center">
               <Combobox
                 value={selectedFormat}
                 options={FORMAT_OPTIONS}
                 onChange={onFormatChange}
-                ariaLabel="Chọn định dạng phát hành mục tiêu"
-                prefixLabel="Chuẩn xuất"
+                ariaLabel="Select target release format"
+                prefixLabel="Target"
               />
             </div>
 
@@ -134,22 +134,22 @@ export function Header({
               onClick={onOpenBooking}
               className="hidden sm:inline-flex"
             >
-              Đặt lịch phòng thu
+              Book a Session
             </Button>
 
             <Button
               variant="primary"
               size="md"
               onClick={onOpenBooking}
-              className="sm:hidden px-3.5"
+              className="sm:hidden px-3"
             >
-              Đặt lịch
+              Book
             </Button>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở trình đơn điều hướng"
+              aria-label="Open navigation menu"
               className="lg:hidden w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[4px] bg-surface-elevated border border-[rgba(255,255,255,0.1)] text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
             >
               <Menu
@@ -166,26 +166,26 @@ export function Header({
       <OverlaySurface
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
-        title="Điều hướng & Chuẩn phát hành"
-        subtitle="Vang Âm Lab · Đà Nẵng & Hà Nội"
+        title="Navigation & Target Format"
+        subtitle="Kestrel Mastering · Nashville & London"
         placement="bottom-sheet"
         maxWidthClass="max-w-lg"
       >
         <div className="space-y-5">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2">
-              Định dạng phát hành mục tiêu
+              Target Release Format
             </p>
             <Combobox
               value={selectedFormat}
               options={FORMAT_OPTIONS}
               onChange={onFormatChange}
-              ariaLabel="Chọn định dạng phát hành mục tiêu"
+              ariaLabel="Select target release format"
               fullWidth
             />
           </div>
 
-          <nav aria-label="Điều hướng di động" className="border-t border-[rgba(255,255,255,0.08)] pt-3">
+          <nav aria-label="Mobile navigation" className="border-t border-[rgba(255,255,255,0.08)] pt-3">
             <ul className="space-y-1">
               {NAV_LINKS.map((link) => {
                 const isActive = activeSection === link.id;
@@ -227,7 +227,7 @@ export function Header({
                 window.setTimeout(() => onOpenBooking(), 230);
               }}
             >
-              Đặt lịch phòng thu
+              Book a Session
             </Button>
           </div>
         </div>

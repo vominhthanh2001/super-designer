@@ -6,27 +6,27 @@ import type {
   SmartHubProfile,
 } from '../types';
 
-export const BLENDED_RATE_VND = 2895;
+export const BLENDED_RATE_USD = 0.21;
 
 export const ROOM_LABELS: Record<RoomId, string> = {
-  living: 'Phòng khách',
-  bedroom: 'Phòng ngủ',
-  kitchen: 'Nhà bếp',
+  living: 'Living Room',
+  bedroom: 'Bedroom',
+  kitchen: 'Kitchen',
 };
 
 export const ROOM_ORDER: RoomId[] = ['living', 'bedroom', 'kitchen'];
 
 export const TIMER_OPTIONS: { id: SmartDevice['timer']; label: string }[] = [
-  { id: 'off', label: 'Không' },
-  { id: '30m', label: '30 phút' },
-  { id: '1h', label: '1 giờ' },
-  { id: '2h', label: '2 giờ' },
+  { id: 'off', label: 'Off' },
+  { id: '30m', label: '30 min' },
+  { id: '1h', label: '1 hr' },
+  { id: '2h', label: '2 hr' },
 ];
 
-export const EVN_TIER_META = {
-  offpeak: { label: 'Giờ điện rẻ', rateVnd: 1622, color: '#7FA69B' },
-  normal: { label: 'Giờ bình thường', rateVnd: 2666, color: '#1E5E52' },
-  peak: { label: 'Giờ điện đắt', rateVnd: 4587, color: '#C47622' },
+export const UTILITY_TIER_META = {
+  offpeak: { label: 'Off-peak', rateUsd: 0.13, color: '#7FA69B' },
+  normal: { label: 'Standard', rateUsd: 0.21, color: '#1E5E52' },
+  peak: { label: 'Peak rate', rateUsd: 0.36, color: '#C47622' },
 } as const;
 
 export interface DevicePreset {
@@ -39,39 +39,39 @@ export function getDevicePresets(kind: DeviceKind): DevicePreset[] {
   switch (kind) {
     case 'ac':
       return [
-        { label: 'Mát sâu', sublabel: '22°C', value: 22 },
-        { label: 'Dễ chịu', sublabel: '25°C', value: 25 },
-        { label: 'Tiết kiệm', sublabel: '27°C', value: 27 },
+        { label: 'Deep Cool', sublabel: '68°F', value: 68 },
+        { label: 'Comfort', sublabel: '72°F', value: 72 },
+        { label: 'Eco Save', sublabel: '76°F', value: 76 },
       ];
     case 'light':
       return [
-        { label: 'Dịu mắt', sublabel: '30%', value: 30 },
-        { label: 'Sinh hoạt', sublabel: '75%', value: 75 },
-        { label: 'Sáng rõ', sublabel: '100%', value: 100 },
+        { label: 'Soft Dim', sublabel: '30%', value: 30 },
+        { label: 'Warm', sublabel: '75%', value: 75 },
+        { label: 'Bright', sublabel: '100%', value: 100 },
       ];
     case 'curtain':
       return [
-        { label: 'Đóng kín', sublabel: '0%', value: 0 },
-        { label: 'Mở nửa', sublabel: '50%', value: 50 },
-        { label: 'Mở hết', sublabel: '100%', value: 100 },
+        { label: 'Closed', sublabel: '0%', value: 0 },
+        { label: 'Half Open', sublabel: '50%', value: 50 },
+        { label: 'Full Open', sublabel: '100%', value: 100 },
       ];
     case 'heater':
       return [
-        { label: 'Ấm nhẹ', sublabel: '45°C', value: 45 },
-        { label: 'Vừa tắm', sublabel: '52°C', value: 52 },
-        { label: 'Nước nóng', sublabel: '60°C', value: 60 },
+        { label: 'Mild', sublabel: '110°F', value: 110 },
+        { label: 'Shower', sublabel: '120°F', value: 120 },
+        { label: 'Hot', sublabel: '132°F', value: 132 },
       ];
     case 'purifier':
       return [
-        { label: 'Chạy êm', sublabel: '30%', value: 30 },
-        { label: 'Tự động', sublabel: '55%', value: 55 },
-        { label: 'Lọc nhanh', sublabel: '85%', value: 85 },
+        { label: 'Quiet', sublabel: '30%', value: 30 },
+        { label: 'Auto', sublabel: '55%', value: 55 },
+        { label: 'Turbo', sublabel: '85%', value: 85 },
       ];
     case 'outlet':
       return [
-        { label: 'Mức nhẹ', sublabel: 'Nhỏ', value: 800 },
-        { label: 'Mức vừa', sublabel: 'Vừa', value: 1400 },
-        { label: 'Mức mạnh', sublabel: 'Cao', value: 2000 },
+        { label: 'Low', sublabel: 'Simmer', value: 800 },
+        { label: 'Medium', sublabel: 'Cook', value: 1400 },
+        { label: 'High', sublabel: 'Boil', value: 2000 },
       ];
   }
 }
@@ -80,10 +80,10 @@ export function getDeviceWatts(device: SmartDevice): number {
   if (!device.isOn) return 0;
   if (device.kind === 'curtain') return 0;
   if (device.kind === 'ac') {
-    const delta = 24 - device.value;
+    const delta = 72 - device.value;
     return Math.max(
       480,
-      Math.min(device.ratedMaxWatts, Math.round(device.baseWatts + delta * 85))
+      Math.min(device.ratedMaxWatts, Math.round(device.baseWatts + delta * 45))
     );
   }
   if (device.kind === 'light') {
@@ -103,49 +103,49 @@ export function getDeviceWatts(device: SmartDevice): number {
   return device.baseWatts;
 }
 
-export function getHourlyCostVnd(watts: number): number {
+export function getHourlyCostUsd(watts: number): number {
   if (watts <= 0) return 0;
-  return (watts / 1000) * BLENDED_RATE_VND;
+  return (watts / 1000) * BLENDED_RATE_USD;
 }
 
 /** Human-friendly everyday comfort phrase (zero raw Watt/kW jargon on browse cards) */
 export function getDeviceHumanStatus(device: SmartDevice): string {
   if (!device.isOn) {
-    if (device.kind === 'curtain') return 'Đang đóng kín';
-    if (device.kind === 'outlet') return 'Đã ngắt an toàn';
-    return 'Đang tắt';
+    if (device.kind === 'curtain') return 'Closed';
+    if (device.kind === 'outlet') return 'Safely off';
+    return 'Off';
   }
   if (device.kind === 'ac') {
-    if (device.value <= 22) return `Mát sâu ${device.value}°C`;
-    if (device.value <= 25) return `Mát mẻ ${device.value}°C`;
-    return `Tiết kiệm ${device.value}°C`;
+    if (device.value <= 69) return `Crisp ${device.value}°F`;
+    if (device.value <= 74) return `Cool ${device.value}°F`;
+    return `Eco ${device.value}°F`;
   }
   if (device.kind === 'light') {
-    if (device.value <= 35) return `Ánh dịu ${device.value}%`;
-    if (device.value <= 80) return `Sáng vừa ${device.value}%`;
-    return `Sáng rõ ${device.value}%`;
+    if (device.value <= 35) return `Soft ${device.value}%`;
+    if (device.value <= 80) return `Warm ${device.value}%`;
+    return `Bright ${device.value}%`;
   }
   if (device.kind === 'purifier') {
-    if (device.value <= 35) return 'Đang lọc êm';
-    if (device.value <= 65) return 'Lọc tự động';
-    return 'Đang lọc nhanh';
+    if (device.value <= 35) return 'Quiet';
+    if (device.value <= 65) return 'Auto';
+    return 'Turbo';
   }
   if (device.kind === 'curtain') {
-    if (device.value <= 10) return 'Đang đóng kín';
-    if (device.value >= 90) return 'Đang mở hết';
-    return `Mở ${device.value}%`;
+    if (device.value <= 10) return 'Closed';
+    if (device.value >= 90) return 'Fully open';
+    return `Open ${device.value}%`;
   }
   if (device.kind === 'heater') {
-    if (device.value <= 46) return `Ấm nhẹ ${device.value}°C`;
-    if (device.value <= 55) return `Nước ấm ${device.value}°C`;
-    return `Nước nóng ${device.value}°C`;
+    if (device.value <= 112) return `Mild ${device.value}°F`;
+    if (device.value <= 125) return `Warm ${device.value}°F`;
+    return `Hot ${device.value}°F`;
   }
   if (device.kind === 'outlet') {
-    if (device.value <= 1000) return 'Đang bật mức nhẹ';
-    if (device.value <= 1500) return 'Đang bật mức vừa';
-    return 'Đang bật mức mạnh';
+    if (device.value <= 1000) return 'Low heat';
+    if (device.value <= 1500) return 'Medium heat';
+    return 'High heat';
   }
-  return 'Đang bật';
+  return 'On';
 }
 
 export function getRoomComfortSummary(
@@ -154,38 +154,44 @@ export function getRoomComfortSummary(
 ): string {
   const roomDevices = devices.filter((d) => d.room === roomId);
   const active = roomDevices.filter((d) => d.isOn);
-  if (active.length === 0) return 'Tất cả đã tắt';
+  if (active.length === 0) return 'All off';
   const activeAc = active.find((d) => d.kind === 'ac');
   if (activeAc) {
-    return `${active.length} đang bật · Mát ${activeAc.value}°C`;
+    return `${active.length} active · Cool ${activeAc.value}°F`;
   }
   const activeHeater = active.find((d) => d.kind === 'heater');
   if (activeHeater) {
-    return `${active.length} đang bật · Đang đun nước`;
+    return `${active.length} active · Heating water`;
   }
-  return `${active.length}/${roomDevices.length} thiết bị đang bật`;
+  return `${active.length}/${roomDevices.length} active`;
 }
 
-export function getClimateComfortWord(tempC: number, humidityPct: number): string {
-  if (tempC <= 20) return humidityPct >= 70 ? 'Se lạnh, hơi ẩm' : 'Se lạnh dễ chịu';
-  if (tempC <= 27) return humidityPct >= 70 ? 'Mát, hơi ẩm' : 'Mát mẻ dễ chịu';
-  return 'Hơi nóng';
+export function getClimateComfortWord(tempF: number, humidityPct: number): string {
+  if (tempF <= 66) return humidityPct >= 68 ? 'Cool & damp' : 'Crisp & cozy';
+  if (tempF <= 75) return humidityPct >= 68 ? 'Cool & humid' : 'Comfortably cool';
+  return 'Slightly warm';
 }
 
-export function formatVnd(amount: number): string {
-  const rounded = Math.round(amount / 100) * 100;
-  return `${rounded.toLocaleString('vi-VN')} ₫`;
+export function formatUsd(amount: number): string {
+  return `$${amount.toFixed(2)}`;
 }
 
-export function formatApproxHourlyVnd(watts: number): string {
-  if (watts <= 0) return 'Không tốn điện';
-  const vnd = getHourlyCostVnd(watts);
-  if (vnd < 150) return 'Tiêu thụ rất ít';
-  return `Khoảng ${formatVnd(vnd)}/giờ`;
+export function formatApproxHourlyUsd(watts: number): string {
+  if (watts <= 0) return 'Minimal standby';
+  const usd = getHourlyCostUsd(watts);
+  if (usd < 0.02) return 'Under $0.02/hr';
+  return `About ${formatUsd(usd)}/hr`;
 }
 
 export function formatWatts(watts: number): string {
-  return `${watts.toLocaleString('vi-VN')} W`;
+  return `${watts.toLocaleString('en-US')} W`;
+}
+
+export function formatHour12(hour: number): string {
+  const h = ((hour % 24) + 24) % 24;
+  if (h === 0) return '12 AM';
+  if (h === 12) return '12 PM';
+  return h < 12 ? `${h} AM` : `${h - 12} PM`;
 }
 
 export function computeTotalWatts(devices: SmartDevice[]): number {
@@ -198,7 +204,7 @@ export function computeTotalKw(devices: SmartDevice[]): number {
 
 function buildHourlySeries(pattern: number[]): HourlyEnergyPoint[] {
   return pattern.map((kwh, hour) => {
-    const isPeak = (hour >= 9 && hour <= 11) || (hour >= 17 && hour <= 20);
+    const isPeak = hour >= 16 && hour <= 20;
     const isOffpeak = hour >= 22 || hour <= 4;
     const tier: HourlyEnergyPoint['tier'] = isPeak
       ? 'peak'
@@ -207,49 +213,49 @@ function buildHourlySeries(pattern: number[]): HourlyEnergyPoint[] {
         : 'normal';
     return {
       hour,
-      label: `${String(hour).padStart(2, '0')}:00`,
+      label: formatHour12(hour),
       kwh,
       tier,
-      rateVnd: EVN_TIER_META[tier].rateVnd,
+      rateUsd: UTILITY_TIER_META[tier].rateUsd,
     };
   });
 }
 
 export const INITIAL_HUBS: SmartHubProfile[] = [
   {
-    id: 'thu-thiem',
-    name: 'Căn hộ Thủ Thiêm',
-    shortName: 'Thủ Thiêm',
-    ambientTempC: 26,
-    humidityPct: 58,
-    baseTodayKwh: 8.6,
-    yesterdayKwh: 9.8,
-    dailyBudgetVnd: 40000,
+    id: 'oakwood-apt',
+    name: 'Oakwood Apt',
+    shortName: 'Oakwood',
+    ambientTempF: 72,
+    humidityPct: 48,
+    baseTodayKwh: 8.8,
+    yesterdayKwh: 10.2,
+    dailyBudgetUsd: 3.0,
     localIp: '192.168.10.42',
     matterCode: '3497-011-2332',
-    hubModel: 'Bộ điều khiển Tổ Ấm M3',
-    firmware: 'Phiên bản 2.4.8',
+    hubModel: 'Hearth Hub M3',
+    firmware: 'v2.4.8',
     devices: [
       {
-        id: 'tt-ac-living',
-        name: 'Điều hòa Phòng khách',
+        id: 'oa-ac-living',
+        name: 'Living AC',
         room: 'living',
         kind: 'ac',
         isOn: true,
-        value: 24,
-        min: 16,
-        max: 30,
+        value: 72,
+        min: 64,
+        max: 82,
         step: 1,
-        unit: '°C',
-        baseWatts: 1220,
-        ratedMaxWatts: 1850,
-        todayKwh: 4.1,
+        unit: '°F',
+        baseWatts: 1180,
+        ratedMaxWatts: 1800,
+        todayKwh: 4.2,
         timer: 'off',
-        matterId: 'TA-TT-AC01',
+        matterId: 'HH-OA-AC01',
       },
       {
-        id: 'tt-light-center',
-        name: 'Đèn trần phòng khách',
+        id: 'oa-light-ceiling',
+        name: 'Ceiling Light',
         room: 'living',
         kind: 'light',
         isOn: true,
@@ -262,11 +268,47 @@ export const INITIAL_HUBS: SmartHubProfile[] = [
         ratedMaxWatts: 147,
         todayKwh: 0.9,
         timer: 'off',
-        matterId: 'TA-TT-LT02',
+        matterId: 'HH-OA-LT02',
       },
       {
-        id: 'tt-curtain-balcony',
-        name: 'Rèm cửa ban công',
+        id: 'oa-hepa-bed',
+        name: 'Air Purifier',
+        room: 'bedroom',
+        kind: 'purifier',
+        isOn: true,
+        value: 30,
+        min: 20,
+        max: 100,
+        step: 5,
+        unit: '%',
+        modeLabel: 'Quiet',
+        baseWatts: 48,
+        ratedMaxWatts: 160,
+        todayKwh: 1.0,
+        timer: 'off',
+        matterId: 'HH-OA-AP03',
+      },
+      {
+        id: 'oa-heater-bath',
+        name: 'Water Heater',
+        room: 'bedroom',
+        kind: 'heater',
+        isOn: false,
+        value: 120,
+        min: 105,
+        max: 140,
+        step: 1,
+        unit: '°F',
+        baseWatts: 1950,
+        ratedMaxWatts: 2200,
+        todayKwh: 1.4,
+        timer: '30m',
+        matterId: 'HH-OA-WH04',
+        guestLockable: true,
+      },
+      {
+        id: 'oa-curtain-balcony',
+        name: 'Balcony Shades',
         room: 'living',
         kind: 'curtain',
         isOn: true,
@@ -279,47 +321,11 @@ export const INITIAL_HUBS: SmartHubProfile[] = [
         ratedMaxWatts: 35,
         todayKwh: 0.1,
         timer: 'off',
-        matterId: 'TA-TT-CT05',
+        matterId: 'HH-OA-SH05',
       },
       {
-        id: 'tt-heater-bath',
-        name: 'Bình nóng lạnh phòng tắm',
-        room: 'bedroom',
-        kind: 'heater',
-        isOn: false,
-        value: 52,
-        min: 40,
-        max: 65,
-        step: 1,
-        unit: '°C',
-        baseWatts: 1950,
-        ratedMaxWatts: 2200,
-        todayKwh: 1.3,
-        timer: '30m',
-        matterId: 'TA-TT-WH04',
-        guestLockable: true,
-      },
-      {
-        id: 'tt-hepa-bed',
-        name: 'Máy lọc không khí',
-        room: 'bedroom',
-        kind: 'purifier',
-        isOn: true,
-        value: 55,
-        min: 20,
-        max: 100,
-        step: 5,
-        unit: '%',
-        modeLabel: 'Tự động',
-        baseWatts: 90,
-        ratedMaxWatts: 164,
-        todayKwh: 1.1,
-        timer: 'off',
-        matterId: 'TA-TT-AP03',
-      },
-      {
-        id: 'tt-outlet-kitchen',
-        name: 'Nguồn bếp từ nhà bếp',
+        id: 'oa-outlet-kitchen',
+        name: 'Kitchen Range',
         room: 'kitchen',
         kind: 'outlet',
         isOn: false,
@@ -330,103 +336,103 @@ export const INITIAL_HUBS: SmartHubProfile[] = [
         unit: 'W',
         baseWatts: 1400,
         ratedMaxWatts: 2000,
-        todayKwh: 1.1,
+        todayKwh: 1.2,
         timer: 'off',
-        matterId: 'TA-TT-PL06',
+        matterId: 'HH-OA-KR06',
         guestLockable: true,
       },
     ],
     hourlyEnergy: buildHourlySeries([
-      0.24, 0.21, 0.19, 0.18, 0.22, 0.35, 0.62, 0.84,
-      0.68, 0.75, 0.82, 0.96, 1.12, 1.25, 1.18, 0.98,
-      0.92, 1.24, 1.48, 1.56, 1.42, 0.94, 0.52, 0.34,
+      0.18, 0.16, 0.15, 0.14, 0.17, 0.22, 0.34, 0.44,
+      0.38, 0.34, 0.36, 0.41, 0.48, 0.52, 0.49, 0.44,
+      0.46, 0.58, 0.69, 0.74, 0.62, 0.42, 0.28, 0.21,
     ]),
     automations: [
       {
         id: 'auto-balcony-ac',
-        title: 'Tự tắt điều hòa khi quên đóng cửa ban công',
-        plainSummary: 'Mở cửa quá 5 phút sẽ tự tắt để khỏi tốn điện',
-        roomLabel: 'Phòng khách',
+        title: 'Pause AC when balcony door opens',
+        plainSummary: 'Pauses cooling after 5 min open to avoid wasting energy',
+        roomLabel: 'Living Room',
         enabled: true,
-        lastRun: 'Đã chạy lúc 14:12',
+        lastRun: 'Ran at 2:12 PM',
       },
       {
         id: 'auto-hallway-light',
-        title: 'Tự bật đèn hành lang mỗi buổi tối',
-        plainSummary: '18:30 tự bật sáng, 23:00 tự tắt khi cả nhà ngủ',
-        roomLabel: 'Phòng khách',
+        title: 'Evening welcome lighting',
+        plainSummary: 'Turns on at 6:30 PM and gently dims off at 11:00 PM',
+        roomLabel: 'Living Room',
         enabled: true,
-        lastRun: 'Tối qua lúc 18:30',
+        lastRun: 'Last night, 6:30 PM',
       },
       {
         id: 'auto-overload',
-        title: 'Nhắc ngay khi bật nhiều đồ điện cùng lúc',
-        plainSummary: 'Giúp tránh quá tải và nhảy cầu dao trong nhà',
-        roomLabel: 'Cả nhà',
+        title: 'High-load breaker alert',
+        plainSummary: 'Notifies when multiple heavy appliances run together',
+        roomLabel: 'Whole Home',
         enabled: true,
-        lastRun: 'Đang theo dõi êm',
+        lastRun: 'Monitoring quietly',
       },
       {
         id: 'auto-night-hepa',
-        title: 'Chuyển máy lọc không khí sang chạy êm ban đêm',
-        plainSummary: '22:30 giảm tiếng gió để ông bà dễ ngủ hơn',
-        roomLabel: 'Phòng ngủ',
+        title: 'Quiet purifier overnight',
+        plainSummary: 'Drops fan to whisper mode at 10:30 PM for restful sleep',
+        roomLabel: 'Bedroom',
         enabled: false,
-        lastRun: 'Đang tạm tắt',
+        lastRun: 'Paused',
       },
     ],
   },
   {
-    id: 'da-lat',
-    name: 'Nhà phố Đà Lạt',
-    shortName: 'Đà Lạt',
-    ambientTempC: 19,
-    humidityPct: 74,
-    baseTodayKwh: 4.9,
-    yesterdayKwh: 5.8,
-    dailyBudgetVnd: 30000,
+    id: 'lakeview-cabin',
+    name: 'Lakeview Cabin',
+    shortName: 'Lakeview',
+    ambientTempF: 64,
+    humidityPct: 54,
+    baseTodayKwh: 5.2,
+    yesterdayKwh: 6.1,
+    dailyBudgetUsd: 2.5,
     localIp: '192.168.22.18',
     matterCode: '8120-449-6701',
-    hubModel: 'Bộ điều khiển Tổ Ấm M3',
-    firmware: 'Phiên bản 2.4.8',
+    hubModel: 'Hearth Hub M3',
+    firmware: 'v2.4.8',
     devices: [
       {
-        id: 'dl-dehumidifier',
-        name: 'Máy hút ẩm hành lang tầng trệt tự động',
+        id: 'lc-dehumidifier',
+        name: 'Dehumidifier',
         room: 'living',
         kind: 'purifier',
         isOn: true,
-        value: 60,
+        value: 55,
         min: 20,
         max: 100,
         step: 5,
         unit: '%',
-        baseWatts: 420,
+        baseWatts: 385,
         ratedMaxWatts: 700,
-        todayKwh: 2.1,
+        todayKwh: 2.0,
         timer: 'off',
-        matterId: 'TA-DL-DH01',
+        matterId: 'HH-LC-DH01',
       },
       {
-        id: 'dl-light-living',
-        name: 'Đèn sưởi ấm phòng khách',
+        id: 'lc-light-living',
+        name: 'Hearth Lamp',
         room: 'living',
         kind: 'light',
         isOn: true,
-        value: 60,
+        value: 65,
         min: 10,
         max: 100,
         step: 5,
         unit: '%',
-        baseWatts: 180,
-        ratedMaxWatts: 300,
-        todayKwh: 1.1,
+        baseWatts: 120,
+        ratedMaxWatts: 185,
+        todayKwh: 1.0,
         timer: 'off',
-        matterId: 'TA-DL-LT02',
+        matterId: 'HH-LC-LT02',
       },
       {
-        id: 'dl-curtain',
-        name: 'Rèm cửa ban công vườn thông',
+        id: 'lc-curtain',
+        name: 'Pine Shades',
         room: 'living',
         kind: 'curtain',
         isOn: true,
@@ -439,46 +445,46 @@ export const INITIAL_HUBS: SmartHubProfile[] = [
         ratedMaxWatts: 35,
         todayKwh: 0.0,
         timer: 'off',
-        matterId: 'TA-DL-CT05',
+        matterId: 'HH-LC-SH05',
       },
       {
-        id: 'dl-heater',
-        name: 'Bình nóng lạnh phòng tắm',
+        id: 'lc-heater',
+        name: 'Water Heater',
         room: 'bedroom',
         kind: 'heater',
         isOn: false,
-        value: 55,
-        min: 40,
-        max: 65,
+        value: 122,
+        min: 105,
+        max: 140,
         step: 1,
-        unit: '°C',
+        unit: '°F',
         baseWatts: 1800,
         ratedMaxWatts: 2000,
-        todayKwh: 0.8,
+        todayKwh: 1.1,
         timer: '30m',
-        matterId: 'TA-DL-WH04',
+        matterId: 'HH-LC-WH04',
         guestLockable: true,
       },
       {
-        id: 'dl-light-bed',
-        name: 'Đèn đọc sách đầu giường',
+        id: 'lc-light-bed',
+        name: 'Bedside Lamp',
         room: 'bedroom',
         kind: 'light',
         isOn: true,
-        value: 50,
+        value: 45,
         min: 10,
         max: 100,
         step: 5,
         unit: '%',
-        baseWatts: 80,
-        ratedMaxWatts: 160,
-        todayKwh: 0.4,
+        baseWatts: 40,
+        ratedMaxWatts: 90,
+        todayKwh: 0.5,
         timer: '1h',
-        matterId: 'TA-DL-LT03',
+        matterId: 'HH-LC-LT03',
       },
       {
-        id: 'dl-outlet-kitchen',
-        name: 'Nguồn bếp từ nhà bếp',
+        id: 'lc-outlet-kitchen',
+        name: 'Kitchen Range',
         room: 'kitchen',
         kind: 'outlet',
         isOn: false,
@@ -489,41 +495,41 @@ export const INITIAL_HUBS: SmartHubProfile[] = [
         unit: 'W',
         baseWatts: 1200,
         ratedMaxWatts: 2000,
-        todayKwh: 0.5,
+        todayKwh: 0.6,
         timer: 'off',
-        matterId: 'TA-DL-PL06',
+        matterId: 'HH-LC-KR06',
         guestLockable: true,
       },
     ],
     hourlyEnergy: buildHourlySeries([
-      0.14, 0.12, 0.12, 0.14, 0.18, 0.28, 0.44, 0.56,
-      0.42, 0.38, 0.35, 0.41, 0.52, 0.48, 0.44, 0.46,
-      0.55, 0.78, 0.94, 0.86, 0.68, 0.46, 0.31, 0.22,
+      0.12, 0.11, 0.11, 0.12, 0.14, 0.19, 0.28, 0.34,
+      0.26, 0.24, 0.22, 0.26, 0.31, 0.29, 0.27, 0.28,
+      0.32, 0.44, 0.52, 0.48, 0.38, 0.29, 0.21, 0.16,
     ]),
     automations: [
       {
-        id: 'dl-auto-humidity',
-        title: 'Tự bật máy hút ẩm khi trời nồm ẩm',
-        plainSummary: 'Giữ sàn nhà khô ráo, tránh trơn trượt cho người lớn tuổi',
-        roomLabel: 'Phòng khách',
+        id: 'lc-auto-humidity',
+        title: 'Auto-dry when lake air feels damp',
+        plainSummary: 'Keeps timber floors dry when humidity rises above 65%',
+        roomLabel: 'Living Room',
         enabled: true,
-        lastRun: 'Sáng nay lúc 06:40',
+        lastRun: 'Today, 6:40 AM',
       },
       {
-        id: 'dl-auto-porch',
-        title: 'Tự bật đèn hiên nhà mỗi buổi tối',
-        plainSummary: '18:30 bật sáng đón người về, 22:30 tự tắt',
-        roomLabel: 'Phòng khách',
+        id: 'lc-auto-porch',
+        title: 'Porch lantern at dusk',
+        plainSummary: 'Lights the front steps at 6:30 PM, switches off at 10:30 PM',
+        roomLabel: 'Living Room',
         enabled: true,
-        lastRun: 'Tối qua lúc 18:30',
+        lastRun: 'Last night, 6:30 PM',
       },
       {
-        id: 'dl-auto-overload',
-        title: 'Nhắc ngay khi bật nhiều đồ điện cùng lúc',
-        plainSummary: 'Giúp tránh quá tải và nhảy cầu dao trong nhà',
-        roomLabel: 'Cả nhà',
+        id: 'lc-auto-overload',
+        title: 'High-load breaker alert',
+        plainSummary: 'Notifies when multiple heavy appliances run together',
+        roomLabel: 'Whole Home',
         enabled: true,
-        lastRun: 'Đang theo dõi êm',
+        lastRun: 'Monitoring quietly',
       },
     ],
   },

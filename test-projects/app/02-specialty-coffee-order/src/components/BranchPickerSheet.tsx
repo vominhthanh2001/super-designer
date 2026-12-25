@@ -25,10 +25,10 @@ export const BranchPickerSheet: React.FC<BranchPickerSheetProps> = ({
     <OverlaySurface
       open={open}
       onClose={onClose}
-      title="Chọn quầy nhận đồ uống"
-      subtitle="Đặt trước trên máy, ghé quầy lấy ngay không phải xếp hàng"
+      title="Choose pickup bar"
+      subtitle="Order ahead and skip the line at your neighborhood bar"
     >
-      <div className="space-y-2.5" role="radiogroup" aria-label="Danh sách quầy Hạt Mộc">
+      <div className="space-y-2.5" role="radiogroup" aria-label="Alder Roasters bars">
         {BRANCHES.map((branch) => {
           const isSelected = branch.id === selectedBranchId;
           return (
@@ -48,7 +48,7 @@ export const BranchPickerSheet: React.FC<BranchPickerSheetProps> = ({
               ].join(' ')}
             >
               <div className="min-w-0 space-y-1">
-                {/* Cue 1: What counter & distance */}
+                {/* Cue 1: Bar name & distance */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-[15px] font-semibold text-ink leading-[1.4]">
                     {branch.name}
@@ -58,11 +58,11 @@ export const BranchPickerSheet: React.FC<BranchPickerSheetProps> = ({
                   </span>
                 </div>
 
-                {/* Cue 2: Human wait outcome */}
+                {/* Cue 2: Human wait time */}
                 <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent leading-[1.45]">
                   <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.55} aria-hidden="true" />
                   <span className="tabular-nums">
-                    Xong trong {branch.waitLabel} · {branch.crowdNote}
+                    Ready in {branch.waitLabel} · {branch.crowdNote}
                   </span>
                 </p>
 

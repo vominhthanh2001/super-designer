@@ -86,23 +86,23 @@ export function SignalChainStage() {
 
   return (
     <section
-      id="chuoi-tin-hieu"
+      id="signal-chain"
       className="section-cadence border-t border-[rgba(255,255,255,0.08)] bg-surface-primary/45"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-12 lg:mb-16">
           <div className="lg:col-span-6">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              02 / Chuỗi tín hiệu Mastering
+              02 / Mastering Signal Chain
             </p>
             <h2 className="mt-2.5 display-section text-ink-primary">
-              Hành trình bản phối qua ba tầng analog liền mạch.
+              Three continuous analog stages, zero digital harshness.
             </h2>
           </div>
 
           <div className="lg:col-span-4 lg:col-start-9">
             <p className="text-sm leading-[1.65] text-ink-secondary">
-              Từ tầng đèn làm dày giọng hát, EQ thụ động tách lớp nhạc cụ đến cuộn băng từ 1/4 inch gắn kết toàn bộ bài thu.
+              From Class-A tube warmth to passive inductor sculpting and 1/4&quot; master tape cohesion before final high-resolution conversion.
             </p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export function SignalChainStage() {
                       key={st.code}
                       type="button"
                       onClick={() => handleJumpStage(idx)}
-                      aria-label={`Chuyển đến ${st.code}: ${st.title}`}
+                      aria-label={`Jump to ${st.code}: ${st.title}`}
                       className={`min-h-[28px] px-2 py-1 leading-[1.45] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
                         idx === activeIndex
                           ? 'border-tube-bright/60 text-tube-bright bg-tube/10'

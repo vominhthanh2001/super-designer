@@ -1,48 +1,50 @@
-const vndFormatter = new Intl.NumberFormat('vi-VN', {
+const usdWholeFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-const pctFormatter = new Intl.NumberFormat('vi-VN', {
+const usdCentsFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const pctFormatter = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 
-export function formatVnd(amount: number, showSign = false): string {
-  const abs = Math.abs(Math.round(amount));
-  const formatted = vndFormatter.format(abs);
-  if (amount < 0) return `-${formatted} ₫`;
-  if (showSign && amount > 0) return `+${formatted} ₫`;
-  return `${formatted} ₫`;
+export function formatUsd(amount: number, showSign = false, forceCents = false): string {
+  const abs = Math.abs(amount);
+  const hasCents = forceCents || Math.abs(abs - Math.round(abs)) > 0.004;
+  const formatted = hasCents ? usdCentsFormatter.format(abs) : usdWholeFormatter.format(Math.round(abs));
+  if (amount < 0) return `-$${formatted}`;
+  if (showSign && amount > 0) return `+$${formatted}`;
+  return `$${formatted}`;
 }
 
-export function formatVndCompact(amount: number, showSign = false): string {
+export function formatUsdCompact(amount: number, showSign = false): string {
   const sign = amount < 0 ? '-' : showSign && amount > 0 ? '+' : '';
   const abs = Math.abs(amount);
-  if (abs >= 1_000_000_000) {
-    return `${sign}${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} tỷ`;
-  }
   if (abs >= 1_000_000) {
-    return `${sign}${(abs / 1_000_000).toFixed(1).replace('.', ',')} triệu`;
+    return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
   }
   if (abs >= 1_000) {
-    return `${sign}${Math.round(abs / 1_000)} nghìn`;
+    const thousands = abs / 1_000;
+    const label = Number.isInteger(thousands) || abs >= 100_000 ? `${Math.round(thousands)}K` : `${thousands.toFixed(1)}K`;
+    return `${sign}$${label}`;
   }
-  return `${sign}${Math.round(abs)} ₫`;
+  return `${sign}$${Math.round(abs)}`;
 }
 
-export function formatVndAxis(amount: number): string {
+export function formatUsdAxis(amount: number): string {
   const sign = amount < 0 ? '-' : '';
   const abs = Math.abs(amount);
-  if (abs >= 1_000_000_000) {
-    return `${sign}${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} tỷ`;
-  }
   if (abs >= 1_000_000) {
-    return `${sign}${Math.round(abs / 1_000_000)} tr`;
+    return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
   }
   if (abs >= 1_000) {
-    return `${sign}${Math.round(abs / 1_000)}k`;
+    return `${sign}$${Math.round(abs / 1_000)}K`;
   }
-  return `${sign}${Math.round(abs)}`;
+  return `${sign}$${Math.round(abs)}`;
 }
 
 export function formatPct(value: number, showSign = false): string {
@@ -52,62 +54,96 @@ export function formatPct(value: number, showSign = false): string {
   return `${formatted}%`;
 }
 
-const DIGITS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
-const GROUP_UNITS = ['', 'nghìn', 'triệu', 'tỷ'];
+const ONES = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+];
 
-function readThreeDigits(num: number, readLeadingZero: boolean): string {
-  const hundred = Math.floor(num / 100);
-  const ten = Math.floor((num % 100) / 10);
-  const unit = num % 10;
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const SCALES = ['', 'thousand', 'million', 'billion'];
+
+function chunkToWords(num: number): string {
   const parts: string[] = [];
+  const hundreds = Math.floor(num / 100);
+  const rem = num % 100;
 
-  if (hundred > 0 || readLeadingZero) {
-    parts.push(`${DIGITS[hundred]} trăm`);
+  if (hundreds > 0) {
+    parts.push(`${ONES[hundreds]} hundred`);
   }
 
-  if (ten > 1) {
-    parts.push(`${DIGITS[ten]} mươi`);
-    if (unit === 1) parts.push('mốt');
-    else if (unit === 4) parts.push('tư');
-    else if (unit === 5) parts.push('lăm');
-    else if (unit > 0) parts.push(DIGITS[unit]);
-  } else if (ten === 1) {
-    parts.push('mười');
-    if (unit === 5) parts.push('lăm');
-    else if (unit > 0) parts.push(DIGITS[unit]);
-  } else if (unit > 0) {
-    if (hundred > 0 || readLeadingZero) parts.push('linh');
-    parts.push(DIGITS[unit]);
+  if (rem >= 20) {
+    const ten = Math.floor(rem / 10);
+    const unit = rem % 10;
+    parts.push(unit > 0 ? `${TENS[ten]}-${ONES[unit]}` : TENS[ten]);
+  } else if (rem > 0) {
+    parts.push(ONES[rem]);
+  }
+
+  return parts.join(' ');
+}
+
+function integerToWords(n: number): string {
+  if (n === 0) return 'zero';
+  const parts: string[] = [];
+  let remaining = n;
+  let scaleIdx = 0;
+
+  while (remaining > 0) {
+    const chunk = remaining % 1000;
+    if (chunk > 0) {
+      const words = chunkToWords(chunk);
+      const scale = SCALES[scaleIdx] ?? '';
+      parts.unshift(scale ? `${words} ${scale}` : words);
+    }
+    remaining = Math.floor(remaining / 1000);
+    scaleIdx += 1;
   }
 
   return parts.join(' ');
 }
 
 /**
- * Spell out VND amounts in natural Vietnamese words so large numbers verify in 1 second.
+ * Spell out USD amounts in clear English words so large transfers verify at a glance.
  */
-export function vndToVietnameseWords(amount: number): string {
-  const rounded = Math.round(Math.abs(amount));
-  if (rounded === 0) return 'Không đồng';
+export function usdToEnglishWords(amount: number): string {
+  const abs = Math.abs(amount);
+  const totalCents = Math.round(abs * 100);
+  const dollars = Math.floor(totalCents / 100);
+  const cents = totalCents % 100;
 
-  const groups: number[] = [];
-  let n = rounded;
-  while (n > 0) {
-    groups.push(n % 1000);
-    n = Math.floor(n / 1000);
+  if (dollars === 0 && cents === 0) {
+    return 'Zero dollars';
   }
 
-  const parts: string[] = [];
-  for (let i = groups.length - 1; i >= 0; i--) {
-    const g = groups[i];
-    if (g === 0) continue;
-    const isMostSignificant = i === groups.length - 1;
-    const text = readThreeDigits(g, !isMostSignificant);
-    const unit = GROUP_UNITS[i] ?? '';
-    parts.push(unit ? `${text} ${unit}` : text);
+  const dollarUnit = dollars === 1 ? 'dollar' : 'dollars';
+  const centUnit = cents === 1 ? 'cent' : 'cents';
+
+  let phrase = '';
+  if (dollars > 0 && cents > 0) {
+    phrase = `${integerToWords(dollars)} ${dollarUnit} and ${integerToWords(cents)} ${centUnit}`;
+  } else if (dollars > 0) {
+    phrase = `${integerToWords(dollars)} ${dollarUnit}`;
+  } else {
+    phrase = `${integerToWords(cents)} ${centUnit}`;
   }
 
-  const raw = parts.join(' ').trim();
-  const capitalized = raw.charAt(0).toUpperCase() + raw.slice(1);
-  return `${capitalized} đồng`;
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }

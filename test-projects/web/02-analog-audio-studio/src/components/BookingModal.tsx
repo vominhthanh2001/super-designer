@@ -15,7 +15,7 @@ import { useRetainedValue } from './ui/useRetainedValue';
 export interface BookingContext {
   packageId: string;
   formatId: MasteringFormatId;
-  branchId?: 'danang' | 'hanoi';
+  branchId?: 'nashville' | 'london';
   notePrefill?: string;
 }
 
@@ -40,16 +40,22 @@ const FORMAT_OPTIONS: ComboboxOption<MasteringFormatId>[] = MASTERING_FORMATS.ma
 );
 
 const ROOM_OPTIONS: ComboboxOption<string>[] = [
-  { value: 'danang-r02', label: 'Đà Nẵng · Phòng R-02', hint: '48 Bạch Đằng, Hải Châu' },
-  { value: 'hanoi-b', label: 'Hà Nội · Phòng B', hint: '19 Tràng Thi, Hoàn Kiếm' },
+  { value: 'nashville-a', label: 'Nashville · Studio A', hint: '1208 16th Ave S, Music Row' },
+  { value: 'london-b', label: 'London · Room B', hint: '24 Berwick Street, Soho' },
 ];
+
+const USD_FORMATTER = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
 export function BookingModal({ bookingContext, isOnline, onClose }: BookingModalProps) {
   const retainedContext = useRetainedValue(bookingContext);
 
   const [packageId, setPackageId] = useState(SESSION_PACKAGES[0].id);
   const [formatId, setFormatId] = useState<MasteringFormatId>('hires-24-96');
-  const [roomId, setRoomId] = useState('danang-r02');
+  const [roomId, setRoomId] = useState('nashville-a');
   const [artistName, setArtistName] = useState('');
   const [contact, setContact] = useState('');
   const [notes, setNotes] = useState('');
@@ -65,12 +71,12 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
     setFormatId(bookingContext.formatId);
 
     const chosenPkg = SESSION_PACKAGES.find((p) => p.id === bookingContext.packageId);
-    if (chosenPkg && chosenPkg.branches.length === 1 && chosenPkg.branches[0] === 'danang') {
-      setRoomId('danang-r02');
-    } else if (bookingContext.branchId === 'hanoi') {
-      setRoomId('hanoi-b');
-    } else if (bookingContext.branchId === 'danang') {
-      setRoomId('danang-r02');
+    if (chosenPkg && chosenPkg.branches.length === 1 && chosenPkg.branches[0] === 'nashville') {
+      setRoomId('nashville-a');
+    } else if (bookingContext.branchId === 'london') {
+      setRoomId('london-b');
+    } else if (bookingContext.branchId === 'nashville') {
+      setRoomId('nashville-a');
     }
 
     setNotes(bookingContext.notePrefill ?? '');
@@ -92,7 +98,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
     if (actionState === 'loading') return;
 
     if (!artistName.trim() || !contact.trim()) {
-      setErrorMsg('Hãy điền tên nghệ sĩ và số điện thoại hoặc email để kỹ sư liên hệ lại.');
+      setErrorMsg('Please enter your artist or project name and a phone number or email.');
       setActionState('error');
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => setActionState('idle'), 1500);
@@ -100,7 +106,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
     }
 
     if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-      setErrorMsg('Đang mất mạng — nội dung bạn điền vẫn được giữ nguyên, hãy thử gửi lại khi có mạng.');
+      setErrorMsg('You are offline — your draft is preserved. Try submitting again once reconnected.');
       setActionState('error');
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => setActionState('idle'), 1600);
@@ -113,7 +119,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       setActionState('success');
-      const serial = `VAL-${Math.floor(1000 + Math.random() * 8999)}`;
+      const serial = `KM-${Math.floor(1000 + Math.random() * 8999)}`;
       setConfirmedCode(serial);
     }, 580);
   };
@@ -121,17 +127,17 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
   const activePkg =
     SESSION_PACKAGES.find((p) => p.id === packageId) ?? SESSION_PACKAGES[0];
   const activeRoom = ROOM_OPTIONS.find((r) => r.value === roomId) ?? ROOM_OPTIONS[0];
-  const isDanangOnly = activePkg.branches.length === 1 && activePkg.branches[0] === 'danang';
+  const isNashvilleOnly = activePkg.branches.length === 1 && activePkg.branches[0] === 'nashville';
 
   return (
     <OverlaySurface
       open={Boolean(bookingContext)}
       onClose={onClose}
-      title="Đặt lịch thu âm & Mastering"
+      title="Book a Studio Session"
       subtitle={
         retainedContext
-          ? `${activePkg.name} · Kỹ sư phản hồi trong 4 giờ làm việc`
-          : 'Vang Âm Lab'
+          ? `${activePkg.name} · Engineer replies within 4 business hours`
+          : 'Kestrel Mastering'
       }
       placement="modal-center"
       maxWidthClass="max-w-xl"
@@ -139,20 +145,20 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
         confirmedCode ? (
           <div className="flex items-center justify-end gap-2.5">
             <Button variant="primary" size="md" onClick={onClose}>
-              Hoàn tất
+              Done
             </Button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-xs text-ink-muted tabular-nums">
-              Chi phí dự kiến:{' '}
+              Estimated rate:{' '}
               <strong className="text-ink-primary font-medium">
-                {new Intl.NumberFormat('vi-VN').format(activePkg.priceVnd)} ₫
+                {USD_FORMATTER.format(activePkg.priceUsd)}
               </strong>
             </span>
             <div className="flex items-center gap-2.5 ml-auto">
               <Button variant="ghost" size="md" onClick={onClose}>
-                Huỷ
+                Cancel
               </Button>
               <Button
                 type="submit"
@@ -169,7 +175,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                   />
                 }
               >
-                {actionState === 'success' ? 'Đã ghi nhận lịch' : 'Gửi yêu cầu đặt lịch'}
+                {actionState === 'success' ? 'Session Requested' : 'Request Session'}
               </Button>
             </div>
           </div>
@@ -181,35 +187,35 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
           <div className="p-4 rounded-[4px] bg-surface-primary border border-tube/40 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-tube-bright">
-                Đã tiếp nhận yêu cầu đặt phiên
+                Booking Request Received
               </p>
               <CopyableValue
                 value={confirmedCode}
-                label="mã xác nhận phiên"
+                label="session reference code"
                 mono
               />
             </div>
             <p className="text-sm leading-[1.6] text-ink-primary">
-              Kỹ sư trưởng phòng thu sẽ liên hệ qua{' '}
-              <span className="font-mono text-tube-bright">{contact}</span> để chốt khung giờ và gửi hướng dẫn chuẩn bị tệp bản phối 24-bit.
+              Our lead mastering engineer will reach out via{' '}
+              <span className="font-mono text-tube-bright">{contact}</span> to confirm your slot and share 24-bit file prep guidelines.
             </p>
           </div>
 
           <dl className="divide-y divide-[rgba(255,255,255,0.08)] border-t border-b border-[rgba(255,255,255,0.08)] text-sm">
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-ink-muted">Nghệ sĩ / Dự án</dt>
+              <dt className="text-ink-muted">Artist / Project</dt>
               <dd className="text-ink-primary font-medium text-right">{artistName}</dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-ink-muted">Hạng mục</dt>
+              <dt className="text-ink-muted">Session</dt>
               <dd className="text-ink-primary text-right">{activePkg.name}</dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-ink-muted">Phòng thu thực hiện</dt>
+              <dt className="text-ink-muted">Studio Room</dt>
               <dd className="text-ink-primary text-right">{activeRoom.label}</dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-ink-muted">Định dạng mục tiêu</dt>
+              <dt className="text-ink-muted">Target Format</dt>
               <dd className="font-mono text-xs text-ink-primary text-right">
                 {MASTERING_FORMATS.find((f) => f.id === formatId)?.label}
               </dd>
@@ -222,7 +228,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-ink-secondary">
-                  Hạng mục dịch vụ
+                  Session Package
                 </span>
                 <Combobox
                   value={packageId}
@@ -230,24 +236,24 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                   onChange={(nextId) => {
                     setPackageId(nextId);
                     const pkg = SESSION_PACKAGES.find((p) => p.id === nextId);
-                    if (pkg && pkg.branches.length === 1 && pkg.branches[0] === 'danang') {
-                      setRoomId('danang-r02');
+                    if (pkg && pkg.branches.length === 1 && pkg.branches[0] === 'nashville') {
+                      setRoomId('nashville-a');
                     }
                   }}
-                  ariaLabel="Chọn hạng mục dịch vụ"
+                  ariaLabel="Select session package"
                   fullWidth
                 />
               </div>
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-ink-secondary">
-                  Định dạng phát hành
+                  Target Release Format
                 </span>
                 <Combobox
                   value={formatId}
                   options={FORMAT_OPTIONS}
                   onChange={setFormatId}
-                  ariaLabel="Chọn định dạng phát hành"
+                  ariaLabel="Select target release format"
                   fullWidth
                 />
               </div>
@@ -255,18 +261,18 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
 
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-ink-secondary">
-                Cơ sở phòng nghe
+                Studio Room
               </span>
               <Combobox
                 value={roomId}
-                options={isDanangOnly ? [ROOM_OPTIONS[0]] : ROOM_OPTIONS}
+                options={isNashvilleOnly ? [ROOM_OPTIONS[0]] : ROOM_OPTIONS}
                 onChange={setRoomId}
-                ariaLabel="Chọn cơ sở phòng nghe"
+                ariaLabel="Select studio room"
                 fullWidth
               />
-              {isDanangOnly && (
+              {isNashvilleOnly && (
                 <p className="text-xs text-ink-muted">
-                  Hạng mục này thực hiện trực tiếp tại xưởng Đà Nẵng.
+                  This service is performed in-house at our Nashville custom shop.
                 </p>
               )}
             </div>
@@ -277,7 +283,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                   htmlFor="booking-artist"
                   className="block text-xs font-medium text-ink-secondary"
                 >
-                  Tên nghệ sĩ / Ban nhạc
+                  Artist / Project Name
                 </label>
                 <input
                   id="booking-artist"
@@ -287,7 +293,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                     setArtistName(event.target.value);
                     if (errorMsg) setErrorMsg(null);
                   }}
-                  placeholder="VD: Nguyễn Minh Quân"
+                  placeholder="e.g. Clara Bennett Trio"
                   className="w-full h-11 sm:h-9 px-3 rounded-[4px] text-base sm:text-sm leading-[1.4] bg-surface-primary text-ink-primary placeholder:text-ink-muted border border-[rgba(255,255,255,0.12)] focus:outline-none focus:border-tube-bright"
                 />
               </div>
@@ -297,7 +303,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                   htmlFor="booking-contact"
                   className="block text-xs font-medium text-ink-secondary"
                 >
-                  Điện thoại hoặc Email
+                  Phone or Email
                 </label>
                 <input
                   id="booking-contact"
@@ -307,7 +313,7 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                     setContact(event.target.value);
                     if (errorMsg) setErrorMsg(null);
                   }}
-                  placeholder="0905 xxx xxx hoặc email"
+                  placeholder="name@domain.com or +1 615..."
                   className="w-full h-11 sm:h-9 px-3 rounded-[4px] text-base sm:text-sm leading-[1.4] bg-surface-primary text-ink-primary placeholder:text-ink-muted border border-[rgba(255,255,255,0.12)] focus:outline-none focus:border-tube-bright"
                 />
               </div>
@@ -318,14 +324,14 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
                 htmlFor="booking-notes"
                 className="block text-xs font-medium text-ink-secondary"
               >
-                Ghi chú dòng nhạc &amp; liên kết bản phối (tuỳ chọn)
+                Mix notes &amp; reference link (optional)
               </label>
               <textarea
                 id="booking-notes"
                 rows={3}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                placeholder="Số lượng bài, ngày dự kiến phát hành hoặc chất âm mong muốn..."
+                placeholder="Track count, target release date, or tonal direction..."
                 className="w-full px-3 py-2.5 rounded-[4px] text-base sm:text-sm leading-[1.55] bg-surface-primary text-ink-primary placeholder:text-ink-muted border border-[rgba(255,255,255,0.12)] focus:outline-none focus:border-tube-bright resize-none"
               />
             </div>

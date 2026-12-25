@@ -70,17 +70,17 @@ export const CraftNarrative: React.FC = () => {
 
   return (
     <section
-      id="nghi-thuc"
+      id="ritual"
       className="editorial-section bg-paper-band border-y border-hairline"
     >
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 pb-12 sm:pb-14 border-b border-hairline">
           <RevealRegion direction="from-left" className="lg:col-span-6">
-            <h2 className="font-display font-medium text-ink-primary tracking-[-0.02em] leading-[1.2] text-[clamp(1.75rem,3vw,2.6rem)]">
-              Nghi thức quầy gỗ óc chó tám chỗ
+            <h2 className="font-display font-normal text-ink-primary tracking-[-0.02em] leading-[1.18] text-[clamp(1.85rem,3vw,2.65rem)]">
+              Ritual of the eight-seat counter
             </h2>
             <p className="mt-2 font-mono text-xs text-ink-muted leading-[1.45]">
-              Từ phiên chợ cá Thuận An 05:00 sáng đến tuần trà kết vị cùng 8 thực khách
+              From 5:30 AM coastal deliveries to the closing tea pour for eight guests
             </p>
           </RevealRegion>
 
@@ -138,9 +138,9 @@ export const CraftNarrative: React.FC = () => {
                     ].join(' ')}
                   >
                     <p className="font-mono text-xs font-medium tracking-[0.06em] uppercase text-lacquer tabular-nums leading-[1.42]">
-                      Nhịp {chapter.indexLabel} · {chapter.ritualTime}
+                      Act {chapter.indexLabel} · {chapter.ritualTime}
                     </p>
-                    <h3 className="mt-2 font-display text-[26px] sm:text-[28px] font-medium tracking-[-0.02em] leading-[1.22] text-ink-primary">
+                    <h3 className="mt-2 font-display text-[26px] sm:text-[29px] font-normal tracking-[-0.02em] leading-[1.2] text-ink-primary">
                       {chapter.title}
                     </h3>
                     <p className="mt-1.5 text-sm font-medium text-ink-secondary leading-[1.45]">
@@ -176,7 +176,7 @@ export const CraftNarrative: React.FC = () => {
               {/* Continuous GPU progress hairline with visible hairline track */}
               <div className="mb-4 flex items-center justify-between gap-4">
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted tabular-nums leading-[1.42]">
-                  Tiến trình nghi thức · {currentChapter.indexLabel} / 03
+                  Ritual progression · {currentChapter.indexLabel} / 03
                 </span>
                 <div className="h-[2px] w-36 bg-[var(--hairline-strong)] overflow-hidden rounded-full">
                   <div className="craft-progress-bar h-full w-full bg-lacquer" />

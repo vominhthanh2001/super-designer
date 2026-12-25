@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plane, TrainFront, TramFront } from 'lucide-react';
-import { formatVnd, modeLabel, PastTrip } from '../data/transitData';
+import { formatUsd, modeLabel, PastTrip } from '../data/transitData';
 import { Button } from './ui/Button';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
@@ -23,7 +23,7 @@ export const TripReceiptSheet: React.FC<TripReceiptSheetProps> = ({
     <OverlaySurface
       open={Boolean(trip)}
       onClose={onClose}
-      title="Chi tiết chuyến đã đi"
+      title="Trip Receipt"
       subtitle={displayTrip ? `${displayTrip.operator} · ${displayTrip.date}` : undefined}
       placement="bottom-sheet"
       portalContainer={portalContainer}
@@ -52,21 +52,21 @@ export const TripReceiptSheet: React.FC<TripReceiptSheetProps> = ({
                 </div>
               </div>
               <span className="font-mono text-[15px] font-bold text-accent-ink tabular-nums shrink-0 leading-[1.35]">
-                {formatVnd(displayTrip.fareVnd)}
+                {formatUsd(displayTrip.fareUsd)}
               </span>
             </div>
 
             <div className="pt-3 border-t border-line grid grid-cols-2 gap-3 text-[13px]">
               <div>
-                <div className="text-[11.5px] text-ink-muted leading-[1.4]">Thời gian di chuyển</div>
+                <div className="text-[11.5px] text-ink-muted leading-[1.4]">Duration</div>
                 <div className="font-semibold text-ink tabular-nums leading-[1.4] mt-0.5">
                   {displayTrip.durationLabel}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11.5px] text-ink-muted leading-[1.4]">Quãng đường</div>
+                <div className="text-[11.5px] text-ink-muted leading-[1.4]">Distance</div>
                 <div className="font-mono font-semibold text-ink tabular-nums leading-[1.4] mt-0.5">
-                  {displayTrip.distanceKm.toLocaleString('vi-VN')} km
+                  {displayTrip.distanceMi.toLocaleString('en-US')} mi
                 </div>
               </div>
             </div>
@@ -75,11 +75,11 @@ export const TripReceiptSheet: React.FC<TripReceiptSheetProps> = ({
           <div className="rounded-[14px] border border-line bg-card p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-medium text-ink-muted leading-[1.4]">
-                Mã đặt chỗ / Biên lai
+                Confirmation / Receipt ID
               </span>
               <CopyableValue
                 value={displayTrip.pnr}
-                label="mã biên lai"
+                label="receipt code"
                 tone="light"
                 className="text-[14px]"
               />
@@ -91,7 +91,7 @@ export const TripReceiptSheet: React.FC<TripReceiptSheetProps> = ({
           </div>
 
           <Button variant="secondary" fullWidth onClick={onClose}>
-            Đóng biên lai
+            Close Receipt
           </Button>
         </div>
       )}

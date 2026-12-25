@@ -11,7 +11,7 @@ interface BrandLogoProps {
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className = '' }) => {
   return (
-    <div className={`inline-flex h-11 sm:h-9 items-center gap-2.5 select-none ${className}`}>
+    <div className={`inline-flex h-11 sm:h-10 items-center gap-3 select-none ${className}`}>
       <svg
         width="28"
         height="28"
@@ -39,9 +39,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
       </svg>
 
       {!compact && (
-        <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-ink-primary leading-[1.35]">
-          Vốn Lõi
-        </span>
+        <div className="flex flex-col justify-center">
+          <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-ink-primary leading-[1.2]">
+            Ledgerline
+          </span>
+          <span className="hidden sm:block text-[11px] font-normal text-ink-muted leading-[1.3] mt-0.5">
+            Personal Wealth &amp; Cashflow Workspace
+          </span>
+        </div>
       )}
     </div>
   );
