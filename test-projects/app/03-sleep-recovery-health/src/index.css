@@ -1,0 +1,175 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --motion-style: optical-spatial;
+  --ease-optical: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-style: var(--ease-optical);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-micro: 140ms;
+  --dur-swap: 140ms;
+  --dur-enter: 200ms;
+  --dur-exit: 160ms;
+  --dur-sheet: 280ms;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #050608;
+  color: #f2f4f7;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+/* Static overhead specular highlight on dark obsidian cards & chrome (never animated) */
+.specular-top {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.specular-top-subtle {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Safe-area utility hooks for mobile WebKit / iOS / Android edge-to-edge */
+.safe-top-bar {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.safe-bottom-bar {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.safe-bottom-sheet {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+/* Optical-spatial scrim blur strictly capped <= 4px with WebKit prefix & fallback */
+.overlay-scrim {
+  background-color: rgba(5, 6, 8, 0.76);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transform: translateZ(0);
+  transition: opacity var(--dur-enter) var(--ease-style);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .overlay-scrim {
+    background-color: rgba(5, 6, 8, 0.9);
+  }
+}
+
+/* Mounted sheet & popover GPU transitions (single combined property, never duplicate Tailwind classes) */
+.optical-sheet-panel {
+  transition:
+    transform var(--dur-sheet) var(--ease-style),
+    opacity var(--dur-enter) var(--ease-style);
+}
+
+.optical-menu-panel {
+  transform-origin: top center;
+  transition:
+    transform var(--dur-enter) var(--ease-style),
+    opacity var(--dur-micro) var(--ease-style);
+}
+
+.optical-menu-panel-up {
+  transform-origin: bottom center;
+  transition:
+    transform var(--dur-enter) var(--ease-style),
+    opacity var(--dur-micro) var(--ease-style);
+}
+
+/* Quiet functional view/tab crossfade (Operate mode: no theatrical slides or zoom scale) */
+@keyframes functional-view-swap {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-swap {
+  animation: functional-view-swap var(--dur-swap) var(--ease-style) backwards;
+}
+
+/* Smooth CSS Grid Collapsible disclosure */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms var(--ease-style),
+    opacity 180ms var(--ease-style);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* GPU-only translateX shimmer for active loading skeletons ONLY (never mounted when idle) */
+@keyframes gpu-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.shimmer-surface {
+  position: relative;
+  overflow: hidden;
+  background-color: #181c24;
+}
+
+.shimmer-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.055) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: gpu-shimmer 1.55s ease-in-out infinite;
+}
+
+/* Quiet scrollbar inside mobile feed */
+.phone-feed-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.phone-feed-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.phone-feed-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.phone-feed-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

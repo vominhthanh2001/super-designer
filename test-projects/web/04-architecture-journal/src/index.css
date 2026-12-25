@@ -1,0 +1,362 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Unified Architectural-Editorial Style Motion Archetype */
+  --motion-style: architectural-editorial;
+  --ease-editorial: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-style: var(--ease-editorial);
+  --dur-micro: 160ms;
+  --dur-region: 440ms;
+  --dur-modal: 260ms;
+  --header-h: 56px;
+
+  /* OKLCH-calibrated archival stone-paper palette (zero pure #FFFFFF / #000000) */
+  --paper-canvas: #F6F4EF;
+  --paper-folio: #EDEAE2;
+  --paper-mount: #FAF9F5;
+  --ink-primary: #191715;
+  --ink-secondary: #4E4A44;
+  --ink-muted: #5F5A52;
+  --rule-hairline: rgba(26, 24, 21, 0.11);
+  --rule-strong: rgba(26, 24, 21, 0.22);
+  --accent-laterite: #8A3B24;
+  --accent-laterite-hover: #712F1C;
+  --accent-laterite-soft: rgba(138, 59, 36, 0.09);
+}
+
+@layer base {
+  html {
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* Wheel inertia and #anchor glides are driven via rAF useSmoothScroll */
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-laterite);
+    outline-offset: 2px;
+  }
+}
+
+/* Optical display typography curve with Vietnamese diacritic clearance */
+.display-cover {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-size: clamp(2.2rem, 4.1vw, 3.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.display-chapter {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.display-subheading {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-size: clamp(1.22rem, 1.6vw, 1.48rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.editorial-prose {
+  max-width: 65ch;
+  line-height: 1.68;
+  font-kerning: normal;
+}
+
+.editorial-prose p + p {
+  margin-top: 1.25em;
+}
+
+.folio-label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area spacing utilities */
+.safe-top-bar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom-pad {
+  padding-bottom: max(2.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-modal-bottom {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* Sticky masthead pre-painted hairline shadow (GPU opacity only) */
+.masthead-shell {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--paper-canvas);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.masthead-shell::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -10px;
+  height: 10px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(25, 23, 21, 0.06), transparent);
+  opacity: 0;
+  transition: opacity 220ms var(--ease-style);
+}
+
+.masthead-shell[data-stuck='true']::after {
+  opacity: 1;
+}
+
+/* Architectural-Editorial Directional Reveal Choreography */
+@keyframes editorial-from-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes editorial-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes editorial-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes editorial-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes editorial-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes editorial-curtain {
+  from {
+    opacity: 0.01;
+    clip-path: inset(8% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.reveal-hidden {
+  opacity: 0;
+}
+
+.reveal-from-top {
+  animation: editorial-from-top var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-from-left {
+  animation: editorial-from-left var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-from-right {
+  animation: editorial-from-right var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-from-bottom {
+  animation: editorial-from-bottom var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-fade {
+  animation: editorial-fade 360ms var(--ease-style) backwards;
+}
+
+.reveal-curtain {
+  animation: editorial-curtain 480ms var(--ease-style) backwards;
+}
+
+/* Whisper-light functional/reading filter transition (no slide or bounce) */
+.page-transition-fade {
+  animation: editorial-fade 140ms var(--ease-style) backwards;
+}
+
+/* Smooth CSS Grid Collapsible */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms var(--ease-style), opacity 200ms var(--ease-style);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Combobox panel mounted transition */
+.combobox-menu {
+  transform-origin: top center;
+  transition: transform 170ms var(--ease-style), opacity 150ms var(--ease-style);
+}
+
+.combobox-menu[data-placement='top'] {
+  transform-origin: bottom center;
+}
+
+.combobox-menu[data-state='closed'] {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.985);
+  pointer-events: none;
+}
+
+.combobox-menu[data-placement='top'][data-state='closed'] {
+  transform: translate3d(0, 4px, 0) scale(0.985);
+}
+
+.combobox-menu[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* OverlaySurface modal-center + mobile sheet mounted transitions */
+.overlay-scrim {
+  background-color: rgba(25, 23, 21, 0.56);
+  transition: opacity 220ms var(--ease-style);
+}
+
+@supports (backdrop-filter: blur(4px)) {
+  .overlay-scrim {
+    background-color: rgba(25, 23, 21, 0.44);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    transform: translateZ(0);
+  }
+}
+
+.overlay-scrim[data-state='closed'] {
+  opacity: 0;
+}
+
+.overlay-scrim[data-state='open'] {
+  opacity: 1;
+}
+
+.overlay-panel {
+  transition: transform var(--dur-modal) var(--ease-style), opacity 220ms var(--ease-style);
+}
+
+.overlay-panel[data-state='closed'] {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+}
+
+.overlay-panel[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* In-frame plate optical zoom & click cue */
+.plate-image {
+  transition: transform 440ms var(--ease-style);
+  transform: translateZ(0) scale(1);
+}
+
+.group:hover .plate-image,
+.group:focus-visible .plate-image {
+  transform: translateZ(0) scale(1.04);
+}
+
+.plate-cue {
+  transition: transform 240ms var(--ease-style), opacity 220ms var(--ease-style);
+}
+
+/* Anchor scroll margin accounting for sticky masthead */
+.chapter-anchor {
+  scroll-margin-top: calc(var(--header-h) + 28px);
+}
+
+/* Reduced-motion hard override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-hidden {
+    opacity: 1;
+  }
+
+  .group:hover .plate-image,
+  .group:focus-visible .plate-image {
+    transform: none;
+  }
+}

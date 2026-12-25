@@ -1,0 +1,302 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --motion-style: architectural-editorial;
+  --ease-editorial: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-style: var(--ease-editorial);
+  --dur-micro: 160ms;
+  --dur-region: 420ms;
+  --dur-modal: 280ms;
+  --dur-collapse: 220ms;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1b1714;
+    background-color: #f7f4ee;
+    overflow-x: clip;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 640px) {
+    html,
+    body {
+      background-color: #eae5dc;
+    }
+  }
+
+  button,
+  a,
+  [role='button'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-display-vi {
+  font-family: 'Lora', Georgia, serif;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area helpers */
+.pt-safe {
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+}
+
+.pb-safe-nav {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+.pb-safe-sheet {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+/* Architectural-Editorial directional reveals (GPU-only, animation-fill-mode: backwards) */
+@keyframes ed-reveal-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-reveal-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-reveal-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-reveal-right {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ed-curtain-item {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    clip-path: inset(0 0 8% 0 round 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0 0 round 16px);
+  }
+}
+
+@keyframes ed-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.reveal-from-top {
+  animation: ed-reveal-top var(--dur-region) var(--ease-editorial) backwards;
+}
+
+.reveal-from-bottom {
+  animation: ed-reveal-bottom var(--dur-region) var(--ease-editorial) backwards;
+}
+
+.reveal-from-left {
+  animation: ed-reveal-left var(--dur-region) var(--ease-editorial) backwards;
+}
+
+.reveal-from-right {
+  animation: ed-reveal-right var(--dur-region) var(--ease-editorial) backwards;
+}
+
+.reveal-fade {
+  animation: ed-reveal-fade 320ms var(--ease-editorial) backwards;
+}
+
+.reveal-item {
+  animation: ed-curtain-item 380ms var(--ease-editorial) backwards;
+}
+
+.page-stage-enter {
+  animation: ed-page-enter 140ms var(--ease-editorial) backwards;
+}
+
+/* Dedicated combined transitions (avoids Tailwind duplicate transition-property overrides) */
+.ed-overlay-scrim {
+  background-color: rgba(27, 23, 20, 0.36);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  transform: translateZ(0);
+  touch-action: none;
+  transition: opacity 220ms var(--ease-editorial);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .ed-overlay-scrim {
+    background-color: rgba(27, 23, 20, 0.56);
+  }
+}
+
+.ed-sheet-panel {
+  transition:
+    transform var(--dur-modal) var(--ease-editorial),
+    opacity 220ms var(--ease-editorial);
+}
+
+.ed-combobox-menu {
+  transform-origin: top center;
+  transition:
+    transform 180ms var(--ease-editorial),
+    opacity 160ms var(--ease-editorial);
+}
+
+.ed-media-zoom {
+  transition: transform 420ms var(--ease-editorial);
+}
+
+.ed-card-cue {
+  transition:
+    transform 240ms var(--ease-editorial),
+    opacity 220ms var(--ease-editorial);
+}
+
+.ed-collapsible-grid {
+  display: grid;
+  transition:
+    grid-template-rows var(--dur-collapse) var(--ease-editorial),
+    opacity var(--dur-collapse) var(--ease-editorial),
+    visibility var(--dur-collapse) var(--ease-editorial);
+}
+
+.ed-icon-morph {
+  transition:
+    transform 180ms var(--ease-editorial),
+    opacity 160ms var(--ease-editorial);
+}
+
+/* GPU-only geometry-matched shimmer (zero animate-pulse, zero background-position) */
+@keyframes ed-shimmer-slide {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #ebe4d7;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(252, 251, 248, 0) 0%,
+    rgba(252, 251, 248, 0.52) 50%,
+    rgba(252, 251, 248, 0) 100%
+  );
+  animation: ed-shimmer-slide 1.35s var(--ease-editorial) infinite;
+}
+
+/* Subtle custom scrollbar inside mobile frame */
+.phone-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 23, 18, 0.16) transparent;
+}
+
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.phone-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(28, 23, 18, 0.16);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+}

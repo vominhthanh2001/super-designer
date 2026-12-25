@@ -1,0 +1,266 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --motion-style: industrial-mechanical;
+  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-style: var(--ease-mechanical);
+  --dur-micro: 110ms;
+  --dur-control: 160ms;
+  --dur-modal: 220ms;
+  --dur-func-page: 130ms;
+
+  --bg-backdrop: #E8E6DF;
+  --bg-canvas: #F6F5F1;
+  --bg-subtle: #ECEAE3;
+  --bg-card: #FCFBF8;
+  --graphite: #14171C;
+  --graphite-elev: #1C2028;
+  --accent: #C97A2B;
+  --accent-bright: #E59A45;
+  --accent-ink: #8F4F12;
+  --line: rgba(24, 23, 21, 0.11);
+  --line-strong: rgba(24, 23, 21, 0.22);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-backdrop);
+    color: #181715;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  [role='button'],
+  [role='tab'],
+  [role='option'] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  svg.lucide {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Matte-Graphite Boarding Pass with static overhead specular edge */
+.graphite-pass {
+  background-color: #14171C;
+  color: #F4F5F7;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 12px 28px -12px rgba(20, 23, 28, 0.42);
+}
+
+.graphite-pass-elev {
+  background-color: #1C2028;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Ticket perforation seam */
+.ticket-perforation {
+  position: relative;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.ticket-notch-left,
+.ticket-notch-right {
+  position: absolute;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #F6F5F1;
+  pointer-events: none;
+}
+
+.ticket-notch-left {
+  left: -24px;
+  box-shadow: inset -1px 0 0 rgba(24, 23, 21, 0.14);
+}
+
+.ticket-notch-right {
+  right: -24px;
+  box-shadow: inset 1px 0 0 rgba(24, 23, 21, 0.14);
+}
+
+/* Industrial-mechanical GPU-only motion primitives (Core Functional tier) */
+@keyframes mech-settle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mech-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-shimmer-slide {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.page-settle {
+  animation: mech-settle var(--dur-func-page) var(--ease-mechanical) backwards;
+}
+
+.toast-enter {
+  animation: mech-toast-in var(--dur-control) var(--ease-mechanical) backwards;
+}
+
+/* Ephemeral Overlay Surface (<= 4px scrim, prefixed for WebKit, single composite transition) */
+.overlay-scrim {
+  background-color: rgba(20, 23, 28, 0.52);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transform: translateZ(0);
+  transition: opacity 200ms var(--ease-mechanical);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .overlay-scrim {
+    background-color: rgba(20, 23, 28, 0.72);
+  }
+}
+
+.overlay-sheet {
+  transition:
+    transform var(--dur-modal) var(--ease-mechanical),
+    opacity 190ms var(--ease-mechanical);
+}
+
+.overlay-modal {
+  transition:
+    transform var(--dur-modal) var(--ease-mechanical),
+    opacity 190ms var(--ease-mechanical);
+}
+
+.combobox-panel {
+  transition:
+    transform var(--dur-control) var(--ease-mechanical),
+    opacity var(--dur-control) var(--ease-mechanical);
+}
+
+/* Collapsible grid rows disclosure */
+.collapsible-grid {
+  display: grid;
+  transition:
+    grid-template-rows 200ms var(--ease-mechanical),
+    opacity 180ms var(--ease-mechanical);
+}
+
+/* GPU-only translateX skeleton shimmer (rendered strictly during Loading state) */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #E3E0D6;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(252, 251, 248, 0) 0%,
+    rgba(252, 251, 248, 0.65) 50%,
+    rgba(252, 251, 248, 0) 100%
+  );
+  animation: mech-shimmer-slide 1.25s linear infinite;
+}
+
+.skeleton-shimmer-dark {
+  position: relative;
+  overflow: hidden;
+  background-color: #20252F;
+}
+
+.skeleton-shimmer-dark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: mech-shimmer-slide 1.25s linear infinite;
+}
+
+/* Safe area helpers */
+.pt-safe-top {
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+
+.pb-safe-bottom {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.pb-sheet-safe {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .pt-safe-top {
+    padding-top: 12px;
+  }
+  .pb-safe-bottom {
+    padding-bottom: 10px;
+  }
+}
+
+/* Subtle custom scrollbar inside phone viewport */
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(24, 23, 21, 0.18);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

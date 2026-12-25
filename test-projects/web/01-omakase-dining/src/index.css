@@ -1,0 +1,436 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Warm Archival Paper OKLCH Tinted Neutrals */
+  --paper-canvas: #F7F5F0;
+  --paper-band: #EFECE4;
+  --paper-elevated: #FCFBF8;
+  --paper-inset: #E8E3D8;
+  --hairline: rgba(28, 25, 22, 0.10);
+  --hairline-strong: rgba(28, 25, 22, 0.18);
+
+  /* Calibrated WCAG AA Ink Hierarchy (>= 4.5:1 on paper canvas & band) */
+  --ink-primary: #1A1816;
+  --ink-secondary: #4F4943;
+  --ink-muted: #665E57;
+
+  /* Single Warm Lacquer-Terracotta Domain Accent (<= 10% viewport) */
+  --accent: #8C3D28;
+  --accent-hover: #73301E;
+  --accent-soft: rgba(140, 61, 40, 0.08);
+  --accent-border: rgba(140, 61, 40, 0.24);
+  --error-ink: #9A2C1F;
+  --error-surface: rgba(154, 44, 31, 0.07);
+
+  /* Unified Motion Archetype: Architectural Editorial */
+  --motion-style: architectural-editorial;
+  --ease-editorial: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-style: var(--ease-editorial);
+  --dur-micro: 160ms;
+  --dur-region: 460ms;
+  --dur-modal: 280ms;
+  --dur-curtain: 540ms;
+  --header-h: 64px;
+}
+
+@layer base {
+  html {
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
+    overflow-x: clip;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, .font-display-optical {
+    font-family: 'Lora', Georgia, serif;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+}
+
+/* Section cadence & scroll anchor offset */
+.editorial-section {
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  scroll-margin-top: calc(var(--header-h) + 12px);
+}
+
+/* Sticky top header: opaque fallback + calibrated <= 10px WebKit-safe blur */
+.editorial-header {
+  background-color: rgba(247, 245, 240, 0.96);
+  transform: translateZ(0);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .editorial-header {
+    background-color: rgba(247, 245, 240, 0.86);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.editorial-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--hairline-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-style);
+}
+
+.editorial-header[data-stuck='true']::after {
+  opacity: 1;
+}
+
+/* Architectural Editorial Directional & Curtain Reveals */
+@keyframes ed-from-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ed-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ed-curtain {
+  from {
+    opacity: 0.4;
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+
+.reveal-pending {
+  opacity: 0;
+}
+
+.reveal-active[data-dir='from-top'] {
+  animation: ed-from-top var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active[data-dir='from-left'] {
+  animation: ed-from-left var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active[data-dir='from-right'] {
+  animation: ed-from-right var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active[data-dir='from-bottom'] {
+  animation: ed-from-bottom var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active[data-dir='fade'] {
+  animation: ed-fade var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active[data-dir='curtain'] {
+  animation: ed-curtain var(--dur-curtain) var(--ease-style) backwards;
+}
+
+/* Tier 2 Functional / Tab / Filter / Season crossfade (<= 4px, backwards fill -> transform: none) */
+@keyframes ed-page-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-transition-enter {
+  animation: ed-page-settle 140ms var(--ease-style) backwards;
+}
+
+.craft-caption-fade {
+  animation: ed-fade 200ms var(--ease-style) backwards;
+}
+
+/* Interactive Media Card: calm in-frame optical zoom & quiet sliding cue */
+.media-card-img {
+  transform: scale(1) translateZ(0);
+  transition: transform 440ms var(--ease-style);
+}
+
+.group:hover .media-card-img,
+.group:focus-visible .media-card-img {
+  transform: scale(1.04) translateZ(0);
+}
+
+.media-card-cue {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: transform 280ms var(--ease-style), opacity 220ms var(--ease-style);
+}
+
+.group:hover .media-card-cue,
+.group:focus-visible .media-card-cue {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (hover: none) {
+  .media-card-cue {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Overlay Surface & Combobox mounted GPU transitions (single declaration, zero override) */
+.overlay-scrim {
+  background-color: rgba(26, 24, 22, 0.44);
+  opacity: 0;
+  transition: opacity 190ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .overlay-scrim {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+}
+
+.overlay-scrim[data-state='open'] {
+  opacity: 1;
+  transition: opacity 240ms var(--ease-style);
+}
+
+.overlay-panel-center {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.985);
+  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.overlay-panel-center[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform var(--dur-modal) var(--ease-style), opacity 220ms var(--ease-style);
+}
+
+@media (max-width: 639px) {
+  .overlay-panel-center {
+    transform: translate3d(0, 28px, 0);
+  }
+  .overlay-panel-center[data-state='open'] {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.combobox-menu {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  transition: transform 180ms var(--ease-style), opacity 160ms var(--ease-style);
+}
+
+.combobox-menu[data-side='top'] {
+  transform: translate3d(0, 6px, 0) scale(0.985);
+}
+
+.combobox-menu[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Collapsible grid-template-rows disclosure */
+.collapsible-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms var(--ease-style), opacity 200ms var(--ease-style);
+}
+
+.collapsible-body[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Scroll-coupled Craft Narrative layers driven strictly via CSS vars */
+.craft-curtain-layer {
+  transform: translateZ(0);
+}
+
+.craft-curtain-2 {
+  clip-path: inset(calc((1 - var(--ch2-p, 0)) * 100%) 0 0 0);
+}
+
+.craft-curtain-3 {
+  clip-path: inset(calc((1 - var(--ch3-p, 0)) * 100%) 0 0 0);
+}
+
+.craft-plate-scale-1 {
+  transform: scale(calc(1.06 - 0.06 * var(--ch1-p, 0))) translateZ(0);
+}
+
+.craft-plate-scale-2 {
+  transform: scale(calc(1.07 - 0.07 * var(--ch2-p, 0))) translateZ(0);
+}
+
+.craft-plate-scale-3 {
+  transform: scale(calc(1.07 - 0.07 * var(--ch3-p, 0))) translateZ(0);
+}
+
+.craft-parallax-plate {
+  transform: translate3d(0, calc((0.5 - var(--scroll-p, 0)) * 18px), 0);
+}
+
+.craft-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p, 0));
+}
+
+/* Geometry-matched GPU translateX shimmer for loading skeletons */
+@keyframes gpu-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--paper-inset);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(252, 251, 248, 0.58) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: gpu-shimmer 1.35s var(--ease-style) infinite;
+}
+
+/* Button icon spin for active loading state only */
+@keyframes icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-icon-spin {
+  animation: icon-spin 0.8s linear infinite;
+}
+
+/* Focus ring & touch behavior */
+.focus-editorial:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button, a {
+  touch-action: manipulation;
+}
+
+/* Mandatory prefers-reduced-motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pending {
+    opacity: 1;
+  }
+  .reveal-active[data-dir],
+  .page-transition-enter,
+  .craft-caption-fade,
+  .skeleton-shimmer::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .media-card-img,
+  .media-card-cue,
+  .overlay-scrim,
+  .overlay-panel-center,
+  .combobox-menu,
+  .collapsible-body,
+  .editorial-header::after {
+    transition-duration: 0.01ms !important;
+  }
+  .craft-curtain-2,
+  .craft-curtain-3 {
+    clip-path: none !important;
+  }
+  .craft-desktop-stage {
+    display: none !important;
+  }
+  .craft-inline-media {
+    display: block !important;
+  }
+  .craft-plate-scale-1,
+  .craft-plate-scale-2,
+  .craft-plate-scale-3,
+  .craft-parallax-plate {
+    transform: none !important;
+  }
+}

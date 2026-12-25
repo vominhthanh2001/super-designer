@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Super-Designer Static Anti-Slop UI Auditor
-Zero-dependency Python linter verifying UI code against 50 static rules covering
-65 cataloged AI Agent & Awwwards-over-usability failure modes across Desktop,
-Mobile, WebKit/Safari, iOS, and Android.
+Zero-dependency Python linter verifying UI code against 51 static rules covering
+66 cataloged AI Agent & Awwwards-over-usability failure modes (including
+Zone-Purpose Motion Restraint) across Desktop, Mobile, WebKit/Safari, iOS, and Android.
 
 Usage:
     python audit_ui.py <target_dir_or_file> [--json]
@@ -457,6 +457,9 @@ def audit_project(target: Path) -> dict:
     has_table = False
     has_table_toolkit = False
     copyable_sites = 0
+    lateral_reveal_sites = 0
+    reveal_item_sites = 0
+    is_mobile_shell = False
     class_usage: dict[str, set[str]] = {}
     class_counts: dict[str, int] = {}
 
@@ -481,7 +484,7 @@ def audit_project(target: Path) -> dict:
             has_safe_area = True
         if re.search(r"CopyableValue|navigator\.clipboard|execCommand\(['\"]copy['\"]\)", text):
             has_copyable = True
-        if re.search(r"PageTransition|ViewStage|RevealRegion|Collapsible|grid-template-rows|grid-rows-\[0fr\]", text):
+        if re.search(r"PageTransition|ViewStage|Collapsible|grid-template-rows|grid-rows-\[0fr\]", text):
             has_transition_primitive = True
         if re.search(r"RevealRegion|from-right|from-left|translateX\(", text):
             has_directional_reveal = True
@@ -520,6 +523,10 @@ def audit_project(target: Path) -> dict:
             has_table_toolkit = True
         if "/ui/" not in norm_rel and fp.suffix.lower() in {".tsx", ".jsx"}:
             copyable_sites += len(re.findall(r"<CopyableValue\b", text))
+            lateral_reveal_sites += len(re.findall(r"direction\s*=\s*[\"'`{]?\s*(?:from-left|from-right)", text))
+            reveal_item_sites += len(re.findall(r"<RevealItem\b", text))
+        if re.search(r"h-\[100dvh\]|sm:max-w-\[4[0-4]\dpx\]", text):
+            is_mobile_shell = True
 
         # Track duplicated long interactive primitive class strings outside ui/
         if fp.suffix.lower() in {".tsx", ".jsx", ".vue", ".svelte"} and "/ui/" not in norm_rel:
@@ -589,13 +596,20 @@ def audit_project(target: Path) -> dict:
             "Enterprise admin `DataTable` toolkit (Copy Column / CSV Import / bulk selection) leaked into a non-Operate (Experience/Read) site.",
             "Replace admin table chrome on customer-facing/editorial tables with a calm, domain-authentic ledger (zero checkboxes, zero CSV import, zero copy-column icons)."
         ))
-    if tsx_count >= 6 and has_transition_primitive and not has_directional_reveal:
+    is_experience_only = surface_mode == "experience" or (surface_mode is None and inferred_experience)
+    if tsx_count >= 6 and has_transition_primitive and is_experience_only and not has_directional_reveal:
         all_findings.append(Finding(
             "WARN", "monotonous-bottom-up-entrance", "<project>", 0,
-            "Entrance transitions lack region-specific horizontal/directional choreography (`RevealRegion` `from-left`/`from-right`).",
-            "Use `ui/RevealRegion` per layout zone (top: `from-top`/`fade`, left rail/copy: `from-left`, right hero/media/inspector: `from-right`, lists: `from-bottom`)."
+            "Showcase/Experience page lacks region-specific horizontal/directional choreography (`RevealRegion` `from-left`/`from-right`).",
+            "Use `ui/RevealRegion` in Showcase/Brand Presentation zones (top: `from-top`/`fade`, left copy: `from-left`, right hero/media: `from-right`/curtain)."
         ))
-    if tsx_count >= 6 and not has_smooth_scroll:
+    if surface_mode in ("operate", "read") and (lateral_reveal_sites >= 3 or reveal_item_sites >= 3):
+        all_findings.append(Finding(
+            "WARN", "over-animated-functional-zone", "<project>", 0,
+            f"Core Functional/Reading project (`data-surface-mode='{surface_mode}'`) overuses theatrical entrance reveals ({lateral_reveal_sites} lateral slides, {reveal_item_sites} staggered RevealItem cards).",
+            "Remove theatrical `from-left`/`from-right` slides and staggered `RevealItem` waterfalls from Core Functional/Reading zones; keep mount immediate or whisper-light (`<= 140ms` fade) and focus smooth motion strictly on page transitions, loading/offline/error states, and user-triggered overlays/controls."
+        ))
+    if tsx_count >= 6 and not has_smooth_scroll and not is_mobile_shell:
         all_findings.append(Finding(
             "WARN", "missing-smooth-scroll-inertia", "<project>", 0,
             "No desktop inertial smooth-scroll helper (`useSmoothScroll`) detected.",
@@ -822,7 +836,33 @@ def run_self_test() -> None:
         leak_ids = {f["rule_id"] for f in audit_project(root2)["findings"]}
         assert "admin-chrome-leak-in-experience-mode" in leak_ids, f"Self-test missed admin-chrome-leak-in-experience-mode: {leak_ids}"
 
-    print(f"SELF-TEST PASSED: caught all {len(expected) + 18} static, scroll, surface-mode, overlay, header & brand-logo rules with 0 false positives on clean UI.")
+    # Verify Zone-Purpose Motion: quiet Operate/Read passes without lateral reveals; over-animated Operate/Read is flagged
+    with tempfile.TemporaryDirectory() as tmp3:
+        root3 = Path(tmp3)
+        (root3 / "src" / "components" / "ui").mkdir(parents=True)
+        (root3 / "index.html").write_text(
+            '<html data-surface-mode="operate"><head>'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+            '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg/>"></head></html>', encoding="utf-8"
+        )
+        (root3 / "src" / "index.css").write_text(":root { --motion-style: operational-instrument; }\n@media (prefers-reduced-motion: reduce) {}", encoding="utf-8")
+        (root3 / "src" / "components" / "ui" / "BrandLogo.tsx").write_text("export const BrandLogo = () => <svg />;", encoding="utf-8")
+        (root3 / "src" / "components" / "ui" / "PageTransition.tsx").write_text("export const PageTransition = () => <div className='h-[100dvh]' />;", encoding="utf-8")
+        (root3 / "src" / "components" / "ui" / "CopyableValue.tsx").write_text("export const CopyableValue = () => <span />;", encoding="utf-8")
+        for i in range(6):
+            (root3 / "src" / f"Screen{i}.tsx").write_text("export const S = () => <PageTransition />;", encoding="utf-8")
+        quiet_op_ids = {f["rule_id"] for f in audit_project(root3)["findings"]}
+        assert "monotonous-bottom-up-entrance" not in quiet_op_ids, f"False positive lateral reveal forced on Operate app: {quiet_op_ids}"
+        assert "over-animated-functional-zone" not in quiet_op_ids, f"False positive over-animated warning on quiet Operate app: {quiet_op_ids}"
+        assert "missing-smooth-scroll-inertia" not in quiet_op_ids, f"False positive desktop smooth-scroll forced on mobile shell: {quiet_op_ids}"
+        (root3 / "src" / "Noisy.tsx").write_text(
+            "export const N = () => <><RevealRegion direction='from-left' /><RevealRegion direction='from-right' /><RevealRegion direction='from-left' /></>;",
+            encoding="utf-8",
+        )
+        noisy_ids = {f["rule_id"] for f in audit_project(root3)["findings"]}
+        assert "over-animated-functional-zone" in noisy_ids, f"Self-test missed over-animated-functional-zone: {noisy_ids}"
+
+    print(f"SELF-TEST PASSED: caught all {len(expected) + 22} static, zone-motion, scroll, surface-mode, overlay, header & brand-logo rules with 0 false positives on clean UI.")
 
 
 def main() -> int:

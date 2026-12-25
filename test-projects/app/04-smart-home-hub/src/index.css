@@ -1,0 +1,256 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Unified Style Motion Archetype: Operational Instrument */
+  --motion-style: operational-instrument;
+  --ease-instrument: cubic-bezier(0.2, 0, 0, 1);
+  --ease-style: var(--ease-instrument);
+  --dur-micro: 110ms;
+  --dur-page: 130ms;
+  --dur-modal: 220ms;
+
+  /* Cool mineral-stone OKLCH-calibrated Material 3 tonal surfaces */
+  --bg-studio: #E5EAE8;
+  --bg-canvas: #F3F5F4;
+  --bg-surface: #E8EDEB;
+  --bg-surface-high: #DCE3E0;
+  --bg-elevated: #FAFBFB;
+
+  /* WCAG AA ink hierarchy */
+  --ink-1: #131B1E;
+  --ink-2: #3A494E;
+  --ink-3: #4F6167;
+
+  /* Single calm architectural cobalt-slate accent */
+  --accent: #25587B;
+  --accent-hover: #1D4866;
+  --accent-soft: #DAE6EF;
+  --accent-ink: #173D57;
+
+  /* Hairline structural borders */
+  --line: rgba(18, 26, 29, 0.10);
+  --line-strong: rgba(18, 26, 29, 0.18);
+
+  /* Operate-mode semantic status tones (WCAG AA) */
+  --ok-bg: #DFEDE6;
+  --ok-ink: #195136;
+  --ok-dot: #20724B;
+
+  --warn-bg: #F3E9D8;
+  --warn-ink: #6D450B;
+  --warn-dot: #A96B14;
+
+  --bad-bg: #F4E0E0;
+  --bad-ink: #7F2121;
+  --bad-dot: #B93232;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    color: var(--ink-1);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  input,
+  [role='button'],
+  [role='tab'],
+  [role='switch'] {
+    touch-action: manipulation;
+  }
+}
+
+/* Safe-area helpers */
+.safe-pt {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
+.safe-pb {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.safe-sheet-pb {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+/* Operational Instrument functional transitions (quiet opacity settle + toast entry) */
+@keyframes inst-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes inst-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-fade {
+  animation: inst-fade var(--dur-page) var(--ease-style) backwards;
+}
+
+/* Strictly for Undo / offline rollback snackbar in ToastHost */
+.reveal-from-bottom {
+  animation: inst-from-bottom var(--dur-modal) var(--ease-style) backwards;
+}
+
+/* GPU-only linear shimmer for loading skeletons (strictly transform translateX) */
+@keyframes skeleton-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 251, 251, 0.65) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.35s var(--ease-style) infinite;
+}
+
+/* Single unified GPU transition helpers (avoids duplicate transition-* utility overrides) */
+.overlay-scrim {
+  transition: opacity var(--dur-modal) var(--ease-style);
+}
+
+.overlay-sheet {
+  transition:
+    transform var(--dur-modal) var(--ease-style),
+    opacity var(--dur-modal) var(--ease-style);
+}
+
+.combobox-menu {
+  transition:
+    transform 160ms var(--ease-style),
+    opacity 160ms var(--ease-style);
+}
+
+.collapsible-grid {
+  display: grid;
+  transition:
+    grid-template-rows 200ms var(--ease-style),
+    opacity 200ms var(--ease-style);
+}
+
+.icon-morph {
+  transition:
+    transform var(--dur-micro) var(--ease-style),
+    opacity var(--dur-micro) var(--ease-style);
+}
+
+/* Tactile Material 3 slider (48px touch zone, crisp track & calibrated thumb) */
+.m3-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.m3-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.m3-slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-high);
+  border: 1px solid var(--line);
+}
+
+.m3-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 3px solid var(--bg-elevated);
+  box-shadow: 0 2px 6px rgba(19, 27, 30, 0.25);
+}
+
+.m3-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-high);
+  border: 1px solid var(--line);
+}
+
+.m3-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 3px solid var(--bg-elevated);
+  box-shadow: 0 2px 6px rgba(19, 27, 30, 0.25);
+}
+
+.m3-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Quiet thin scrollbar inside phone body */
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(18, 26, 29, 0.16);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+}

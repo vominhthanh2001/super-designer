@@ -32,12 +32,20 @@ Match visual feedback strictly to elapsed duration:
 | **Drawer / Sheet / View Swap** | `220–320ms` | `cubic-bezier(0.32, 0.72, 0, 1)` | Overdamped deceleration (zero trampoline bounce) |
 | **Active Scan / Waveform / Progress** | `1200–1600ms` | `ease-in-out` | Active ONLY during live scan/stream—stops completely when paused/idle |
 
-### Region-Specific Directional Choreography (Ban Blanket Bottom-Up!)
-NEVER drag an entire page upward as a single bottom-up block. Pick exact GPU-safe entrance recipes per layout zone from the **Top 50 Trending Entrance Playbook** ([entrance-choreography-50.md](./entrance-choreography-50.md)) and match motion direction to each region's physical intent:
-- **Top Chrome / Header / Summary Strip:** `from-top` (`translateY(-6px) → 0`) or pure `fade` (`opacity 0 → 1`).
-- **Left Copy Column / Navigation / Filter Rail:** `from-left` (`translateX(-14px) → 0`).
-- **Right Product Hero / 3D Viewport / Map Stage / Spec Visual:** `from-right` (`translateX(18px) → 0`) or subtle optical scale (`scale(0.975) → 1`)—products glide horizontally into stage rather than rising from the floor!
-- **Vertical Data Lists / Feeds / Tables Below:** `from-bottom` (`translateY(8px) → 0`) strictly for vertical content stacks.
+### Zone-Purpose Motion Budget (Analyze Before Animating Any Region!)
+Before choosing entrance animations for ANY user's project, classify every screen and section by **user intent**, NOT just screen geometry:
+
+| Zone Purpose | Examples (Universal — Classify Each Project's Own Zones) | Entrance Choreography Rule | Where Smooth Motion Belongs |
+|---|---|---|---|
+| **Tier 1: Showcase / Brand Presentation Zone** | Hero banners, brand story chapters, product/artwork/portfolio exhibitions, editorial cover spreads, scroll-coupled storytelling stages | **Expressive & Style-Matched:** Directional `ui/RevealRegion` (`from-left`, `from-right`, shutter/curtain `clip-path`), viewport-staggered `RevealItem` (`index * 45ms`, cap `240ms`), and scroll-coupled `--scroll-p`. Never blanket bottom-up across the whole page! | Both viewport/scroll reveals AND interactive details (`InteractiveMediaCard`, modals, smooth anchor glide). |
+| **Tier 2: Core Functional / Task / Reading Zone** | Dashboards, data tables, search/filter toolbars, forms, checkouts, wallets, device controllers, maps/trackers, daily mobile utility tabs, long-form reading sections | **Quiet & Immediate (BAN Theatrical Slides):** **NO** `from-left`/`from-right` flying panels and **NO** staggered `RevealItem` card waterfalls! Mount immediately (`0ms`) or use a whisper-light `100–140ms` opacity fade (`<= 4px` max). | Strictly **task-driven state & disclosure feedback**: quiet `PageTransition` route/tab crossfade (`120–160ms`), loading skeletons & inline `Icon → Spinner → Check/Alert` button morphs, offline/error/empty/role-locked transitions, and user-triggered `Combobox`, `Collapsible`, `OverlaySurface` (modal/drawer/bottom-sheet), and optimistic toggles. |
+
+### Region-Specific Directional Choreography (Apply ONLY to Tier 1 Showcase Zones!)
+Inside **Showcase / Brand Presentation Zones**, never drag an entire page upward as a single bottom-up block. Pick GPU-safe entrance recipes from the **Top 50 Trending Entrance Playbook** ([entrance-choreography-50.md](./entrance-choreography-50.md)) matching each showcase region's physical intent:
+- **Showcase Header / Eyebrow:** `from-top` (`translateY(-6px) → 0`) or pure `fade` (`opacity 0 → 1`).
+- **Showcase Left Editorial Copy:** `from-left` (`translateX(-14px) → 0`).
+- **Showcase Right Hero Visual / 3D Stage / Architectural Plate:** `from-right` (`translateX(18px) → 0`), shutter/curtain `clip-path`, or subtle optical scale (`scale(0.975) → 1`).
+- **Showcase Product / Exhibition Galleries:** Viewport-staggered `RevealItem` (`index * 45ms`, capped `240ms`) — **never** on operational lists, control grids, or search/filter toolbars!
 - Always use `animation-fill-mode: backwards` so settled elements carry `transform: none` (never trapping `position: fixed` descendants).
 
 ### Desktop Inertial Smooth Scroll & Top 10 Scroll Choreography

@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --motion-style: optical-spatial;
+  --ease-optical: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-style: var(--ease-optical);
+  --dur-micro: 140ms;
+  --dur-page: 130ms;
+  --dur-modal: 260ms;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-optical-sizing: auto;
+    color: #131a18;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input {
+    touch-action: manipulation;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top-pad {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
+.safe-bottom-pad {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.safe-sheet-pad {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+/* Ephemeral overlay scrim (capped <= 4px WebKit-safe blur) */
+.optical-scrim {
+  background-color: rgba(19, 26, 24, 0.38);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  transform: translateZ(0);
+  transition: opacity var(--dur-modal) var(--ease-style);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .optical-scrim {
+    background-color: rgba(19, 26, 24, 0.56);
+  }
+}
+
+/* Optical-spatial single-stage overlay sheet & modal transitions */
+.optical-sheet {
+  transition:
+    transform var(--dur-modal) var(--ease-style),
+    opacity var(--dur-modal) var(--ease-style);
+}
+
+.optical-popover {
+  transition:
+    transform var(--dur-micro) var(--ease-style),
+    opacity var(--dur-micro) var(--ease-style);
+}
+
+/* Quiet functional view/state crossfade (<= 140ms, <= 4px settle, backwards => transform: none) */
+@keyframes optical-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Ephemeral Undo / error toast entrance */
+@keyframes optical-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-enter {
+  animation: optical-page-enter var(--dur-page) var(--ease-style) backwards;
+}
+
+.toast-enter {
+  animation: optical-toast-enter 180ms var(--ease-style) backwards;
+}
+
+/* GPU-only translateX shimmer for geometry-matched loading skeletons */
+@keyframes optical-shimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.shimmer-bar {
+  position: relative;
+  overflow: hidden;
+  background-color: #e4ebe8;
+}
+
+.shimmer-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(250, 251, 251, 0) 0%,
+    rgba(250, 251, 251, 0.72) 50%,
+    rgba(250, 251, 251, 0) 100%
+  );
+  animation: optical-shimmer 1.35s var(--ease-style) infinite;
+}
+
+/* Smooth CSS Grid Collapsible */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 210ms var(--ease-style),
+    opacity 180ms var(--ease-style);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Subtle horizontal pill scrollbar hide without trapping scroll */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .shimmer-bar::after {
+    animation: none !important;
+    opacity: 0;
+  }
+}
