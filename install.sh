@@ -24,6 +24,20 @@ for entry in "${TARGETS[@]}"; do
   echo "[OK] Installed Super-Designer -> $agent: $dest"
 done
 
+# Install `sd` CLI shim into $HOME/.local/bin
+BIN_DIR="$HOME/.local/bin"
+mkdir -p "$BIN_DIR"
+SD_SCRIPT="$HOME/.agents/skills/super-designer/scripts/sd.py"
+cat > "$BIN_DIR/sd" <<EOF
+#!/usr/bin/env bash
+exec python3 "$SD_SCRIPT" "\$@"
+EOF
+chmod +x "$BIN_DIR/sd"
+echo "[OK] Installed CLI command 'sd' -> $BIN_DIR/sd"
+
 if [[ "${1:-}" == "--verify" ]]; then
-  python3 "$HOME/.gemini/config/skills/super-designer/scripts/audit_ui.py" --self-test
+  SCRIPTS_DIR="$HOME/.agents/skills/super-designer/scripts"
+  python3 "$SCRIPTS_DIR/audit_ui.py" --self-test
+  python3 "$SCRIPTS_DIR/benchmark_ui.py" --self-test
+  python3 "$SCRIPTS_DIR/sd.py" --self-test
 fi

@@ -1,20 +1,31 @@
-# Quick Lazy Commands (`sd <command>`)
+# Quick Commands — IDE / AI Chat & Terminal CLI
 
-Built for fast, zero-prompt-engineering workflows. Whenever the user invokes any `sd <command>` (or its Vietnamese alias), **execute the full workflow autonomously** without asking unnecessary follow-up questions, run the real verification scripts, and return a concise structured report.
+## 1. IDE / AI Chat Commands (Claude Code · OpenAI Codex · Gemini · Antigravity)
 
-## Command Router
+Type `/super-designer <command>` or short `sd <command>` (or Vietnamese alias) directly in the IDE/chat box. The agent executes the full workflow autonomously and returns a concise structured report.
 
-| Command | Vietnamese Alias | Scope (Read vs. Edit) | Autonomous Execution Pipeline | Structured Report Returned |
+| IDE / Chat Command | Vietnamese Alias | Scope | Autonomous Pipeline | Report Returned |
 |---|---|---|---|---|
-| **`sd build <idea>`** | `sd tạo <mô tả>` | Creates project | Step 0 Contract (`data-audience`, `data-surface-mode`, `--motion-style`, Zone-Purpose Motion Map) → build full UI + `src/components/ui/` primitives + bespoke `<BrandLogo />`/favicon → `npm run build` → `audit_ui.py` → serve & run `benchmark_ui.py` (**Chrome + Edge**, `1440×900` + `375×812`) → fix any `FAIL`/`ERROR` & re-measure | Live URL, 3-line summary, **Đạt / Chưa đạt** table (Chrome & Edge FPS + audit) |
-| **`sd renew <dir>`** | `sd làm mới <thư mục>` | Edits project | Read existing app → redesign layout, data expression (Human-First, verdict-first, full-bleed maps, clean headers, ZERO QA simulator chrome), motion scoping & primitives → `npm run build` → `audit_ui.py` → `benchmark_ui.py` (**Chrome + Edge**) → fix blockers | Before → After highlights, live URL, Chrome vs Edge benchmark table |
-| **`sd verify <url/dir>`** | `sd kiểm tra <url/thư mục>` | **Read-only** (never edits code) | Run `audit_ui.py` (if dir given) + run `benchmark_ui.py --engines chrome,msedge --viewports desktop,mobile` on live URL (start local static server briefly if only `dist/` given) | Mandatory 4-part report: **Đạt / Chưa đạt · Lỗi gì (số liệu Chrome & Edge) · Nguyên nhân · Cách khắc phục** |
-| **`sd fix <dir> [url]`** | `sd sửa lỗi <thư mục>` | Edits & re-verifies | Run `sd verify` → fix all root causes (`ERROR`, Edge/Chrome FPS drops, blur/canvas leaks, overflow, overlap, diacritic clipping, alignment, QA chrome) → rebuild → re-run `audit_ui.py` + `benchmark_ui.py` until PASS | Before → After violation ledger with post-fix Chrome & Edge numbers |
-| **`sd bench <url...>`** | `sd đo fps <url...>` | **Read-only** (performance focus) | Run `benchmark_ui.py --engines chrome,msedge --viewports desktop,mobile` across 1 or more URLs focusing on active-scroll FPS, p95/max frame time, long frames `> 50ms`, **Edge vs Chrome FPS delta**, blur/canvas/will-change budget, and idle animation leaks | Side-by-side **Chrome vs Edge FPS** table + root cause & fix for every drop |
-| **`sd humanize <dir>`** | `sd dễ hiểu <thư mục>` | Edits copy & data UX | Apply `references/human-first-data-expression.md` across views (verdict before numbers, plain language, story-first charts with 1 benchmark line, ≤ 3 cues/card, remove QA simulators & clutter) → `npm run build` + `audit_ui.py` | Concise Before → After data-expression list + audit status |
-| **`sd score <dir> [url]`** | `sd chấm điểm <thư mục>` | **Read-only** | Run `audit_ui.py` + `benchmark_ui.py` (Chrome + Edge) + score all 10 dimensions (`/100`, pass `≥ 85`) | Total score `/100`, 10-row compact breakdown, Top 3 highest-impact fixes |
+| `/super-designer build <idea>` *(or `sd build`)* | `sd tạo <mô tả>` | Creates project | Audience/Surface/Style lock → build UI + primitives + SVG logo → `npm run build` → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers | Live URL, 3-line summary, **Đạt / Chưa đạt** table |
+| `/super-designer renew <dir>` *(or `sd renew`)* | `sd làm mới <thư mục>` | Edits project | Redesign existing app (Human-First, verdict-first, full-bleed maps, clean headers, ZERO QA chrome) → build → audit → **Chrome + Edge** benchmark | Before → After summary, live URL, Chrome vs Edge table |
+| `/super-designer verify <url/dir>` *(or `sd verify`)* | `sd kiểm tra <url/thư mục>` | **Read-only** | Static `audit_ui.py` + live **Chrome & Edge** benchmark (`1440×900` + `375×812`, `4× CPU`) | **Đạt / Chưa đạt · Lỗi gì · Nguyên nhân · Cách khắc phục** |
+| `/super-designer fix <dir> [url]` *(or `sd fix`)* | `sd sửa lỗi <thư mục>` | Edits & re-verifies | Run verify → fix root causes (Edge/Chrome FPS, blur/canvas, overflow, overlap, diacritics, QA chrome) → rebuild & re-measure until PASS | Before → After ledger + post-fix Chrome & Edge numbers |
+| `/super-designer bench <url...>` *(or `sd bench`)* | `sd đo fps <url...>` | **Read-only** | Live **Chrome vs Microsoft Edge** active-stress FPS, `p95`/`max` frame time, `>50ms` frames, Edge delta, blur/canvas/idle budget | Side-by-side Chrome vs Edge FPS table + cause & fix |
+| `/super-designer humanize <dir>` *(or `sd humanize`)* | `sd dễ hiểu <thư mục>` | Edits copy & data UX | Apply `references/human-first-data-expression.md` (verdict-first, plain verbs, story charts with 1 benchmark line, ≤ 3 cues/card, remove QA chrome) → build + audit | Before → After data-expression list + audit status |
+| `/super-designer score <dir> [url]` *(or `sd score`)* | `sd chấm điểm <thư mục>` | **Read-only** | `audit_ui.py` + Chrome/Edge benchmark + 10-dimension `/100` scorecard | Score `/100`, 10-row breakdown, Top 3 fixes |
 
-## Default Execution Rules (Keep It Lazy for the User)
-1. **Auto-infer missing defaults:** If the user passes only a directory to `sd verify` or `sd fix`, auto-serve its `dist/` (building first only if `dist/` is missing) on an ephemeral local port, run Chrome + Edge verification, and tear down the temporary server cleanly after measuring.
-2. **Never dump walls of raw logs:** Collapse clean gates into a compact **Đạt** line and spend attention only on **Chưa đạt / Cảnh báo** with exact measured numbers (`Chrome vs Edge`), root cause, and actionable fix.
-3. **Never touch files outside the target project:** `sd verify`, `sd bench`, and `sd score` are strictly read-only.
+## 2. Terminal CLI Commands (`sd`)
+
+Installed automatically into `~/.local/bin` by `install.ps1` (Windows) and `install.sh` (macOS/Linux):
+
+```bash
+sd audit <dir>                  # 48-rule static UI audit
+sd bench <url...>               # Live Google Chrome + Microsoft Edge benchmark (4x CPU)
+sd verify <dir> <url>           # Combined static audit + Chrome & Edge benchmark
+sd help                         # Print CLI & IDE command summary
+```
+
+## Execution Rules
+1. **Auto-infer missing defaults:** If only `<dir>` is passed to `verify` or `fix` in IDE chat, auto-serve `dist/` briefly (building if missing), benchmark on Chrome + Edge, and stop the temporary server afterward.
+2. **Concise reporting:** Summarize clean gates on one line; focus detail on failures/warnings with exact Chrome & Edge numbers, root cause, and code fix.
+3. **Read-only guarantees:** `verify`, `bench`, and `score` never modify source files.

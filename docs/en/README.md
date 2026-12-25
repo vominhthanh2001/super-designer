@@ -6,39 +6,18 @@
 > [🇨🇳 中文 (简体)](../zh/README.md) ([评测](../zh/review.md)) |
 > [Repo Root](../../README.md)
 
-A production UI/UX operating system built for **Claude Code**, **OpenAI Codex**, and **Google Gemini** across **Web**, **Desktop**, and **Mobile Apps** — powered by **Human-First Data Expression**, **Dual-Engine Chrome + Microsoft Edge Benchmarking**, and **7 One-Word Lazy Commands (`sd ...`)**.
+UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
-[![Watch Super-Designer v3.0 Full Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+[![Watch Super-Designer v3.0 Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
 
-## What v3.0 Fixes at the Root
-
-- **"Engineer-Brain" AI Interfaces:** Stops dumping raw telemetry (`120kW`, `HRV 68 ms`, `1.42 kW`, `REM`, `PNR`) onto everyday users before answering their 2-second human question.
-- **"Map-in-a-Box" & Developer Chrome Leaks:** Replaces cramped `240px` boxed maps with full-bleed spatial canvases + 1 floating search pill + 3-detent GPU bottom sheets, and bans developer/QA simulator dropdowns (`Online / Live Data / Test Mode`) across all user-facing UIs.
-- **Hidden Microsoft Edge FPS Drops:** Benchmarks live active scroll & hover under `4× CPU` stress on **both Google Chrome and Microsoft Edge**, exposing Windows DirectComposition blur readbacks, oversized canvas textures, and smooth-scroll clashes before release.
-- **Prompt Fatigue:** Replaces repetitive multi-paragraph UI instructions with **7 short `sd` commands** that run the full build, audit, and dual-engine benchmark automatically.
-
-## 7 Built-In Lazy Commands (`sd <command>`)
-
-| Command | Mode | What the Agent Executes & Reports |
-|---|---|---|
-| `sd build <idea>` | Create | Audience/Surface/Style lock → full UI + primitives + bespoke SVG logo → build → 48-rule audit → **Chrome + Edge** benchmark → auto-fix blockers |
-| `sd renew <dir>` | Redesign | Redesigns an existing app to Human-First & Anti-Slop standards, strips QA chrome → build → audit → Chrome + Edge report |
-| `sd verify <url/dir>` | Read-only | Static audit + live **Chrome & Edge** benchmark (`1440×900` & `375×812`) → **Pass/Fail · Exact Metric · Root Cause · Concrete Fix** |
-| `sd fix <dir> [url]` | Fix + Verify | Runs `sd verify` → fixes every blocker, Edge FPS drop, overlap, overflow & diacritic clip → rebuilds & re-verifies live |
-| `sd bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS, `p95`/`max` frame time, `>50ms` frames, and blur/canvas budgets |
-| `sd humanize <dir>` | Copy & Data | Converts technical/engineer-brain copy into 2-second human verdicts, story-first charts (1 benchmark line) & ≤ 3 cues/card |
-| `sd score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact improvements |
-
-## Full 10-Project Showcase & Chrome/Edge Benchmark
-
-👉 **[Open the English 10-Project Review & Benchmark Report](./review.md)**
+👉 **[Open the 10-Project Review & Chrome/Edge Benchmark Report (English)](./review.md)**
 
 ![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)
 
-## Quick Install
+## Install
 
 ```powershell
-# Windows (PowerShell) — installs to Claude Code, Codex, .agents & Gemini
+# Windows (PowerShell) — installs skill for Claude, Codex, .agents, Gemini & `sd` CLI
 .\install.ps1 -Verify
 ```
 
@@ -47,10 +26,28 @@ A production UI/UX operating system built for **Claude Code**, **OpenAI Codex**,
 bash ./install.sh --verify
 ```
 
-```bash
-# Static 48-rule audit
-python skill/super-designer/scripts/audit_ui.py <project-dir>
+## IDE / AI Chat Commands
 
-# Real Dual-Engine Chrome + Microsoft Edge benchmark (4x CPU laptop stress)
-python skill/super-designer/scripts/benchmark_ui.py --url http://127.0.0.1:4201/ --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4
+Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity** (using `/super-designer <command>` or short `sd <command>`):
+
+| IDE / Chat Command | Mode | Action |
+|---|---|---|
+| `/super-designer build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
+| `/super-designer renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
+| `/super-designer verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
+| `/super-designer fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
+| `/super-designer bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
+| `/super-designer humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
+| `/super-designer score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
+
+## Terminal CLI Commands (`sd`)
+
+Run from any project directory after installing:
+
+```bash
+sd audit <project-dir>                         # 48-rule static UI audit
+sd bench http://127.0.0.1:4201/                # Live Google Chrome + Microsoft Edge benchmark (4x CPU)
+sd verify <project-dir> http://127.0.0.1:4201/ # Combined static audit + Chrome & Edge benchmark
+sd help                                        # Print CLI & IDE commands
+python serve_all.py                            # Serve all 10 showcase apps locally (4191-4195 & 4201-4205)
 ```
