@@ -21,20 +21,20 @@ BENCH = SCRIPTS_DIR / "benchmark_ui.py"
 
 HELP_TEXT = """Super-Designer CLI (sd)
 -----------------------
-Terminal CLI (chạy trực tiếp trong PowerShell / Bash):
-  sd audit <dir>                  Kiểm tra tĩnh 48 luật (audit_ui.py)
-  sd bench <url...>               Đo FPS thực tế Google Chrome + Microsoft Edge (4x CPU)
-  sd verify <dir> <url>           Chạy trọn bộ kiểm tra tĩnh + benchmark Chrome & Edge
-  sd help                         Hiển thị hướng dẫn này
+Terminal CLI (PowerShell / Bash):
+  sd audit <dir>                  48-rule static UI audit (audit_ui.py)
+  sd bench <url...>               Live Google Chrome + Microsoft Edge benchmark (4x CPU)
+  sd verify <dir> <url>           Combined static audit + Chrome & Edge benchmark
+  sd help                         Show this help message
 
 IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
-  /super-designer build <mô tả>       (hoặc: sd build <mô tả>)
-  /super-designer renew <thư mục>     (hoặc: sd renew <thư mục>)
-  /super-designer verify <url/dir>    (hoặc: sd verify <url/dir>)
-  /super-designer fix <dir> [url]     (hoặc: sd fix <dir> [url])
-  /super-designer bench <url...>      (hoặc: sd bench <url...>)
-  /super-designer humanize <dir>      (hoặc: sd humanize <dir>)
-  /super-designer score <dir> [url]   (hoặc: sd score <dir> [url])
+  /super-designer build <idea>        (or: sd build <idea>)
+  /super-designer renew <dir>         (or: sd renew <dir>)
+  /super-designer verify <url/dir>    (or: sd verify <url/dir>)
+  /super-designer fix <dir> [url]     (or: sd fix <dir> [url])
+  /super-designer bench <url...>      (or: sd bench <url...>)
+  /super-designer humanize <dir>      (or: sd humanize <dir>)
+  /super-designer score <dir> [url]   (or: sd score <dir> [url])
 """
 
 
@@ -44,13 +44,13 @@ def build_command(argv: list[str]) -> list[str]:
     cmd, rest = argv[0].lower(), argv[1:]
     if cmd in ("audit", "check"):
         if not rest:
-            raise ValueError("Thiếu đường dẫn thư mục: sd audit <project-dir>")
+            raise ValueError("Missing directory path: sd audit <project-dir>")
         return [sys.executable, str(AUDIT), *rest]
     if cmd in ("bench", "fps"):
         urls = [a for a in rest if a.startswith(("http://", "https://"))]
         flags = [a for a in rest if not a.startswith(("http://", "https://"))]
         if not urls and "--url" not in flags:
-            raise ValueError("Thiếu URL: sd bench http://127.0.0.1:4201/")
+            raise ValueError("Missing URL: sd bench http://127.0.0.1:4201/")
         out = [sys.executable, str(BENCH)]
         for u in urls:
             out.extend(["--url", u])
@@ -66,7 +66,7 @@ def build_command(argv: list[str]) -> list[str]:
         if dirs and not urls:
             return [sys.executable, str(AUDIT), dirs[0], *flags]
         if not urls:
-            raise ValueError("Dùng: sd verify <dir> <url> hoặc sd verify <dir>")
+            raise ValueError("Usage: sd verify <dir> <url> or sd verify <dir>")
         out = [sys.executable, str(BENCH)]
         if dirs:
             out.extend(["--project-dir", dirs[0]])
@@ -76,7 +76,7 @@ def build_command(argv: list[str]) -> list[str]:
             out.extend(["--cpu-throttle", "4"])
         out.extend(flags)
         return out
-    raise ValueError(f"Lệnh CLI không hợp lệ: '{cmd}'. Gõ `sd help` để xem lệnh CLI & IDE.")
+    raise ValueError(f"Unknown CLI command: '{cmd}'. Run `sd help` to see CLI & IDE commands.")
 
 
 def run_self_test() -> None:
