@@ -48,7 +48,8 @@ bash ./install.sh --verify
 # 在 IDE / AI 对话框中（Claude Code · Codex · Gemini · Antigravity）：
 /super-designer-build 现代男士理发店在线预约网页
 /super-designer-renew ./my-app
-/super-designer-fix ./my-app http://127.0.0.1:5173/
+/super-designer-review ./my-app
+/super-designer-fix ./my-app
 ```
 
 ```bash
@@ -69,11 +70,8 @@ python serve_all.py                           # 本地启动全部 10 个示例�
 | IDE 对话指令 | 模式 | 执行内容 |
 |---|---|---|
 | `/super-designer-build <需求>` | 新建 | 完整构建 UI → 48 项静态审计 → **Chrome + Edge** 实测 → 自动修复阻塞项 |
-| `/super-designer-renew <目录>` | 焕新 | 按易懂表达重构旧项目、清除 QA 残留 → 构建并复测 |
-| `/super-designer-verify <URL/目录>` | 只读 | 48 项审计 + **Chrome & Edge** 双引擎基准 → 输出达标/未达标、根因与修复方案 |
+| `/super-designer-renew <目录>` | 焕新 | 按易懂表达重构并优化旧项目（2 秒结论、清除 QA 残留）→ 构建并复测 |
+| `/super-designer-review <目录> [URL]` | 只读 | 全量前端代码审查 + 48 项审计 + **Chrome & Edge** 基准 → `/100` 评分与 **问题 · 根因 · 修复方案 · 预期结果** |
 | `/super-designer-fix <目录> [URL]` | 修复并复测 | 自动检测并根治报错、Edge 掉帧、遮挡与裁切 → 重新构建验证 |
-| `/super-designer-bench <URL...>` | 只读 | 对比 **Chrome 与 Microsoft Edge** 4× CPU 负载下的真实 FPS 与特效开销 |
-| `/super-designer-humanize <目录>` | 表达优化 | 将工程腔界面转为 2 秒可读结论、单参考线图表与精简卡片 |
-| `/super-designer-score <目录> [URL]` | 只读 | 10 维度 `/100` 评分 + Top 3 优先修复建议 |
 
 ![Super-Designer v3.0 10 个真实项目全景](../media/00-showcase-collage.png)

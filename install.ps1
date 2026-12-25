@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-  Installs Super-Designer and all 7 hyphenated sub-skills (super-designer-build/renew/verify/
-  fix/bench/humanize/score) for Claude Code, OpenAI Codex, Google Gemini / Antigravity,
-  and installs the `sd` terminal CLI shim into $HOME\.local\bin.
+  Installs the 5 lean Super-Designer skills (super-designer + super-designer-build/renew/
+  review/fix) for Claude Code, OpenAI Codex, Google Gemini / Antigravity, cleans up any
+  deprecated sub-skills, and installs the `sd` terminal CLI shim into $HOME\.local\bin.
 #>
 param(
     [switch]$Verify
@@ -17,6 +17,7 @@ if (-not (Test-Path (Join-Path $PrimarySkill "SKILL.md"))) {
 }
 
 $SkillDirs = Get-ChildItem -Path $SkillRoot -Directory | Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") }
+$DeprecatedSkills = @("super-designer-verify", "super-designer-bench", "super-designer-score", "super-designer-humanize")
 
 $AgentRoots = @(
     @{ Agent = "Claude Code";        Root = Join-Path $HOME ".claude\skills" },
@@ -26,12 +27,16 @@ $AgentRoots = @(
 )
 
 foreach ($a in $AgentRoots) {
+    foreach ($old in $DeprecatedSkills) {
+        $oldPath = Join-Path $a.Root $old
+        if (Test-Path $oldPath) { Remove-Item -Path $oldPath -Recurse -Force }
+    }
     foreach ($s in $SkillDirs) {
         $dest = Join-Path $a.Root $s.Name
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Path (Join-Path $s.FullName "*") -Destination $dest -Recurse -Force
     }
-    Write-Output "[OK] Installed $($SkillDirs.Count) skills (super-designer + 7 commands) -> $($a.Agent): $($a.Root)"
+    Write-Output "[OK] Installed $($SkillDirs.Count) skills (super-designer + build/renew/review/fix) -> $($a.Agent): $($a.Root)"
 }
 
 # Install `sd` CLI shim into $HOME\.local\bin

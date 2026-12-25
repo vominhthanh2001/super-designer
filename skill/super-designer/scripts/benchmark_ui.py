@@ -76,7 +76,7 @@ PROBE_SETUP_JS = r"""
 """
 
 PROBE_COLLECT_JS = r"""
-async ({ isMobile }) => {
+async ({ isMobile, targetWidth }) => {
   window.__sdBenchRunning = false;
   const frames = window.__sdBenchFrames || [];
   // Cancel any inertial rAF smooth scroll cleanly, then reset to top before static geometry checks
@@ -285,7 +285,9 @@ async ({ isMobile }) => {
   }
 
   // 6. Overflow, mobile ergonomics & empty images
-  const horizontalOverflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth));
+  // Measure against targetWidth so mobile auto-zoom blowout (window.innerWidth > 375) cannot hide overflow
+  const baseW = targetWidth || window.innerWidth;
+  const horizontalOverflowPx = Math.max(0, Math.round(Math.max(document.documentElement.scrollWidth, window.innerWidth) - baseW));
   const sub44TouchTargets = [];
   const sub16MobileInputs = [];
   if (isMobile) {
@@ -655,7 +657,7 @@ def run_engine_benchmark(
                             page.mouse.move(max(40, min(cfg["width"] - 40, cx + ((i % 2) * 80 - 40))), cy)
                         page.wait_for_timeout(85)
 
-                    metrics = page.evaluate(PROBE_COLLECT_JS, {"isMobile": cfg["is_mobile"]})
+                    metrics = page.evaluate(PROBE_COLLECT_JS, {"isMobile": cfg["is_mobile"], "targetWidth": cfg["width"]})
                     metrics["gpuRenderer"] = setup.get("gpuRenderer", "unknown")
                     metrics["consoleErrors"] = len(console_errors)
                     metrics["consoleErrorSamples"] = console_errors[:3]

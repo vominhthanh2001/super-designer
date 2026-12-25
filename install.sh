@@ -9,6 +9,8 @@ if [[ ! -f "$SKILL_ROOT/super-designer/SKILL.md" ]]; then
   exit 1
 fi
 
+DEPRECATED=(super-designer-verify super-designer-bench super-designer-score super-designer-humanize)
+
 AGENT_ROOTS=(
   "Claude Code|$HOME/.claude/skills"
   "OpenAI Codex|$HOME/.codex/skills"
@@ -19,6 +21,9 @@ AGENT_ROOTS=(
 for entry in "${AGENT_ROOTS[@]}"; do
   agent="${entry%%|*}"
   root="${entry##*|}"
+  for old in "${DEPRECATED[@]}"; do
+    rm -rf "$root/$old"
+  done
   count=0
   for skill_dir in "$SKILL_ROOT"/*/; do
     [[ -f "${skill_dir}SKILL.md" ]] || continue
@@ -28,7 +33,7 @@ for entry in "${AGENT_ROOTS[@]}"; do
     cp -R "${skill_dir}." "$dest/"
     count=$((count + 1))
   done
-  echo "[OK] Installed $count skills (super-designer + 7 commands) -> $agent: $root"
+  echo "[OK] Installed $count skills (super-designer + build/renew/review/fix) -> $agent: $root"
 done
 
 # Install `sd` CLI shim into $HOME/.local/bin

@@ -20,7 +20,7 @@ Measured sequentially across **5 blind `no-skill` control apps**, **10 `v2.1.0` 
 
 ![Super-Designer v3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
 
-## Before & After — `/super-designer-renew` & `/super-designer-humanize`
+## Before & After — `/super-designer-renew`
 
 Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v3.0`:
 
@@ -34,13 +34,13 @@ Every build runs through static 48-rule inspection and live dual-engine Chrome +
 
 ![Super-Designer Build and Fix Verification Loop](docs/media/sd-card-03-build-fix-flow.png)
 
-## Real Dual-Engine Diagnosis — `/super-designer-verify` & `sd bench`
+## Real Dual-Engine Diagnosis — `/super-designer-review` & `sd bench`
 
 Passes in Chrome alone miss Edge frame jank, overlapping mobile controls, and clipped diacritics. Every run reports exact engine metrics, root causes, and fixes:
 
 ![Super-Designer Dual-Engine Verify and Bench Diagnosis](docs/media/sd-card-04-verify-bench.png)
 
-## Ranked Audit & 7 Lazy Commands — `/super-designer-score`
+## Full FE Review Scorecard & Commands — `/super-designer-review`
 
 ![Super-Designer Score Breakdown and IDE/CLI Command Grid](docs/media/sd-card-05-score-audit.png)
 
@@ -70,7 +70,8 @@ bash ./install.sh --verify
 # In IDE / AI Chat (Claude Code · Codex · Gemini · Antigravity):
 /super-designer-build modern barbershop booking web app
 /super-designer-renew ./my-app
-/super-designer-fix ./my-app http://127.0.0.1:5173/
+/super-designer-review ./my-app
+/super-designer-fix ./my-app
 ```
 
 ```bash
@@ -89,12 +90,9 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 | IDE / Chat Command | Mode | Action |
 |---|---|---|
 | `/super-designer-build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
-| `/super-designer-renew <dir>` | Redesign | Redesign existing app for human-first clarity & zero QA chrome → build & benchmark |
-| `/super-designer-verify <url/dir>` | Read-only | 48-rule audit + live **Chrome & Edge** benchmark → Pass/Fail, Root Cause & Fix |
-| `/super-designer-fix <dir> [url]` | Fix + Verify | Run verify → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify |
-| `/super-designer-bench <url...>` | Read-only | Side-by-side **Chrome vs Microsoft Edge** active-stress FPS & visual-effects report |
-| `/super-designer-humanize <dir>` | Copy & Data | Reframe technical UIs into 2-second human verdicts, 1-line chart takeaways & ≤ 3 cues |
-| `/super-designer-score <dir> [url]` | Read-only | 10-dimension `/100` scorecard + Top 3 highest-impact fixes |
+| `/super-designer-renew <dir>` | Redesign | Redesign & humanize existing app (verdict-first clarity, story charts, zero QA chrome) → build & benchmark |
+| `/super-designer-review <dir> [url]` | Read-only | Full FE source review + 48-rule audit + live **Chrome & Edge** benchmark → `/100` score + **Issue · Root Cause · Fix · Expected Result** |
+| `/super-designer-fix <dir> [url]` | Fix + Verify | Run full review → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify until PASS |
 
 ## 10 Live Showcases & Localized Docs
 

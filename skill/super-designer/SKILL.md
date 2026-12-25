@@ -3,7 +3,7 @@ name: super-designer
 description: >-
   Production UI/UX, Human-First Data Expression, Visual Art Direction,
   Zone-Purpose Motion, Reusable Components, Dual-Engine Chrome + Microsoft Edge
-  FPS Benchmark, and 7 Quick Lazy Commands (/super-designer-build/renew/verify/fix/bench/humanize/score)
+  FPS Benchmark, and 4 focused commands (/super-designer-build/renew/review/fix)
   for Claude Code, OpenAI Codex, and Google Gemini across Web, Desktop, and Mobile Apps.
 ---
 
@@ -16,14 +16,11 @@ Design and build production-grade interfaces that feel crafted by a senior produ
 Full reference in [references/lazy-commands.md](./references/lazy-commands.md).
 
 ### 1. In IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity)
-Invoke with `/super-designer-<command>` or short `sd <command>` (Vietnamese aliases supported) — run the entire pipeline autonomously and return a concise structured report:
+Invoke with `/super-designer-<command>` (autocompletes directly) or short `sd <command>` — run the entire pipeline autonomously and return a concise structured report:
 - **`/super-designer-build <idea>`** (`sd build` / `sd tạo`): Full end-to-end build → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers → report live link & result.
-- **`/super-designer-renew <dir>`** (`sd renew` / `sd làm mới`): Redesign an existing UI using Human-First & Anti-Slop rules → build → audit → **Chrome + Edge** benchmark → Before/After report.
-- **`/super-designer-verify <url/dir>`** (`sd verify` / `sd kiểm tra`): **Read-only** static audit + live **Chrome & Microsoft Edge** benchmark (`1440×900` + `375×812`) → report **Đạt / Chưa đạt · Lỗi gì · Nguyên nhân · Cách khắc phục**.
-- **`/super-designer-fix <dir> [url]`** (`sd fix` / `sd sửa lỗi`): Run `verify`, fix every root cause (Edge/Chrome FPS drops, blur/canvas, overlap, overflow, diacritics, QA chrome), rebuild & re-measure until PASS.
-- **`/super-designer-bench <url...>`** (`sd bench` / `sd đo fps`): **Read-only** **Chrome vs Microsoft Edge** active-stress FPS, frame-time (`p95`/`max`/`>50ms`), and visual-effects budget benchmark with cause & fix diagnosis.
-- **`/super-designer-humanize <dir>`** (`sd humanize` / `sd dễ hiểu`): Convert technical/engineer-brain screens into plain human-first framing (verdict-first, story charts, ≤ 3 cues, zero QA chrome) → build & audit.
-- **`/super-designer-score <dir> [url]`** (`sd score` / `sd chấm điểm`): **Read-only** 10-dimension scorecard (`/100`) + Top 3 highest-impact fixes.
+- **`/super-designer-renew <dir>`** (`sd renew` / `sd làm mới`): Redesign & humanize an existing UI (2-second verdicts, story charts, clean headers, zero QA chrome) → build → audit → **Chrome + Edge** benchmark.
+- **`/super-designer-review <dir> [url]`** (`sd review` / `sd kiểm tra`): **Read-only** full FE source review + 48-rule `audit_ui.py` + live **Chrome & Microsoft Edge** benchmark (`1440×900` + `375×812`) + visual screenshot inspection → score `/100` & **Issue · Root Cause · Fix · Expected Result**.
+- **`/super-designer-fix <dir> [url]`** (`sd fix` / `sd sửa lỗi`): Run full review, fix every root cause (Edge/Chrome FPS drops, blur/canvas, overlap, overflow, clipping, touch targets, QA chrome), rebuild & re-measure until PASS.
 
 ### 2. In Terminal CLI (`sd`)
 After installing (`install.ps1` / `install.sh`), run deterministic scripts from any project folder:
@@ -94,7 +91,7 @@ Violating any law fails review (full 72-flaw catalog in [references/anti-slop-la
 
 ## Progressive Disclosure References
 
-- **Quick Lazy Commands (`sd build`, `sd renew`, `sd verify`, `sd fix`, `sd bench`, `sd humanize`, `sd score`):** [references/lazy-commands.md](./references/lazy-commands.md)
+- **Focused Commands (`build`, `renew`, `review`, `fix` + `sd` CLI):** [references/lazy-commands.md](./references/lazy-commands.md)
 - **Human-first data expression for non-tech everyday users (full-bleed maps, verdict-first framing, zero dev chrome, story charts, 3-cue cards):** [references/human-first-data-expression.md](./references/human-first-data-expression.md)
 - **Visual aesthetics, OKLCH tinted neutrals, optical type, *Ma* grids, media & icon harmony (bans Awwwards gimmicks):** [references/visual-aesthetics-and-art-direction.md](./references/visual-aesthetics-and-art-direction.md)
 - **Brand logo grammar & 6 unified style motion archetypes:** [references/brand-logo-and-style-motion.md](./references/brand-logo-and-style-motion.md)
