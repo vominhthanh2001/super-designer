@@ -1,0 +1,87 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+
+export async function writeClipboardSafe(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below for restricted webview contexts
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface CopyableValueProps {
+  value: string;
+  displayValue?: string;
+  label?: string;
+  className?: string;
+  mono?: boolean;
+}
+
+/**
+ * Strictly scoped copy trigger: transparent hover (zero background fill/circle),
+ * in-place Copy -> Check icon morph only (zero text badge, zero corner toast).
+ */
+export const CopyableValue: React.FC<CopyableValueProps> = ({
+  value,
+  displayValue,
+  label,
+  className = '',
+  mono = true,
+}) => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleCopy = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    const ok = await writeClipboardSafe(value);
+    if (!ok) return;
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+  };
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 max-w-full ${className}`}>
+      <span className={`${mono ? 'font-mono tabular-nums' : ''} truncate`}>
+        {displayValue ?? value}
+      </span>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={label ? `Sao chép ${label}` : `Sao chép ${value}`}
+        title={label ? `Sao chép ${label}` : 'Sao chép'}
+        className="inline-flex h-6 w-6 items-center justify-center shrink-0 text-ink-muted opacity-65 hover:opacity-100 hover:text-ink-primary transition-opacity duration-150 focus-visible:opacity-100"
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-status-ok" strokeWidth={1.7} aria-hidden="true" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />
+        )}
+      </button>
+    </span>
+  );
+};

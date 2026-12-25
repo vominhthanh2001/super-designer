@@ -1,0 +1,369 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Calibrated dark charcoal OKLCH luminance ladder (chroma ~0.008) */
+  --surface-canvas: #090a0c;
+  --surface-primary: #101216;
+  --surface-elevated: #171a20;
+  --surface-hover: #1e222a;
+
+  /* Hairlines & static overhead specular light */
+  --line-hairline: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  /* WCAG AA dark inks (>= 4.5:1) */
+  --ink-primary: #f3f4f6;
+  --ink-secondary: #b7bdc8;
+  --ink-muted: #97a0ae;
+
+  /* Single warm vacuum-tube amber accent */
+  --accent-tube: #d9822b;
+  --accent-tube-bright: #e59542;
+
+  /* Locked Style Motion Archetype: industrial-mechanical */
+  --motion-style: industrial-mechanical;
+  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-style: var(--ease-mechanical);
+  --dur-micro: 110ms;
+  --dur-region: 420ms;
+  --dur-modal: 220ms;
+  --header-h: 64px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Optical display typography with Vietnamese diacritic safety */
+  h1,
+  h2,
+  h3 {
+    font-family: 'Space Grotesk', 'Be Vietnam Pro', system-ui, sans-serif;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+/* Machined dark surfaces with static overhead specular edge (never animated) */
+.surface-panel {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--line-hairline);
+  box-shadow: var(--specular-top);
+}
+
+.surface-card {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line-hairline);
+  box-shadow: var(--specular-top);
+}
+
+/* Sticky top bar with Safari-safe subtle blur + pre-painted stuck hairline */
+.studio-header {
+  background-color: rgba(9, 10, 12, 0.94);
+  transform: translateZ(0);
+}
+
+@supports (backdrop-filter: blur(10px)) {
+  .studio-header {
+    background-color: rgba(9, 10, 12, 0.86);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.studio-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-mechanical);
+  pointer-events: none;
+}
+
+.studio-header[data-stuck='true']::after {
+  opacity: 1;
+}
+
+/* Modal backdrop scrim (<= 4px blur budget, WebKit prefixed) */
+.overlay-scrim {
+  background-color: rgba(5, 6, 8, 0.78);
+  transform: translateZ(0);
+}
+
+@supports (backdrop-filter: blur(4px)) {
+  .overlay-scrim {
+    background-color: rgba(5, 6, 8, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* Optical display sizing curve */
+.display-hero {
+  font-size: clamp(2.1rem, 4.1vw, 3.55rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.display-section {
+  font-size: clamp(1.6rem, 2.7vw, 2.35rem);
+  line-height: 1.22;
+  letter-spacing: -0.018em;
+  font-weight: 600;
+}
+
+.section-cadence {
+  padding-block: clamp(3.5rem, 6.5vw, 6.25rem);
+}
+
+/* Industrial-mechanical directional carriage & shutter reveals (GPU only) */
+@keyframes mech-from-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mech-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mech-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mech-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mech-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mech-item-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+    clip-path: inset(0 0 12% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.reveal-pending {
+  opacity: 0;
+}
+
+.reveal-from-top {
+  animation: mech-from-top var(--dur-region) var(--ease-mechanical) backwards;
+}
+
+.reveal-from-left {
+  animation: mech-from-left var(--dur-region) var(--ease-mechanical) backwards;
+}
+
+.reveal-from-right {
+  animation: mech-from-right var(--dur-region) var(--ease-mechanical) backwards;
+}
+
+.reveal-from-bottom {
+  animation: mech-from-bottom var(--dur-region) var(--ease-mechanical) backwards;
+}
+
+.reveal-fade {
+  animation: mech-fade 280ms var(--ease-mechanical) backwards;
+}
+
+.reveal-item-active {
+  animation: mech-item-enter 380ms var(--ease-mechanical) backwards;
+}
+
+/* Combobox & overlay combined GPU transitions */
+.mech-surface-transition {
+  transition:
+    transform var(--dur-modal) var(--ease-mechanical),
+    opacity 190ms var(--ease-mechanical);
+}
+
+.mech-media-zoom {
+  transition: transform 420ms var(--ease-mechanical);
+}
+
+/* Collapsible smooth CSS grid disclosure */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 210ms var(--ease-mechanical),
+    opacity 180ms var(--ease-mechanical);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Scroll-coupled signal chain stage transforms (driven by --scroll-p / --stage-*) */
+.signal-stage-layer-1 {
+  transform: scale(calc(1.05 - 0.05 * var(--stage-1, 1))) translateZ(0);
+}
+
+.signal-stage-layer-2 {
+  clip-path: inset(0 calc((1 - var(--stage-2, 0)) * 100%) 0 0);
+  transform: scale(calc(1.05 - 0.05 * var(--stage-2, 0))) translateZ(0);
+}
+
+.signal-stage-layer-3 {
+  clip-path: inset(0 calc((1 - var(--stage-3, 0)) * 100%) 0 0);
+  transform: scale(calc(1.05 - 0.05 * var(--stage-3, 0))) translateZ(0);
+}
+
+.signal-parallax-plate {
+  transform: translate3d(0, calc((0.5 - var(--active-p, 0.5)) * 14px), 0);
+}
+
+.signal-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p, 0));
+}
+
+/* Machined console EQ range slider (>= 44px touch hit target) */
+.eq-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.eq-slider:focus-visible {
+  outline: none;
+}
+
+.eq-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 1px;
+}
+
+.eq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 26px;
+  margin-top: -11.5px;
+  border-radius: 2px;
+  background-color: #1e222a;
+  border: 1.5px solid #e59542;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.eq-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #e59542;
+  outline-offset: 2px;
+}
+
+.eq-slider::-moz-range-track {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 1px;
+}
+
+.eq-slider::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  border-radius: 2px;
+  background-color: #1e222a;
+  border: 1.5px solid #e59542;
+}
+
+/* Anchor scroll clearance under sticky 64px header */
+section[id] {
+  scroll-margin-top: calc(var(--header-h) + 20px);
+}
+
+/* Mandatory reduced-motion collapse */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pending,
+  .reveal-from-top,
+  .reveal-from-left,
+  .reveal-from-right,
+  .reveal-from-bottom,
+  .reveal-fade,
+  .reveal-item-active {
+    opacity: 1 !important;
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .mech-surface-transition,
+  .mech-media-zoom,
+  .collapsible-grid,
+  .studio-header::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .signal-stage-layer-1,
+  .signal-stage-layer-2,
+  .signal-stage-layer-3,
+  .signal-parallax-plate {
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

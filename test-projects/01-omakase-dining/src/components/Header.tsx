@@ -1,0 +1,182 @@
+import React, { useEffect, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { SeasonId } from '../data/omakaseData';
+import { BrandLogo } from './ui/BrandLogo';
+import { Button } from './ui/Button';
+import { Combobox, ComboboxOption } from './ui/Combobox';
+
+interface HeaderProps {
+  season: SeasonId;
+  onSeasonChange: (season: SeasonId) => void;
+  onOpenReservation: () => void;
+}
+
+const NAV_ITEMS = [
+  { id: 'thuc-don', label: 'Thực đơn' },
+  { id: 'nghi-thuc', label: 'Nghi thức' },
+  { id: 'lich-ban', label: 'Lịch bàn' },
+  { id: 'dat-ban', label: 'Đặt bàn' },
+] as const;
+
+const SEASON_OPTIONS: ComboboxOption<SeasonId>[] = [
+  { value: 'mua-ha', label: 'Mùa Hạ · Sương Sớm', meta: 'Tháng 5 – Tháng 8' },
+  { value: 'mua-thu', label: 'Mùa Thu · Khói Trầm', meta: 'Tháng 9 – Tháng 11' },
+];
+
+export const Header: React.FC<HeaderProps> = ({
+  season,
+  onSeasonChange,
+  onOpenReservation,
+}) => {
+  const [isStuck, setIsStuck] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('thuc-don');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    let rafId: number | null = null;
+
+    const updateScrollSpy = () => {
+      rafId = null;
+      const y = window.scrollY;
+      setIsStuck(y > 12);
+
+      let current = 'thuc-don';
+      const probeY = y + 140;
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.offsetTop <= probeY) {
+          current = item.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrollSpy);
+      }
+    };
+
+    updateScrollSpy();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <header
+      data-stuck={isStuck ? 'true' : 'false'}
+      className="editorial-header sticky top-0 z-30 w-full pt-[env(safe-area-inset-top)]"
+    >
+      <div className="mx-auto max-w-[1280px] h-16 px-5 sm:px-8 flex items-center justify-between gap-4">
+        <a
+          href="#top"
+          aria-label="Sương Bếp — Về đầu trang"
+          className="inline-flex items-center h-11 sm:h-9 rounded-[6px] focus-editorial shrink-0"
+        >
+          <BrandLogo />
+        </a>
+
+        <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-7">
+          {NAV_ITEMS.map((item) => {
+            const active = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={[
+                  'relative h-9 inline-flex items-center text-sm font-medium leading-[1.42] transition-colors duration-150 focus-editorial rounded-[4px]',
+                  active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary',
+                ].join(' ')}
+              >
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'absolute inset-x-0 bottom-0.5 h-[1.5px] bg-lacquer transition-opacity duration-200',
+                    active ? 'opacity-100' : 'opacity-0',
+                  ].join(' ')}
+                />
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="hidden md:block w-[198px]">
+            <Combobox
+              value={season}
+              onChange={onSeasonChange}
+              options={SEASON_OPTIONS}
+              ariaLabel="Chọn thực đơn theo mùa"
+              menuAlign="right"
+            />
+          </div>
+
+          <Button
+            variant="primary"
+            size="standard"
+            onClick={onOpenReservation}
+          >
+            Đặt bàn
+          </Button>
+
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? 'Đóng trình đơn' : 'Mở trình đơn'}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden h-11 w-11 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-[6px] border border-hairline-strong bg-paper-elevated text-ink-primary focus-editorial"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4 w-4" strokeWidth={1.35} aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" strokeWidth={1.35} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Clean mobile navigation disclosure panel */}
+      <div
+        className="collapsible-body lg:hidden border-b border-hairline bg-paper-elevated"
+        data-open={mobileMenuOpen ? 'true' : 'false'}
+      >
+        <div className="overflow-hidden">
+          <div className="px-5 py-4 space-y-4">
+            <div className="md:hidden">
+              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted">
+                Thực đơn theo mùa
+              </p>
+              <Combobox
+                value={season}
+                onChange={(next) => {
+                  onSeasonChange(next);
+                  setMobileMenuOpen(false);
+                }}
+                options={SEASON_OPTIONS}
+                ariaLabel="Chọn thực đơn theo mùa"
+                className="w-full"
+              />
+            </div>
+
+            <nav aria-label="Điều hướng di động" className="grid grid-cols-2 gap-2">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[44px] px-3 rounded-[6px] border border-hairline bg-paper-canvas flex items-center text-sm font-medium text-ink-primary leading-[1.42] focus-editorial"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};

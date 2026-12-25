@@ -31,8 +31,8 @@ Every reusable table component MUST ship with built-in power tools so feature pa
   - **Import (`TableImportModal`):** Upload `.csv`/`.json` OR paste rows directly from Excel/Sheets → live parsed preview table with row-level validation → commit into dataset with Undo toast.
 - **Smooth Motion Inside Tables:** Collapsible group sections and expandable row details use `ui/Collapsible` (`grid-template-rows: 0fr→1fr` + opacity) and custom animated `ui/Combobox` for page-size/filters—never 0ms instant snapping or raw `<select>` webview glitches.
 
-### Column Budget & Compound Cells
-- **Default visible columns: 5 to 7 max.**
+### Column Budget, Desktop `1440px` Fit & Compound Cells
+- **Default visible columns: 5 to 7 max**, engineered so all default visible columns AND the table toolbar fit cleanly inside the primary column width at `1440×900` (e.g., `~916px` inside an `8:4` split) on **one horizontal toolbar row** without pushing `Trạng thái` or row actions offscreen into horizontal scroll. Give filter/density `Combobox` triggers enough width for full Vietnamese labels (`Mọi trạng thái`, `12 tháng`, `Mật độ thoáng`) without `"..."` truncation.
 - Consolidate tightly coupled fields into structured multi-line cells:
   - *Identity Cell (Sticky Left):* Avatar/initials (32px) + **Full Name** (`font-medium`) + secondary line `EMP-0142 · Engineering` (`text-xs`, monospace ID, `≥ 4.5:1` contrast).
   - *Time / Punch Cell:* `08:02 → 17:34` (`tabular-nums`, monospace or tabular sans) + muted subline `Face ID · Gate A` (verification method + location).
@@ -68,4 +68,4 @@ When representing organizations with distinct hierarchy tiers (e.g., Executive/C
 
 - **Prefer horizontal progress/segmented bars and shift-timeline strips** over pie/donut charts for attendance breakdowns, shift coverage, and department presence (Carta, Deputy, Structured).
 - **Attendance Timeline Bar (Gantt-like daily strip):** Render each employee's workday as a compact horizontal `06:00–22:00` bar showing scheduled window (muted track), actual worked interval (solid neutral/teal fill), late arrival gap (amber segment), and overtime extension (distinct accent hatch) — lets HR spot anomalies 5× faster than reading 4 timestamps.
-- **Zero Fake Data:** Every KPI delta, chart point, and attendance count MUST compute dynamically from the active dataset and filters.
+- **Zero Fake Data & Canvas Edge Clearance:** Every KPI delta, chart point, and attendance count MUST compute dynamically from the active dataset and filters. On interactive `<canvas>` charts, reserve `padRight >= 28px` (or right-align the final x-axis tick) so rightmost date/value labels (`12/26`) never clip against the canvas edge on desktop or mobile.

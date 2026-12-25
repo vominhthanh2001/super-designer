@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Super-Designer Static Anti-Slop UI Auditor
-Zero-dependency Python linter verifying UI code against the 46 cataloged AI Agent
-design anti-patterns across Desktop, Mobile, WebKit/Safari, iOS, and Android.
+Zero-dependency Python linter verifying UI code against 50 static rules covering
+65 cataloged AI Agent & Awwwards-over-usability failure modes across Desktop,
+Mobile, WebKit/Safari, iOS, and Android.
 
 Usage:
     python audit_ui.py <target_dir_or_file> [--json]
@@ -389,6 +390,37 @@ def audit_content(rel_path: str, text: str) -> List[Finding]:
                 "Limit `will-change` to <= 3 actively animating shell elements; never apply across list/table items."
             ))
 
+    # 47-49 (Experimental Awwwards-ban static checks: custom cursor hijack, hairline weights, scroll-linked font morphing)
+    for m in re.finditer(r"cursor\s*:\s*none\b|\bcursor-none\b", text, re.IGNORECASE):
+        findings.append(Finding(
+            "ERROR", "awwwards-custom-cursor-hijack", rel_path, _line_of(text, m.start()),
+            f"Native OS cursor hidden (`{m.group(0)}`)—Awwwards custom JS cursor hijack is banned.",
+            "Keep the native OS pointer intact; never replace the system cursor with a lagging JS follower."
+        ))
+    for m in re.finditer(r"\bfont-(?:thin|extralight)\b|font-weight\s*:\s*(?:100|200)\b", text, re.IGNORECASE):
+        findings.append(Finding(
+            "ERROR", "awwwards-hairline-font-weight", rel_path, _line_of(text, m.start()),
+            f"Unreadable hairline typography weight (`{m.group(0)}`) detected.",
+            "Use weight >= 400 for body/UI copy (and never 100/200 hairline weights)."
+        ))
+    if re.search(r"font-variation-settings|fontVariationSettings", text) and re.search(r"scroll|scrollY|scrollTop|--scroll", text, re.IGNORECASE):
+        m = re.search(r"font-variation-settings|fontVariationSettings", text)
+        assert m is not None
+        findings.append(Finding(
+            "ERROR", "awwwards-scroll-font-morph-reflow", rel_path, _line_of(text, m.start()),
+            "Scroll-linked `font-variation-settings` morphing detected (triggers per-frame layout reflow).",
+            "Keep variable font axes fixed during scroll; drive scroll motion strictly via `transform`, `opacity`, and `clip-path`."
+        ))
+
+    # 50. Google Fonts invalid `opsz` axis on non-optical-size families (causes HTTP 400 and drops Vietnamese diacritics to system Georgia)
+    non_opsz_fonts = r"(?:Lora|Be\+Vietnam\+Pro|IBM\+Plex\+Mono|IBM\+Plex\+Sans|Space\+Grotesk|JetBrains\+Mono|Playfair\+Display|Plus\+Jakarta\+Sans|Merriweather|Manrope)"
+    for m in re.finditer(rf"family={non_opsz_fonts}:[^\"'&\s>]*\bopsz\b", text, re.IGNORECASE):
+        findings.append(Finding(
+            "ERROR", "google-fonts-invalid-opsz-axis", rel_path, _line_of(text, m.start()),
+            f"Google Fonts URL requests unsupported `opsz` axis on non-optical-size family: `{m.group(0)[:70]}`.",
+            "Remove `opsz` for families without an optical-size axis (e.g., use `Lora:ital,wght@0,400..600;1,400..500`); reserve `opsz` only for `Newsreader`/`Fraunces`."
+        ))
+
     return findings
 
 
@@ -544,18 +576,18 @@ def audit_project(target: Path) -> dict:
             "No `PageTransition` / `Collapsible` smooth disclosure transition primitive detected.",
             "Wrap route/tab switches in `ui/PageTransition` and accordions/groups in `ui/Collapsible` (`grid-template-rows: 0fr->1fr` + opacity)."
         ))
-    is_experience_mode = surface_mode == "experience" or (surface_mode is None and inferred_experience)
-    if has_table and tsx_count >= 6 and not has_table_toolkit and not is_experience_mode:
+    is_non_operate_mode = surface_mode in ("experience", "read") or (surface_mode is None and inferred_experience)
+    if has_table and tsx_count >= 6 and not has_table_toolkit and not is_non_operate_mode:
         all_findings.append(Finding(
             "WARN", "bare-bones-table-without-data-toolkit", "<project>", 0,
             "Operational data table present without component-level Copy Column/All + Export/Import toolkit.",
             "Embed multi-select, Copy Cell/Row/Column/All (TSV/JSON), Export CSV/JSON, and Import CSV/Excel-paste inside reusable `ui/DataTable`."
         ))
-    if is_experience_mode and has_table_toolkit:
+    if is_non_operate_mode and has_table_toolkit:
         all_findings.append(Finding(
             "WARN", "admin-chrome-leak-in-experience-mode", "<project>", 0,
-            "Enterprise admin `DataTable` toolkit (Copy Column / CSV Import / bulk selection) leaked into a customer-facing Experience/brand site.",
-            "Replace admin table chrome on customer-facing price lists/menus with a calm, domain-authentic editorial ledger (zero checkboxes, zero CSV import, zero copy-column icons)."
+            "Enterprise admin `DataTable` toolkit (Copy Column / CSV Import / bulk selection) leaked into a non-Operate (Experience/Read) site.",
+            "Replace admin table chrome on customer-facing/editorial tables with a calm, domain-authentic ledger (zero checkboxes, zero CSV import, zero copy-column icons)."
         ))
     if tsx_count >= 6 and has_transition_primitive and not has_directional_reveal:
         all_findings.append(Finding(
@@ -569,12 +601,12 @@ def audit_project(target: Path) -> dict:
             "No desktop inertial smooth-scroll helper (`useSmoothScroll`) detected.",
             "Add lightweight auto-stopping rAF wheel smoothing (`ui/useSmoothScroll.ts`) respecting touch, inner scroll containers, and `prefers-reduced-motion`."
         ))
-    copy_cap = 6 if is_experience_mode else 18
+    copy_cap = 6 if is_non_operate_mode else 18
     if copyable_sites > copy_cap:
         all_findings.append(Finding(
             "WARN", "copy-spam-excessive-usage", "<project>", 0,
-            f"`<CopyableValue>` is stamped {copyable_sites} times across views (exceeds {'Experience cap of 6' if is_experience_mode else 'Operate cap of 18'}).",
-            "Restrict `CopyableValue` strictly to genuine paste targets (Experience: phone, email, address, booking/order code only; never on service/catalog rows)."
+            f"`<CopyableValue>` is stamped {copyable_sites} times across views (exceeds {'Experience/Read cap of 6' if is_non_operate_mode else 'Operate cap of 18'}).",
+            "Restrict `CopyableValue` strictly to genuine paste targets (Experience/Read: phone, email, address, booking/citation code only; never on service/catalog rows)."
         ))
     if has_smooth_scroll and css_smooth_scroll_loc is not None:
         all_findings.append(Finding(
@@ -715,6 +747,18 @@ def run_self_test() -> None:
     bad_hover = '<div data-popover="hover-preview" />'
     hv_ids = {f.rule_id for f in audit_content("Card.tsx", bad_hover)}
     assert "floating-hover-card-on-grid" in hv_ids, f"Self-test missed floating-hover-card-on-grid: {hv_ids}"
+
+    bad_aww = '<div className="cursor-none font-thin" style={{ fontVariationSettings: `\'wght\' ${window.scrollY}` }} />'
+    aww_ids = {f.rule_id for f in audit_content("Aww.tsx", bad_aww)}
+    for req in ("awwwards-custom-cursor-hijack", "awwwards-hairline-font-weight", "awwwards-scroll-font-morph-reflow"):
+        assert req in aww_ids, f"Self-test missed Awwwards ban {req}: {aww_ids}"
+
+    bad_gf = '<link href="https://fonts.googleapis.com/css2?family=Lora:ital,opsz,wght@0,6..72,400..600&display=swap" rel="stylesheet" />'
+    gf_ids = {f.rule_id for f in audit_content("index.html", bad_gf)}
+    assert "google-fonts-invalid-opsz-axis" in gf_ids, f"Self-test missed google-fonts-invalid-opsz-axis: {gf_ids}"
+
+    good_gf = '<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600&family=Lora:wght@400..600&display=swap" rel="stylesheet" />'
+    assert "google-fonts-invalid-opsz-axis" not in {f.rule_id for f in audit_content("index.html", good_gf)}, "False positive on valid Newsreader opsz + Lora wght"
 
     good_tsx = """
     <main className="min-h-[100svh] bg-stone-50 text-stone-900">

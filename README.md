@@ -1,73 +1,53 @@
 # Super-Designer
 
-Bộ kỹ năng thiết kế giao diện web & ứng dụng cho **Claude Code**, **OpenAI Codex** và **Google Gemini**. Chỉ cần mô tả bằng ngôn ngữ tự nhiên, AI tự dựng giao diện đúng phong cách, mượt 60 FPS và tự kiểm lỗi trước khi bàn giao.
+Bộ kỹ năng thiết kế giao diện web & ứng dụng cho **Claude Code**, **OpenAI Codex** và **Google Gemini**. Chỉ cần mô tả bằng ngôn ngữ tự nhiên, AI tự dựng giao diện có gu mỹ thuật, mượt 60 FPS và tự kiểm lỗi trước khi bàn giao.
 
 ## Video Review
 
-[![Xem video review HD (MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v1.0.0/super-designer-review.mp4)
+[![Xem video review HD (MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v2.0.0/super-designer-review.mp4)
 
-- **Video HD đầy đủ (1280×720 · MP4):** [Xem / tải super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v1.0.0/super-designer-review.mp4)
+- **Video HD đầy đủ (1280×720 · MP4):** [Xem / tải super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v2.0.0/super-designer-review.mp4)
 
 ## Skill này làm được gì?
 
-- **Nền tảng thực tế:** Tổng hợp từ 230 sản phẩm chuẩn mực, Top 50 kiểu xuất hiện, Top 10 kiểu cuộn và 60 lỗi giao diện AI thường gặp.
-- **Đúng chất từng lĩnh vực:** Tự vẽ logo SVG riêng (đồng bộ favicon), khóa 1 ngôn ngữ chuyển động đồng nhất và chọn bảng màu 60–30–10 (bỏ màu tím–xanh kiểu AI).
-- **Tách rõ 2 loại trang:**
-  - **Trang thương hiệu / khách hàng (`Experience`):** giữ trọn màu sắc chủ đề, bảng giá thanh lịch, không gắn rác quản trị hay nhãn xanh–vàng–đỏ lạc tông.
-  - **Trang vận hành nhiều dữ liệu (`Operate`):** ưu tiên việc gấp, bảng gọn 5–7 cột, số căn phải, đủ lọc, chọn nhiều dòng, sao chép và xuất/nhập Excel.
-- **Tương tác mượt & gọn:** Cuộn chuột và nhảy mục lục đều lướt êm, giữ cố định menu trên desktop, thẻ sản phẩm phản hồi gọn ngay trong khung, hộp thoại đóng 1 nhịp nguyên vẹn nội dung, không tràn dấu tiếng Việt và không vỡ trên điện thoại.
-- **Tự kiểm tra & tự sửa:** Quét tự động **46 luật** (`audit_ui.py`) kèm kiểm đo FPS, dấu chữ, căn hàng và chống đè trên trình duyệt thật.
+- **Nền tảng mỹ thuật thực chiến:** Kết hợp 5 nguyên lý thẩm mỹ (nền trung tính pha sắc OKLCH, viền phản chiếu đỉnh dark-mode, typography quang học an toàn dấu tiếng Việt, khoảng thở *Ma* & lưới bất đối xứng 12 cột, ảnh đồng bộ ánh sáng & nét icon đồng nhất) — **cấm tuyệt đối** các bẫy Awwwards làm hỏng UX (chữ mờ `< 3:1`, font mảnh `100–200`, cướp cuộn, `cursor: none`, live SVG noise/WebGL nặng).
+- **Đúng chất từng lĩnh vực:** Tự vẽ logo SVG riêng (đồng bộ favicon), khóa 1 ngôn ngữ chuyển động đồng nhất và bảng màu 60–30–10 (bỏ màu tím–xanh kiểu AI).
+- **Tách bạch 3 chế độ bề mặt:**
+  - **Thương hiệu (`Experience`):** giữ trọn màu sắc chủ đề, khoảng thở rộng, bảng giá thanh lịch, không rác quản trị hay nhãn xanh–vàng–đỏ lạc tông.
+  - **Đọc sâu (`Read`):** cột chữ `60–70ch`, mục lục bám dính, chú thích rõ ràng, không hiệu ứng gây nhiễu.
+  - **Vận hành nhiều dữ liệu (`Operate`):** ưu tiên hàng chờ xử lý, bảng gọn 5–7 cột vừa khung `1440px`, số căn phải, đủ lọc, chọn nhiều dòng, sao chép và xuất/nhập Excel.
+- **Tự kiểm tra & tự sửa:** Quét tự động **50 luật** (`audit_ui.py` — chặn 65 lỗi AI & Awwwards, kiểm luôn trục Google Fonts `opsz`) kèm kiểm đo thực tế trên trình duyệt Desktop & Mobile.
 
-## 9 Dự án kiểm chứng thực tế
+## 5 Dự án kiểm chứng theo 5 thể loại
 
-![Toàn cảnh 9 dự án kiểm chứng](docs/media/00-showcase-collage.png)
+![Toàn cảnh 5 dự án kiểm chứng](docs/media/00-showcase-collage.png)
 
-### 1. Mộc Sương — Tiệm Gốm Đà Lạt *(Nghiệm thu mù · Thương hiệu)*
-Cuộn kể chuyện kéo màn liên tục, hover gọn trong khung ảnh kèm nút xem chi tiết, màu trạng thái hòa hợp gốm mộc, bảng giá nung gửi sạch đẹp.
+### 1. Sương Bếp — Ẩm thực Fine Dining / Omakase Huế *(`Experience` · Warm Paper Ma)*
+Nền giấy ấm OKLCH, khoảng thở *Ma* bất đối xứng, serif tiếng Việt sắc nét, cuộn kể chuyện kéo màn liên tục và thẻ món ăn hover gọn trong khung.
 
-![Mộc Sương — Kệ gốm thủ công](docs/media/01-moc-suong-catalog.png)
+![Sương Bếp — Hero Omakase](docs/media/01-suong-bep-omakase.png)
 
-![Mộc Sương — Bảng giá nung gửi](docs/media/02-moc-suong-ledger.png)
+![Sương Bếp — Thực đơn nếm vị](docs/media/02-suong-bep-courses.png)
 
-### 2. Trục Việt — Điều phối Vận đơn *(Nghiệm thu mù · Vận hành nhiều dữ liệu)*
-Hàng chờ sự cố gấp lên đầu trang, bảng 24 vận đơn gọn 7 cột kèm chọn cột, sao chép TSV, xuất/nhập Excel, xem chi tiết hành trình và quản lý đội xe/kho.
+### 2. Vang Âm Lab — Phòng thu Mastering & Đèn Analog *(`Experience` · Dark Specular)*
+Bậc sáng tối OKLCH kèm viền phản chiếu đỉnh, bàn EQ/VU Canvas tương tác thời gian thực, ảnh macro thiết bị đồng bộ ánh sáng thấp.
 
-![Trục Việt — Điều phối vận đơn](docs/media/03-truc-viet-logistics.png)
+![Vang Âm Lab — Phòng thu Mastering](docs/media/03-vang-am-studio.png)
 
-### 3. KINETA A1 — Sản phẩm Âm thanh CNC
-Phong cách công nghiệp cơ khí, bản vẽ mặt cắt tương tác, cuộn đồng bộ và cập nhật giá kiểu đồng hồ số.
+### 3. AnTâm Clinic OS — Quản trị Phòng khám & Bệnh án *(`Operate` · Mineral Light)*
+Nền đá khoáng dịu mắt, bảng hàng đợi khám 7 cột vừa khít khung `1440px`, chọn hàng loạt, sao chép cột/dòng, xuất/nhập Excel, hồ sơ bệnh án trượt êm và đủ 5 trạng thái hệ thống.
 
-![KINETA A1](docs/media/04-kineta-a1-product.png)
+![AnTâm Clinic OS — Điều phối khám & xét nghiệm](docs/media/04-antam-clinic-os.png)
 
-### 4. VORTEX M-04 — Cấu hình 3D Thời gian thực
-Mô hình 3D WebGL xoay trực tiếp 60 FPS kết hợp chọn góc máy và vật liệu.
+### 4. Tạp Chí Dáng Việt — Kiến trúc & Vật liệu *(`Read` · Archival Editorial)*
+Cột đọc `65ch` thoáng mắt, mục lục bám dính lướt mượt, bản vẽ mặt cắt SVG đồng bộ nét chữ, ghi chú footnote mở tại chỗ và bộ ảnh kiến trúc ánh sáng tự nhiên đồng nhất.
 
-![VORTEX M-04](docs/media/05-vortex-m04-3d.png)
+![Tạp Chí Dáng Việt — Không Gian, Đá Ong & Ánh Sáng](docs/media/05-dang-viet-journal.png)
 
-### 5. LUMA OS — Giao diện Kính Quang học
-Hiệu ứng kính mờ kiểm soát chặt hiệu năng, chuyển mượt bối cảnh ánh sáng và không gian.
+### 5. Vốn Lõi — Quản trị Tài sản & Dòng tiền *(`Operate` · Dark Precision)*
+Bảng tối chuẩn tương phản AA, biểu đồ `<canvas>` tài sản ròng & thu/chi tương tác trực tiếp, sổ lệnh đầy đủ công cụ bảng và chế độ khóa quyền kiểm toán.
 
-![LUMA OS](docs/media/06-luma-os-glass.png)
-
-### 6. An Gia Estate — Nền tảng Bất động sản
-Phong cách kiến trúc trang nhã, lọc căn hộ mượt và đối chiếu mặt bằng trực quan.
-
-![An Gia Estate](docs/media/07-an-gia-estate.png)
-
-### 7. PULSE GRID — Giám sát Sóng & Mini-Map
-Biểu đồ sóng trực tiếp, bản đồ cụm máy chủ mini-map và dừng hoàn toàn vòng lặp khi tạm dừng.
-
-![PULSE GRID](docs/media/08-pulse-grid-telemetry.png)
-
-### 8. FLOWFORGE — Workflow Node kiểu n8n
-Kéo thả nối dây các node, chỉnh tham số và chạy mô phỏng từng bước theo dòng dữ liệu.
-
-![FLOWFORGE](docs/media/09-flowforge-n8n.png)
-
-### 9. Minh Long HR — Nhân sự & Chấm công Sinh trắc
-Chấm công khuôn mặt/vân tay có bước dự phòng, xem nhân sự theo bảng / cấp bậc / cây báo cáo.
-
-![Minh Long HR](docs/media/10-minh-long-hr.png)
+![Vốn Lõi — Quản trị tài sản & dòng tiền](docs/media/06-von-loi-wealth-os.png)
 
 ## Cài đặt nhanh (Claude · Codex · Gemini)
 
@@ -86,7 +66,7 @@ bash ./install.sh --verify
 python skill/super-designer/scripts/audit_ui.py <thu-muc-du-an>
 ```
 
-**Chạy 9 dự án mẫu trên máy** (chạy `npm install && npm run build` trong thư mục con thuộc `test-projects/`, rồi mở):
+**Chạy 5 dự án mẫu trên máy** (chạy `npm ci && npm run build` trong thư mục con thuộc `test-projects/`, rồi mở):
 ```bash
 python serve_all.py
 ```

@@ -1,0 +1,91 @@
+export type ActiveView = 'queue' | 'labs' | 'schedule';
+
+export type UserRole = 'doctor' | 'nurse' | 'receptionist';
+
+export type SystemSimState = 'live' | 'loading' | 'empty' | 'offline';
+
+export type TriageStatus = 'critical' | 'waiting_lab' | 'in_exam' | 'waiting' | 'stable';
+
+export type LabApprovalStatus = 'critical_flag' | 'pending_review' | 'approved' | 'processing';
+
+export interface VitalSigns {
+  spo2: number;
+  bpSystolic: number;
+  bpDiastolic: number;
+  heartRate: number;
+  tempC: number;
+}
+
+export interface LabOrder {
+  id: string;
+  patientId: string;
+  patientName: string;
+  testName: string;
+  panel: 'Huyết học' | 'Sinh hóa' | 'Miễn dịch' | 'Chẩn đoán hình ảnh';
+  orderedAt: string;
+  resultValue: string;
+  unit: string;
+  referenceRange: string;
+  status: LabApprovalStatus;
+  turnaroundMin: number;
+  technician: string;
+}
+
+export interface ClinicalHistoryItem {
+  date: string;
+  facility: string;
+  summary: string;
+}
+
+export interface PatientRecord {
+  id: string;
+  fullName: string;
+  age: number;
+  gender: 'Nam' | 'Nữ';
+  phone: string;
+  bhytCode: string;
+  bloodType: string;
+  department: string;
+  room: string;
+  doctor: string;
+  chiefComplaint: string;
+  preliminaryDiagnosis: string;
+  arrivalTime: string;
+  arrivalHour: number;
+  waitMinutes: number;
+  status: TriageStatus;
+  vitals: VitalSigns;
+  allergies: string[];
+  hasAvatar: boolean;
+  labOrders: LabOrder[];
+  history: ClinicalHistoryItem[];
+  triageNote: string;
+}
+
+export interface ClinicRoomSlot {
+  id: string;
+  roomCode: string;
+  roomName: string;
+  doctor: string;
+  specialty: string;
+  shift: 'Ca sáng (07:30–12:00)' | 'Ca chiều (13:30–17:30)';
+  bookedCount: number;
+  capacity: number;
+  activePatientId: string | null;
+  status: 'active' | 'busy' | 'ready';
+  blocks: {
+    startHour: number;
+    endHour: number;
+    patientId: string;
+    patientName: string;
+    type: 'exam' | 'priority' | 'lab_review';
+  }[];
+}
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  tone: 'neutral' | 'error';
+  undoLabel?: string;
+  onUndo?: () => void;
+}

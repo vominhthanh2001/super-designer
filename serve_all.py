@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Serve all 9 Super-Designer built showcase apps on dedicated local ports (4175-4183)."""
+"""Serve all 5 Super-Designer showcase apps on dedicated local ports (4191-4195)."""
 
 from __future__ import annotations
 
 import functools
 import mimetypes
-import os
 import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,15 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 PROJECTS_DIR = ROOT / "test-projects"
 SITES = [
-    (4175, "HR & Biometric Attendance", PROJECTS_DIR / "hr-attendance-system" / "dist"),
-    (4176, "Product Showcase (KINETA A1)", PROJECTS_DIR / "product-showcase-app" / "dist"),
-    (4177, "3D WebGL Configurator (VORTEX M-04)", PROJECTS_DIR / "interactive-3d-app" / "dist"),
-    (4178, "Blur & Glass OS (LUMA OS)", PROJECTS_DIR / "blur-glass-app" / "dist"),
-    (4179, "Real Estate Platform (An Gia Estate)", PROJECTS_DIR / "real-estate-app" / "dist"),
-    (4180, "Telemetry Waveforms, Mini-Map & Mini-Apps Board (PULSE GRID)", PROJECTS_DIR / "analytics-board-app" / "dist"),
-    (4181, "N8N Node Workflow Automation Studio (FLOWFORGE)", PROJECTS_DIR / "n8n-workflow-studio" / "dist"),
-    (4182, "Dalat Ceramic & Pottery Studio (Blind Experience Test)", PROJECTS_DIR / "pottery-studio-app" / "dist"),
-    (4183, "Domestic Logistics & Shipment Dispatch (Blind Data Operate Test)", PROJECTS_DIR / "logistics-dispatch-app" / "dist"),
+    (4191, "01 · Sương Bếp — Ẩm thực Fine Dining / Omakase (Experience · Warm Paper Ma)", PROJECTS_DIR / "01-omakase-dining" / "dist"),
+    (4192, "02 · Vang Âm Lab — Phòng thu Mastering & Đèn Analog (Experience · Dark Specular)", PROJECTS_DIR / "02-analog-audio-studio" / "dist"),
+    (4193, "03 · AnTâm Clinic OS — Quản trị Phòng khám & Bệnh án (Operate · Mineral Light)", PROJECTS_DIR / "03-clinical-health-os" / "dist"),
+    (4194, "04 · Tạp Chí Dáng Việt — Kiến trúc & Vật liệu (Read · Archival Editorial)", PROJECTS_DIR / "04-architecture-journal" / "dist"),
+    (4195, "05 · Vốn Lõi — Quản trị Tài sản & Dòng tiền (Operate · Dark Precision)", PROJECTS_DIR / "05-wealth-portfolio-os" / "dist"),
 ]
 
 # Guard against broken Windows registry MIME types for ES modules/CSS/SVG

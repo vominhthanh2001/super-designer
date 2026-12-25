@@ -1,0 +1,121 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+interface OverlaySurfaceProps {
+  open: boolean;
+  onClose: () => void;
+  ariaLabel: string;
+  maxWidthClass?: string;
+  children: React.ReactNode;
+}
+
+const EXIT_MS = 240;
+
+export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
+  open,
+  onClose,
+  ariaLabel,
+  maxWidthClass = 'max-w-4xl',
+  children,
+}) => {
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let timer: number | null = null;
+
+    if (open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      setMounted(true);
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setVisible(true);
+        });
+      });
+    } else if (mounted) {
+      setVisible(false);
+      timer = window.setTimeout(() => {
+        setMounted(false);
+        previousFocusRef.current?.focus();
+      }, EXIT_MS);
+    }
+
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [open, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      panelRef.current?.focus();
+    }, 30);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mounted, onClose]);
+
+  if (!mounted || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel}
+    >
+      <div
+        data-state={visible ? 'open' : 'closed'}
+        onClick={onClose}
+        className="overlay-scrim fixed inset-0"
+        aria-hidden="true"
+      />
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        data-state={visible ? 'open' : 'closed'}
+        data-lenis-prevent
+        className={`overlay-panel relative z-10 w-full ${maxWidthClass} max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[8px] sm:rounded-[6px] border border-strong bg-paper-mount shadow-modal focus:outline-none safe-modal-bottom`}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+};

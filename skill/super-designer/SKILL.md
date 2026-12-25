@@ -1,12 +1,13 @@
 ---
 name: super-designer
 description: >-
-  Distilled UI/UX, motion, data-layout, reusable component, and anti-AI-slop
-  operating system synthesized from 230 top products across Desktop, Mobile,
-  WebKit/Safari, iOS, and Android plus 60 cataloged AI Agent design failure
-  modes. Use whenever designing, building, redesigning, or auditing any web
-  app, dashboard, enterprise system, analytics board, 3D/glass experience, mobile
-  web/PWA, iOS, or Android interface.
+  Distilled UI/UX, visual art direction, motion, data-layout, reusable
+  component, and anti-AI-slop operating system synthesized from 230+ top
+  products across Desktop, Mobile, WebKit/Safari, iOS, and Android plus 65
+  cataloged AI Agent & Awwwards-over-usability failure modes. Use whenever
+  designing, building, redesigning, or auditing any web app, dashboard,
+  enterprise system, editorial journal, analytics board, 3D/glass experience,
+  mobile web/PWA, iOS, or Android interface.
 ---
 
 # Super-Designer
@@ -22,17 +23,18 @@ Decide these 5 choices before scaffolding components:
    - **Persuade / Experience** (`data-surface-mode="experience"` — brand storefronts, artisanal/hospitality studios, product launches, 3D, glass showcases, architecture/real estate): brand immersion, cohesive style-driven choreography, tactile in-card click affordances, calm editorial price/schedule ledgers (**ZERO admin table checkboxes, ZERO CSV import/export toolbars, ZERO copy-column spam**), and **theme-harmonized availability tones** (NEVER off-theme green/yellow/red admin pills!).
    - **Read** (`data-surface-mode="read"` — docs, reports, articles): 60–70ch measure, quiet chrome, zero ornamental motion.
 2. **Style Archetype (Logo + Unified Motion Language):** Lock ONE archetype from [references/brand-logo-and-style-motion.md](./references/brand-logo-and-style-motion.md) (`industrial-mechanical`, `coding-terminal`, `architectural-editorial`, `optical-spatial`, `operational-instrument`, or `kinetic-expressive`) via CSS tokens (`--motion-style`, `--ease-style`) so the **bespoke SVG `<BrandLogo />`**, **favicon**, **page & region entrances**, **tabs**, **comboboxes**, **modals**, and **scroll feel** all obey ONE unmistakable physical style—never 1 generic fade across all projects, and never conflicting motion styles inside the same site.
-3. **Domain Palette (60–30–10)**:
-   - 60% calibrated neutral surfaces (light: warm stone/cool slate canvas + `#FFFFFF` cards; dark: luminance elevation steps `#0B0D10` → `#12161C` → `#1A2029` with `1px` borders—never `blur-3xl` glowing orbs).
-   - 30% WCAG AA ink hierarchy (`≥ 4.5:1` contrast for all body/metadata/timestamps).
+3. **Domain Palette (60–30–10) & Calibrated Art Direction ([references/visual-aesthetics-and-art-direction.md](./references/visual-aesthetics-and-art-direction.md))**:
+   - 60% **hue-tinted neutral surfaces** (`OKLCH chroma 0.005–0.025`, banning sterile pure `#FFFFFF` canvases and dead `#000000` backgrounds): light surfaces carry subtle paper/mineral undertone; dark surfaces step 3–4% luminance per elevation tier (`#090A0C` → `#101216` → `#171A20`) with `1px` hairline borders + static overhead specular top edge (`inset 0 1px 0 rgba(255,255,255,0.08–0.12)`)—never `blur-3xl` glowing orbs.
+   - 30% WCAG AA ink hierarchy (`≥ 4.5:1` contrast for all body/metadata/timestamps—ban Awwwards whisper-gray `< 3:1` text and `100/200` hairline weights).
    - ≤ 10% single domain-authentic primary accent—**never default AI indigo/purple-to-cyan gradients**.
-   - Lock stark Red/Amber/Green strictly to **`Operate` system alerts & form/network errors**—on **`Experience` / brand / editorial sites**, express availability, seat counts, stock, and schedules using **the brand's own harmonized neutral + domain accent palette**, NEVER off-theme green/yellow/red dashboard badges!
+   - Lock stark Red/Amber/Green strictly to **`Operate` system alerts & form/network errors**—on **`Experience` / `Read` / brand sites**, express availability, seat counts, stock, and schedules using **the brand's own harmonized neutral + domain accent palette**, NEVER off-theme green/yellow/red dashboard badges!
+   - Pair **optical typography scaling** (`clamp()`, `font-optical-sizing: auto`, gentle display negative tracking while protecting Vietnamese diacritics at `line-height >= 1.16` and verifying valid Google Fonts axes—never pass `opsz` to non-`opsz` fonts like `Lora`!), **active *Ma* negative space** (`30–45%` breathing room + asymmetric 12-col ratios on `Experience`/`Read`), **locked 2–3 media aspect ratios with harmonized lighting**, and **unified icon/line-art stroke weight (`1.35–1.6px`)**. **Explicitly reject Awwwards/Godly gimmicks** (no custom JS cursor/`cursor:none`, no scroll-hijack/horizontal wheel remap, no live `feTurbulence`/WebGL text warp, no scroll-linked variable-font reflow, no broken-grid text collisions or vertical prose).
 4. **Target Platforms**: Explicitly engineer for every required surface (`desktop`, `mobile`, `webkit`, `ios`, `android`). Load [references/platform-craft.md](./references/platform-craft.md) before writing CSS.
 5. **Reference Anchor**: Pick 2–3 real benchmarks from [references/benchmark-index.md](./references/benchmark-index.md) matching the domain.
 
 ## The 16 Non-Negotiable Anti-Slop Laws
 
-Violating any law fails review (full 60-flaw catalog in [references/anti-slop-laws.md](./references/anti-slop-laws.md)):
+Violating any law fails review (full 65-flaw catalog in [references/anti-slop-laws.md](./references/anti-slop-laws.md)):
 
 1. **No Kitchen-Sink Tables:** Cap default visible columns at **5–7 high-signal fields**. Merge secondary identity fields into 2-line cells. Put extra attributes behind an animated column picker or domain-appropriate detail surface.
 2. **Tabular Numerals & Anchors:** Every number, timestamp, currency, percentage, and duration MUST use `font-variant-numeric: tabular-nums` and right-align (`text-right` on both `<th>` and `<td>`). Scrollable tables use opaque `sticky top-0` headers and `sticky left-0` primary columns.
@@ -52,7 +54,7 @@ Violating any law fails review (full 60-flaw catalog in [references/anti-slop-la
     - **NEVER wrap an entire page in one blanket bottom-up (`translateY(+)`) animation** AND **NEVER animate only section headings while leaving product/object cards static!** Use `ui/RevealRegion` on zones (`from-top`/`fade`, `from-left`, `from-right`, `from-bottom`) AND viewport-triggered staggered `RevealItem` entrances (`index * 45ms`, capped `240ms`) on individual objects/cards plus smooth filter/tab re-entry.
     - Choose production scroll physics from the **Top 10 Trending Scroll Styles** ([references/scroll-choreography-10.md](./references/scroll-choreography-10.md)): `ui/useSmoothScroll.ts` MUST smooth **both desktop mouse-wheel inertia AND same-page `#anchor` / CTA jump clicks** (`480–650ms` eased rAF glide using `behavior: 'instant'` per frame, NEVER `html { scroll-behavior: smooth; }`, auto-stopping at `< 0.5px` → 0 idle CPU). **Desktop top navigation headers (`≥ 768px`) MUST stay stably pinned visible** (never auto-hide on nav-link clicks or casual scroll!); mobile auto-hide requires `≥ 100px` deliberate drag and MUST lock open during/after anchor clicks. **Ban passive sticky-passenger scroll images:** any sticky storytelling stage MUST be continuously scroll-coupled (progressive `clip-path` unveil, multi-plane depth/parallax, or real scroll-scrubbed 3D camera/sequence driven by `--scroll-p` with 0 React re-renders per pixel)—never a flat static photo passively riding along with a bare opacity swap!
 11. **WebKit / Safari, Safe-Area & Diacritic Pixel Clearance:** Never use `100vh` (`h-screen`) → use `100svh` / `100dvh`. Pad fixed chrome with `env(safe-area-inset-*)`. Mobile inputs/selects `≥ 16px` (`text-base sm:text-sm`). **Verify pixel clearance for tall diacritics** (Vietnamese `Ổ`, `Ệ`, `Ữ`, `Ấ`, Thai, Arabic, etc.) inside buttons, badges, pills, and tabs: `line-height >= 1.35`, vertical padding `>= 4px` (`py-1+`), NEVER vertically clip ascenders/descenders.
-12. **Touch, Adaptive Ergonomics & Same-Row Layout Parity:** Touch targets `≥ 44×44pt` (iOS) / `48×48dp` (Android/mobile web). **Every sibling control sharing a toolbar, filter bar, or header row** (`Button`, `Combobox`, `Input`, `SegmentedTabs`) MUST share **exact height parity (`±1px`, e.g., `h-9` desktop / `h-11` mobile) and vertical center alignment (`items-center`)**—never mix a 34px combobox beside a 40px tab bar!
+12. **Touch, Adaptive Ergonomics & Same-Row Layout Parity:** Touch targets `≥ 44×44pt` (iOS) / `48×48dp` (Android/mobile web)—apply `min-h-[44px]` directly on mobile `<button role="tab">` items inside `SegmentedTabs` so outer container padding never shrinks tabs to `34–38px`. **Every sibling control sharing a toolbar, filter bar, or header row** (`Button`, `Combobox`, `Input`, `SegmentedTabs`) MUST share **exact height parity (`±1px`, e.g., `h-9` desktop / `h-11` mobile) and vertical center alignment (`items-center`)**, with generous combobox widths so Vietnamese labels (`Mọi trạng thái`, `12 tháng`) never truncate into `"..."`!
 13. **Composable Reusable UI Primitives (`src/components/ui/`):** Build interaction ONCE inside `ui/` ([references/reusable-components.md](./references/reusable-components.md)):
     - **Custom Animated `Combobox`** (ban raw `<select>`—snaps with 0ms animation & breaks text in VS Code/Antigravity/Electron webviews).
     - **`RevealRegion` + `RevealItem` + `Collapsible` (`grid-template-rows: 0fr→1fr`) + Content-Retaining Mounted Exit Overlays:** Every detail modal/drawer (`OverlaySurface`) MUST retain its last non-null payload (`useRetainedValue`) until exit finishes so **full content exits in 1 single fluid motion**—NEVER wipe content to `<div />` while the empty shell shrinks/fades out in 2 stages!
@@ -66,8 +68,9 @@ Violating any law fails review (full 60-flaw catalog in [references/anti-slop-la
 
 ## Progressive Disclosure References
 
+- **Visual aesthetics, OKLCH tinted neutrals, optical type, *Ma* grids, media & icon harmony (bans Awwwards gimmicks):** [references/visual-aesthetics-and-art-direction.md](./references/visual-aesthetics-and-art-direction.md)
 - **Brand logo grammar & 6 unified style motion archetypes:** [references/brand-logo-and-style-motion.md](./references/brand-logo-and-style-motion.md)
-- **All 60 AI anti-patterns & fixes:** [references/anti-slop-laws.md](./references/anti-slop-laws.md)
+- **All 65 AI & Awwwards anti-patterns & fixes:** [references/anti-slop-laws.md](./references/anti-slop-laws.md)
 - **Reusable UI primitives, selective copy, inline icon states & surface diversity:** [references/reusable-components.md](./references/reusable-components.md)
 - **Tables, hierarchies, indentation, toolbar parity & telemetry boards:** [references/data-tables-and-layouts.md](./references/data-tables-and-layouts.md)
 - **Top 50 trending GPU-safe entrance patterns (curated from 268 researched styles):** [references/entrance-choreography-50.md](./references/entrance-choreography-50.md)
