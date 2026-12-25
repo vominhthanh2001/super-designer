@@ -1,21 +1,18 @@
-import { useMemo, useState } from 'react';
-import { Calendar, Eye, ShieldCheck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Calendar, Eye, Lock, RefreshCw } from 'lucide-react';
 import { AllocationWorkbench } from './components/AllocationWorkbench';
 import { AssetAllocationRail } from './components/AssetAllocationRail';
 import { NetWorthCanvasChart } from './components/NetWorthCanvasChart';
 import { NetWorthStrip } from './components/NetWorthStrip';
-import {
-  EmptyStateView,
-  ErrorOfflineView,
-  LoadingSkeletonView,
-} from './components/SystemStateViews';
+import { RecordTransactionModal } from './components/RecordTransactionModal';
+import { LoadingSkeletonView, OfflineSafetyBanner } from './components/SystemStateViews';
 import { TransactionDetailOverlay } from './components/TransactionDetailOverlay';
 import { BrandLogo } from './components/ui/BrandLogo';
+import { Button, ButtonActionState } from './components/ui/Button';
 import { Combobox } from './components/ui/Combobox';
 import { DataTable } from './components/ui/DataTable';
 import { PageTransition } from './components/ui/PageTransition';
 import { SegmentedTabs } from './components/ui/SegmentedTabs';
-import { TableImportModal } from './components/ui/TableImportModal';
 import { ToastHost, ToastNotice } from './components/ui/ToastHost';
 import { smoothScrollTo, useSmoothScroll } from './components/ui/useSmoothScroll';
 import {
@@ -25,13 +22,15 @@ import {
   filterTransactionsByPeriod,
   INITIAL_ASSET_GROUPS,
   INITIAL_TRANSACTIONS,
+  PERIOD_BENCHMARKS,
   PeriodKey,
   RoleKey,
-  SystemStateKey,
   TransactionStatus,
   ViewTabKey,
   WealthTransaction,
 } from './data/wealthData';
+
+const DRAFT_STORAGE_KEY = 'von-loi-offline-draft';
 
 export default function App() {
   useSmoothScroll();
@@ -39,17 +38,50 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ViewTabKey>('overview');
   const [period, setPeriod] = useState<PeriodKey>('30d');
   const [role, setRole] = useState<RoleKey>('owner');
-  const [systemState, setSystemState] = useState<SystemStateKey>('populated');
+
+  // Authentic browser connectivity detection (zero QA simulator chrome)
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [syncBtnState, setSyncBtnState] = useState<ButtonActionState>('idle');
 
   const [assetGroups, setAssetGroups] = useState<AssetGroup[]>(INITIAL_ASSET_GROUPS);
   const [transactions, setTransactions] = useState<WealthTransaction[]>(INITIAL_TRANSACTIONS);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+  const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [externalStatusFilter, setExternalStatusFilter] = useState<TransactionStatus | 'all'>('all');
-  const [emptyImportOpen, setEmptyImportOpen] = useState(false);
-  const [offlineDraft, setOfflineDraft] = useState(
-    'Lệnh dự kiến: Nạp 30.000.000 ₫ vào Quỹ trái phiếu VCBF-FIF khi cổng Techcombank khôi phục.'
-  );
+  const [offlineDraft, setOfflineDraft] = useState<string>(() => {
+    try {
+      return (
+        window.localStorage.getItem(DRAFT_STORAGE_KEY) ||
+        'Dự kiến góp thêm 30.000.000 ₫ vào Quỹ trái phiếu VCBF-FIF vào đầu tháng tới.'
+      );
+    } catch {
+      return 'Dự kiến góp thêm 30.000.000 ₫ vào Quỹ trái phiếu VCBF-FIF vào đầu tháng tới.';
+    }
+  });
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const handleChangeDraft = (val: string) => {
+    setOfflineDraft(val);
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, val);
+    } catch {
+      // Ignore storage quota errors in restricted webviews
+    }
+  };
 
   const pushToast = (notice: Omit<ToastNotice, 'id'>) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -63,12 +95,48 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Live portfolio totals derived from assetGroups + any net cashflow delta from newly imported transactions
+  // Authentic user-triggered sync action (geometry-matched skeleton + in-place button morph)
+  const handleSyncStatements = () => {
+    if (!navigator.onLine) {
+      setIsOnline(false);
+      setSyncBtnState('error');
+      window.setTimeout(() => setSyncBtnState('idle'), 1400);
+      return;
+    }
+    setSyncBtnState('loading');
+    setIsRefreshing(true);
+    window.setTimeout(() => {
+      setIsRefreshing(false);
+      setSyncBtnState('success');
+      window.setTimeout(() => setSyncBtnState('idle'), 1200);
+    }, 480);
+  };
+
+  const handleRetryConnectivity = () => {
+    const nowOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    setIsOnline(nowOnline);
+    return nowOnline;
+  };
+
+  // Live portfolio totals derived from assetGroups + newly recorded/imported session deltas
   const initialTxIds = useMemo(() => new Set(INITIAL_TRANSACTIONS.map((t) => t.id)), []);
-  const importedNetDeltaVnd = useMemo(
+  const sessionNetDeltaVnd = useMemo(
     () =>
       transactions
         .filter((tx) => !initialTxIds.has(tx.id) && tx.status !== 'internal')
+        .reduce((sum, tx) => sum + tx.amountVnd, 0),
+    [transactions, initialTxIds]
+  );
+
+  const sessionSpendableDeltaVnd = useMemo(
+    () =>
+      transactions
+        .filter(
+          (tx) =>
+            !initialTxIds.has(tx.id) &&
+            tx.assetGroup === 'stable_deposit' &&
+            tx.status !== 'internal'
+        )
         .reduce((sum, tx) => sum + tx.amountVnd, 0),
     [transactions, initialTxIds]
   );
@@ -82,7 +150,19 @@ export default function App() {
     [assetGroups]
   );
 
-  const totalNetWorthVnd = baseHoldingsVnd + importedNetDeltaVnd;
+  const totalNetWorthVnd = baseHoldingsVnd + sessionNetDeltaVnd;
+
+  const spendableCashVnd = useMemo(() => {
+    const baseSpendable = assetGroups.reduce(
+      (sum, g) =>
+        sum +
+        g.subAccounts
+          .filter((a) => a.spendableNow)
+          .reduce((s, a) => s + a.balanceVnd, 0),
+      0
+    );
+    return Math.max(0, baseSpendable + sessionSpendableDeltaVnd);
+  }, [assetGroups, sessionSpendableDeltaVnd]);
 
   const periodTransactions = useMemo(
     () => filterTransactionsByPeriod(transactions, period),
@@ -132,16 +212,20 @@ export default function App() {
         netWorthVnd: totalNetWorthVnd,
         inflowVnd: Math.max(pt.inflowVnd, inflowVnd),
         outflowVnd: Math.max(pt.outflowVnd, outflowVnd),
-        netCashflowVnd: pt.netCashflowVnd + importedNetDeltaVnd,
+        netCashflowVnd: pt.netCashflowVnd + sessionNetDeltaVnd,
       };
     });
-  }, [period, totalNetWorthVnd, inflowVnd, outflowVnd, importedNetDeltaVnd]);
+  }, [period, totalNetWorthVnd, inflowVnd, outflowVnd, sessionNetDeltaVnd]);
 
-  const netWorthDeltaPct = useMemo(() => {
-    if (liveSeries.length < 2) return 0;
+  const { netWorthDeltaVnd, netWorthDeltaPct } = useMemo(() => {
+    if (liveSeries.length < 2) return { netWorthDeltaVnd: 0, netWorthDeltaPct: 0 };
     const first = liveSeries[0].netWorthVnd;
     const last = liveSeries[liveSeries.length - 1].netWorthVnd;
-    return first > 0 ? ((last - first) / first) * 100 : 0;
+    const delta = last - first;
+    return {
+      netWorthDeltaVnd: delta,
+      netWorthDeltaPct: first > 0 ? (delta / first) * 100 : 0,
+    };
   }, [liveSeries]);
 
   const selectedTx = useMemo(
@@ -164,8 +248,39 @@ export default function App() {
     pushToast({
       tone: 'undo',
       message: nextVal
-        ? `Đã gắn thẻ khấu trừ thuế cho ${target.id}.`
-        : `Đã gỡ thẻ khấu trừ thuế khỏi ${target.id}.`,
+        ? `Đã lưu thẻ giảm trừ thuế cho ${target.id}.`
+        : `Đã gỡ thẻ thuế khỏi ${target.id}.`,
+      actionLabel: 'Hoàn tác',
+      onAction: () => setTransactions(prevList),
+    });
+  };
+
+  // Mark single or multiple pending/escrow items as reconciled with Undo rollback
+  const handleReconcileIds = (ids: string[]) => {
+    if (role === 'auditor' || ids.length === 0) return;
+    const prevList = transactions;
+    const idSet = new Set(ids);
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    setTransactions((cur) =>
+      cur.map((tx) =>
+        idSet.has(tx.id)
+          ? {
+              ...tx,
+              status: 'reconciled',
+              auditTrail: [...tx.auditTrail, { time: hhmm, step: 'Đã xác nhận khớp sao kê thủ công' }],
+            }
+          : tx
+      )
+    );
+
+    pushToast({
+      tone: 'undo',
+      message:
+        ids.length === 1
+          ? `Đã đối soát xong giao dịch ${ids[0]}.`
+          : `Đã đối soát xong ${ids.length} giao dịch đã chọn.`,
       actionLabel: 'Hoàn tác',
       onAction: () => setTransactions(prevList),
     });
@@ -180,7 +295,19 @@ export default function App() {
     );
     pushToast({
       tone: 'undo',
-      message: `Đã cập nhật thẻ thuế cho ${ids.length} lệnh đã chọn.`,
+      message: `Đã cập nhật thẻ thuế cho ${ids.length} giao dịch.`,
+      actionLabel: 'Hoàn tác',
+      onAction: () => setTransactions(prevList),
+    });
+  };
+
+  const handleCreateTransaction = (tx: WealthTransaction) => {
+    if (role === 'auditor') return;
+    const prevList = transactions;
+    setTransactions((cur) => [tx, ...cur]);
+    pushToast({
+      tone: 'undo',
+      message: `Đã ghi nhận "${tx.category}" vào sổ giao dịch.`,
       actionLabel: 'Hoàn tác',
       onAction: () => setTransactions(prevList),
     });
@@ -190,10 +317,9 @@ export default function App() {
     if (role === 'auditor' || newRows.length === 0) return;
     const prevList = transactions;
     setTransactions((cur) => [...newRows, ...cur]);
-    if (systemState === 'empty') setSystemState('populated');
     pushToast({
       tone: 'undo',
-      message: `Đã nhập ${newRows.length} lệnh giao dịch vào sổ cái.`,
+      message: `Đã nhập ${newRows.length} giao dịch vào sổ cái.`,
       actionLabel: 'Hoàn tác',
       onAction: () => setTransactions(prevList),
     });
@@ -207,7 +333,7 @@ export default function App() {
     );
     pushToast({
       tone: 'undo',
-      message: 'Đã cập nhật tỷ trọng mục tiêu cho 4 nhóm tài sản.',
+      message: 'Đã lưu tỷ lệ phân bổ mục tiêu cho 4 nhóm quỹ.',
       actionLabel: 'Hoàn tác',
       onAction: () => setAssetGroups(prevGroups),
     });
@@ -216,104 +342,83 @@ export default function App() {
   const handleQuickFilterPending = () => {
     setExternalStatusFilter((cur) => (cur === 'pending' ? 'all' : 'pending'));
     if (activeTab === 'allocation') setActiveTab('ledger');
-    window.setTimeout(() => smoothScrollTo('so-lenh'), 60);
+    window.setTimeout(() => smoothScrollTo('so-giao-dich'), 60);
   };
 
-  const isAuditor = role === 'auditor';
+  const isReadOnly = role === 'auditor';
 
   return (
     <div
+      data-audience="consumer"
       data-surface-mode="operate"
-      data-motion-style="coding-terminal"
+      data-motion-style="operational-instrument"
       className="min-h-[100svh] bg-canvas text-ink-primary flex flex-col"
     >
-      {/* Compact Sticky Top Bar: stably pinned visible, exact h-11 sm:h-9 sibling height parity */}
+      {/* Calm Sticky Desktop Top Bar: 1 brand lockup + 3 view tabs + 1 genuine Period Combobox + lock/sync buttons */}
       <header className="sticky top-0 z-30 bg-surface border-b border-line specular-top safe-pt">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
           <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 py-2 lg:py-0 lg:h-14">
-            <div className="flex items-center justify-between gap-3 w-full lg:w-auto">
-              <BrandLogo />
-              <div className="flex lg:hidden items-center gap-2">
-                <Combobox<PeriodKey>
-                  ariaLabel="Chọn kỳ báo cáo"
-                  value={period}
-                  onChange={setPeriod}
-                  align="right"
-                  className="w-[122px]"
-                  menuMinWidth="min-w-[150px]"
-                  options={[
-                    { value: '30d', label: '30 ngày' },
-                    { value: 'quarter', label: 'Quý này' },
-                    { value: '12m', label: '12 tháng' },
-                  ]}
-                />
-              </div>
-            </div>
+            <BrandLogo />
 
-            {/* View Switcher */}
-            <div className="w-full lg:w-auto overflow-x-auto ledger-scroll">
+            {/* Primary View Switcher */}
+            <div className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto ledger-scroll">
               <SegmentedTabs<ViewTabKey>
-                ariaLabel="Chuyển khu vực quản trị"
+                ariaLabel="Chuyển khu vực theo dõi tài sản"
                 value={activeTab}
                 onChange={setActiveTab}
                 items={[
-                  { value: 'overview', label: 'Tổng quan dòng tiền' },
-                  { value: 'ledger', label: 'Sổ lệnh & Giao dịch', count: periodTransactions.length },
+                  { value: 'overview', label: 'Tổng quan' },
+                  { value: 'ledger', label: 'Sổ giao dịch', count: periodTransactions.length },
                   { value: 'allocation', label: 'Phân bổ quỹ' },
                 ]}
               />
             </div>
 
-            {/* Scoped Toolbar Switchers (Period, Role, System State) */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto justify-end">
+            {/* Calm Context Controls: strictly 1 Combobox + 1 Read-Only privacy toggle + 1 real Sync button */}
+            <div className="order-2 lg:order-3 flex items-center gap-2">
               <Combobox<PeriodKey>
-                ariaLabel="Chọn kỳ dữ liệu"
+                ariaLabel="Chọn kỳ báo cáo"
                 value={period}
                 onChange={setPeriod}
+                align="right"
                 prefixIcon={<Calendar className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
-                className="hidden lg:inline-flex w-[142px]"
-                menuMinWidth="min-w-[152px]"
+                className="w-[136px] sm:w-[146px]"
+                menuMinWidth="min-w-[160px]"
                 options={[
                   { value: '30d', label: '30 ngày' },
-                  { value: 'quarter', label: 'Quý này' },
+                  { value: 'quarter', label: 'Quý IV' },
                   { value: '12m', label: '12 tháng' },
                 ]}
               />
 
-              <Combobox<RoleKey>
-                ariaLabel="Chọn vai trò truy cập"
-                value={role}
-                onChange={setRole}
-                align="right"
-                prefixIcon={
-                  isAuditor ? (
-                    <Eye className="h-3.5 w-3.5 text-brass" strokeWidth={1.4} aria-hidden="true" />
+              <Button
+                variant={isReadOnly ? 'primary' : 'secondary'}
+                size="standard"
+                aria-pressed={isReadOnly}
+                title={isReadOnly ? 'Mở lại quyền chỉnh sửa' : 'Bật chế độ chỉ xem khi chia sẻ màn hình'}
+                icon={
+                  isReadOnly ? (
+                    <Lock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   ) : (
-                    <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />
+                    <Eye className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />
                   )
                 }
-                className="flex-1 sm:flex-initial sm:w-[228px]"
-                menuMinWidth="min-w-[238px]"
-                options={[
-                  { value: 'owner', label: 'Chủ sở hữu', hint: 'Toàn quyền' },
-                  { value: 'auditor', label: 'Kiểm toán — Chỉ xem', hint: 'Khóa ghi' },
-                ]}
-              />
+                onClick={() => setRole((r) => (r === 'owner' ? 'auditor' : 'owner'))}
+              >
+                <span className="hidden sm:inline">{isReadOnly ? 'Đang chỉ xem' : 'Chỉ xem'}</span>
+              </Button>
 
-              <Combobox<SystemStateKey>
-                ariaLabel="Trạng thái hệ thống"
-                value={systemState}
-                onChange={setSystemState}
-                align="right"
-                className="flex-1 sm:flex-initial sm:w-[168px]"
-                menuMinWidth="min-w-[184px]"
-                options={[
-                  { value: 'populated', label: 'Hoạt động', dotColor: '#5DD39E' },
-                  { value: 'loading', label: 'Đang đồng bộ', dotColor: '#D4A359' },
-                  { value: 'empty', label: 'Trống', dotColor: '#9AA5B4' },
-                  { value: 'error', label: 'Mất kết nối', dotColor: '#F07F7F' },
-                ]}
-              />
+              <Button
+                variant="secondary"
+                size="standard"
+                actionState={syncBtnState}
+                title="Cập nhật sao kê mới nhất"
+                aria-label="Cập nhật sao kê"
+                icon={<RefreshCw className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
+                onClick={handleSyncStatements}
+              >
+                <span className="hidden xl:inline">Cập nhật</span>
+              </Button>
             </div>
           </div>
         </div>
@@ -321,60 +426,55 @@ export default function App() {
 
       {/* Main Content Workspace */}
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 sm:px-6 py-4 sm:py-5 space-y-4 safe-pb">
-        {/* Role-Locked Subtle Strip (only when Auditor role active) */}
-        {isAuditor && (
+        {/* Authentic Offline Safety Banner (triggered by real navigator.onLine) */}
+        {!isOnline && (
+          <OfflineSafetyBanner
+            role={role}
+            draftNote={offlineDraft}
+            onChangeDraftNote={handleChangeDraft}
+            onRetryConnection={handleRetryConnectivity}
+          />
+        )}
+
+        {/* Quiet Read-Only Lock Strip (when sharing screen / auditor review) */}
+        {isReadOnly && (
           <div
             role="note"
             className="reveal-fade flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-elevated border border-brass-border px-3.5 py-2 text-xs"
           >
             <div className="flex items-center gap-2 text-ink-primary">
-              <Eye className="h-3.5 w-3.5 text-brass shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              <span className="font-medium">Chế độ Kiểm toán — Chỉ xem</span>
+              <Lock className="h-3.5 w-3.5 text-brass shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              <span className="font-medium">Đang bật chế độ Chỉ xem</span>
               <span className="text-ink-muted hidden sm:inline">
-                · Đã khóa nhập liệu, sửa thẻ thuế và tái cân bằng mục tiêu.
+                · Tạm khóa ghi giao dịch, sửa thẻ thuế và thay đổi mục tiêu quỹ.
               </span>
             </div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-brass">
-              READ-ONLY
-            </span>
+            <button
+              type="button"
+              onClick={() => setRole('owner')}
+              className="font-medium text-brass hover:text-brass-hover transition-colors duration-150 py-1 leading-[1.4]"
+            >
+              Mở khóa chỉnh sửa
+            </button>
           </div>
         )}
 
-        {/* 5-State Dispatcher (quiet opacity settle, zero theatrical slides) */}
-        <PageTransition
-          transitionKey={
-            systemState === 'populated' ? `${systemState}-${activeTab}-${period}` : systemState
-          }
-        >
-          {systemState === 'loading' ? (
+        {/* Quiet Functional View Swap (operational-instrument: 130ms opacity settle, zero theatrical slides) */}
+        <PageTransition transitionKey={isRefreshing ? 'refreshing' : `${activeTab}-${period}`}>
+          {isRefreshing ? (
             <LoadingSkeletonView />
-          ) : systemState === 'empty' ? (
-            <>
-              <EmptyStateView
-                role={role}
-                onRestoreDemo={() => setSystemState('populated')}
-                onOpenImport={() => setEmptyImportOpen(true)}
-              />
-              <TableImportModal
-                open={emptyImportOpen}
-                onClose={() => setEmptyImportOpen(false)}
-                onImportRows={handleImportRows}
-              />
-            </>
-          ) : systemState === 'error' ? (
-            <ErrorOfflineView
-              role={role}
-              draftNote={offlineDraft}
-              onChangeDraftNote={setOfflineDraft}
-              onRetryConnection={() => setSystemState('populated')}
-            />
           ) : (
             <div className="space-y-4">
-              {/* Compact Inline Net Worth & Cashflow Strip */}
+              {/* Verdict-First Spendable Cash & Wealth Pulse Strip */}
               <NetWorthStrip
+                periodLabel={PERIOD_BENCHMARKS[period].periodLabel}
+                spendableCashVnd={spendableCashVnd}
                 totalNetWorthVnd={totalNetWorthVnd}
+                netWorthDeltaVnd={netWorthDeltaVnd}
                 netWorthDeltaPct={netWorthDeltaPct}
-                monthlyNetCashflowVnd={netCashflowVnd}
+                periodInflowVnd={inflowVnd}
+                periodOutflowVnd={outflowVnd}
+                periodNetCashflowVnd={netCashflowVnd}
                 savingsRatePct={savingsRatePct}
                 emergencyReserveVnd={emergencyReserveVnd}
                 emergencyMonths={emergencyMonths}
@@ -385,7 +485,7 @@ export default function App() {
 
               {activeTab === 'overview' && (
                 <>
-                  {/* Asymmetric 8:4 Wealth Chart & Account Breakdown Rail */}
+                  {/* Asymmetric 8:4 Story-First Chart & Account Allocation Rail */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <div className="lg:col-span-8 flex flex-col">
                       <NetWorthCanvasChart series={liveSeries} period={period} />
@@ -399,13 +499,15 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Full Operate Ledger Table */}
+                  {/* Calm Daily Reconciliation Ledger */}
                   <DataTable
                     rows={periodTransactions}
                     role={role}
                     onSelectRow={(tx) => setSelectedTxId(tx.id)}
                     onImportRows={handleImportRows}
                     onBulkToggleTax={handleBulkToggleTax}
+                    onBulkReconcile={handleReconcileIds}
+                    onOpenRecordModal={() => setRecordModalOpen(true)}
                     externalStatusFilter={externalStatusFilter}
                     onExternalStatusReset={() => setExternalStatusFilter('all')}
                   />
@@ -419,6 +521,8 @@ export default function App() {
                   onSelectRow={(tx) => setSelectedTxId(tx.id)}
                   onImportRows={handleImportRows}
                   onBulkToggleTax={handleBulkToggleTax}
+                  onBulkReconcile={handleReconcileIds}
+                  onOpenRecordModal={() => setRecordModalOpen(true)}
                   externalStatusFilter={externalStatusFilter}
                   onExternalStatusReset={() => setExternalStatusFilter('all')}
                 />
@@ -437,12 +541,21 @@ export default function App() {
         </PageTransition>
       </main>
 
-      {/* Content-retaining Settlement Detail Overlay */}
+      {/* Content-Retaining Transaction Detail Drawer */}
       <TransactionDetailOverlay
         transaction={selectedTx}
         role={role}
         onClose={() => setSelectedTxId(null)}
         onToggleTaxDeductible={handleToggleTaxDeductible}
+        onMarkReconciled={(id) => handleReconcileIds([id])}
+      />
+
+      {/* Center Modal for Recording New Personal Transactions with VND Words & Fee Clarity */}
+      <RecordTransactionModal
+        open={recordModalOpen}
+        onClose={() => setRecordModalOpen(false)}
+        assetGroups={assetGroups}
+        onCreateTransaction={handleCreateTransaction}
       />
 
       {/* Undo / Critical-Error Toast Host */}

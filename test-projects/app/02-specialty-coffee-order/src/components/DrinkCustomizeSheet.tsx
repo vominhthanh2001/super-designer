@@ -3,8 +3,6 @@ import { Minus, Plus } from 'lucide-react';
 import {
   type CartItem,
   type DrinkItem,
-  ICE_OPTIONS,
-  type IceOptionId,
   MILK_OPTIONS,
   type MilkOptionId,
   type OptionChoice,
@@ -12,15 +10,19 @@ import {
   type SizeOptionId,
   SUGAR_OPTIONS,
   type SugarOptionId,
+  TEMP_OPTIONS,
+  type TempOptionId,
   formatVnd,
 } from '../data/coffeeData';
 import { CoffeeArtwork } from './CoffeeArtwork';
 import { Button, type ButtonActionState } from './ui/Button';
+import { Collapsible } from './ui/Collapsible';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { useRetainedValue } from './ui/useRetainedValue';
 
 interface DrinkCustomizeSheetProps {
   drink: DrinkItem | null;
+  preferredSugar: SugarOptionId;
   onClose: () => void;
   onAddToCart: (item: CartItem) => void;
 }
@@ -60,9 +62,9 @@ function OptionGroup<T extends string>({
                   : 'bg-surface-elevated border-line text-ink-secondary hover:border-line-strong hover:text-ink',
               ].join(' ')}
             >
-              <span className="block text-[13px]">{opt.label}</span>
+              <span className="block text-[13px] leading-[1.4]">{opt.label}</span>
               {opt.extraPrice > 0 && (
-                <span className="block font-mono text-[11px] text-accent tabular-nums mt-0.5">
+                <span className="block font-mono text-[11px] text-accent tabular-nums mt-0.5 leading-[1.35]">
                   +{formatVnd(opt.extraPrice)}
                 </span>
               )}
@@ -76,13 +78,14 @@ function OptionGroup<T extends string>({
 
 export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
   drink,
+  preferredSugar,
   onClose,
   onAddToCart,
 }) => {
   const displayDrink = useRetainedValue(drink);
   const [size, setSize] = useState<SizeOptionId>('S');
-  const [ice, setIce] = useState<IceOptionId>('regular');
-  const [sugar, setSugar] = useState<SugarOptionId>('30');
+  const [temp, setTemp] = useState<TempOptionId>('less-ice');
+  const [sugar, setSugar] = useState<SugarOptionId>(preferredSugar);
   const [milk, setMilk] = useState<MilkOptionId>('fresh');
   const [quantity, setQuantity] = useState(1);
   const [addState, setAddState] = useState<ButtonActionState>('idle');
@@ -90,13 +93,13 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
   useEffect(() => {
     if (drink) {
       setSize(drink.defaultSize);
-      setIce(drink.defaultIce);
-      setSugar(drink.defaultSugar);
+      setTemp(drink.defaultTemp);
+      setSugar(drink.defaultSugar === '0' ? '0' : preferredSugar);
       setMilk(drink.defaultMilk);
       setQuantity(1);
       setAddState('idle');
     }
-  }, [drink]);
+  }, [drink, preferredSugar]);
 
   if (!displayDrink) return null;
 
@@ -113,12 +116,12 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
     window.setTimeout(() => {
       const milkKey = displayDrink.supportsMilk ? milk : 'none';
       onAddToCart({
-        key: `${displayDrink.id}|${size}|${ice}|${sugar}|${milkKey}`,
+        key: `${displayDrink.id}|${size}|${temp}|${sugar}|${milkKey}`,
         drinkId: displayDrink.id,
         drinkName: displayDrink.name,
         artwork: displayDrink.artwork,
         size,
-        ice,
+        temp,
         sugar,
         milk: displayDrink.supportsMilk ? milk : null,
         unitPrice,
@@ -127,8 +130,8 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
       setAddState('success');
       window.setTimeout(() => {
         onClose();
-      }, 420);
-    }, 240);
+      }, 360);
+    }, 220);
   };
 
   return (
@@ -136,12 +139,12 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
       open={Boolean(drink)}
       onClose={onClose}
       title={displayDrink.name}
-      subtitle={displayDrink.originNote}
+      subtitle={displayDrink.tasteLine}
       footer={
         <div className="flex items-center gap-3">
           <div
             className="h-11 inline-flex items-center rounded-xl bg-canvas ring-1 ring-inset ring-line-strong shrink-0"
-            aria-label="Số lượng"
+            aria-label="Số lượng ly"
           >
             <Button
               variant="ghost"
@@ -179,16 +182,17 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
       }
     >
       <div className="space-y-5">
+        {/* Compact visual header */}
         <div className="flex items-center gap-3.5 p-3 rounded-xl bg-surface-elevated border border-line">
           <div className="w-16 h-16 shrink-0 rounded-lg overflow-hidden border border-line">
             <CoffeeArtwork vessel={displayDrink.artwork} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-1">
             <p className="text-[13px] font-medium text-ink leading-[1.45]">
-              {displayDrink.subtitle}
+              {displayDrink.originSummary}
             </p>
-            <p className="text-[12px] text-ink-secondary leading-[1.5] mt-1">
-              {displayDrink.tastingNotes}
+            <p className="font-mono text-[13px] font-semibold text-accent tabular-nums">
+              Giá từ {formatVnd(displayDrink.basePrice)} · Tích +1 dấu hạt
             </p>
           </div>
         </div>
@@ -202,15 +206,15 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
         />
 
         <OptionGroup
-          title="Độ đá"
-          options={ICE_OPTIONS}
-          value={ice}
-          onChange={setIce}
+          title="Nhiệt độ & Đá"
+          options={TEMP_OPTIONS}
+          value={temp}
+          onChange={setTemp}
           columns={3}
         />
 
         <OptionGroup
-          title="Mức đường"
+          title="Độ ngọt"
           options={SUGAR_OPTIONS}
           value={sugar}
           onChange={setSugar}
@@ -226,6 +230,19 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
             columns={2}
           />
         )}
+
+        {/* Progressive disclosure: bean origin & tasting craft */}
+        <div className="rounded-xl bg-surface-elevated border border-line px-3.5 py-1">
+          <Collapsible
+            title="Nguồn gốc & hương vị hạt"
+            meta="Xem thêm về hạt Cầu Đất"
+            indent
+          >
+            <p className="text-[13px] text-ink-secondary leading-[1.55]">
+              {displayDrink.storyNote}
+            </p>
+          </Collapsible>
+        </div>
       </div>
     </OverlaySurface>
   );

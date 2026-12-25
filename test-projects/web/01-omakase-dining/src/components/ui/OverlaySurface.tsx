@@ -26,7 +26,10 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (open) {
@@ -46,14 +49,20 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   }, [open]);
 
   useEffect(() => {
+    if (!open) return;
+    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 60);
+    return () => window.clearTimeout(focusTimer);
+  }, [open]);
+
+  useEffect(() => {
     if (!mounted) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && open) {
+      if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
@@ -74,14 +83,12 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       }
     };
     document.addEventListener('keydown', handleKeyDown);
-    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 60);
 
     return () => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', handleKeyDown);
-      window.clearTimeout(focusTimer);
     };
-  }, [mounted, onClose]);
+  }, [mounted]);
 
   if (!mounted) return null;
 

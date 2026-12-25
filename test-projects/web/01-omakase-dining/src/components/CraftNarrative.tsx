@@ -34,7 +34,6 @@ export const CraftNarrative: React.FC = () => {
       const raw = (window.innerHeight * 0.24 - rect.top) / scrollable;
       const p = Math.max(0, Math.min(1, raw));
 
-      // Split total scroll progress smoothly across 3 chapters aligned to reading midline
       const ch1 = Math.max(0, Math.min(1, p / 0.34));
       const ch2 = Math.max(0, Math.min(1, (p - 0.28) / 0.34));
       const ch3 = Math.max(0, Math.min(1, (p - 0.62) / 0.34));
@@ -75,33 +74,37 @@ export const CraftNarrative: React.FC = () => {
       className="editorial-section bg-paper-band border-y border-hairline"
     >
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 pb-12 sm:pb-16 border-b border-hairline">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 pb-12 sm:pb-14 border-b border-hairline">
           <RevealRegion direction="from-left" className="lg:col-span-6">
             <h2 className="font-display font-medium text-ink-primary tracking-[-0.02em] leading-[1.2] text-[clamp(1.75rem,3vw,2.6rem)]">
-              Ba nhịp thủ công trong một buổi tối
+              Nghi thức quầy gỗ óc chó tám chỗ
             </h2>
             <p className="mt-2 font-mono text-xs text-ink-muted leading-[1.45]">
-              Từ phiên chợ sáng Thuận An đến tuần trà kết vị lúc 22:30
+              Từ phiên chợ cá Thuận An 05:00 sáng đến tuần trà kết vị cùng 8 thực khách
             </p>
           </RevealRegion>
 
-          <div className="lg:col-span-5 lg:col-start-8 flex items-end lg:justify-end">
-            <div className="inline-flex items-center gap-4">
-              {CRAFT_CHAPTERS.map((ch, idx) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => smoothScrollTo(`chapter-${ch.id}`)}
-                  className={[
-                    'min-h-[44px] sm:min-h-[36px] px-1 font-mono text-xs tabular-nums transition-colors duration-150 focus-editorial',
-                    activeIndex === idx
-                      ? 'text-lacquer font-medium'
-                      : 'text-ink-muted hover:text-ink-primary',
-                  ].join(' ')}
-                >
-                  {ch.indexLabel}
-                </button>
-              ))}
+          <div className="lg:col-span-6 flex items-end lg:justify-end">
+            <div className="inline-flex flex-wrap items-center gap-2 sm:gap-5">
+              {CRAFT_CHAPTERS.map((ch, idx) => {
+                const isActive = activeIndex === idx;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => smoothScrollTo(`chapter-${ch.id}`)}
+                    className={[
+                      'min-h-[44px] sm:min-h-[36px] px-1.5 inline-flex items-center gap-1.5 text-xs transition-colors duration-150 focus-editorial border-b-[1.5px]',
+                      isActive
+                        ? 'border-lacquer text-ink-primary font-medium'
+                        : 'border-transparent text-ink-muted hover:text-ink-primary',
+                    ].join(' ')}
+                  >
+                    <span className="font-mono tabular-nums text-lacquer">{ch.indexLabel}</span>
+                    <span className="leading-[1.42]">{ch.shortNavLabel}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -116,7 +119,7 @@ export const CraftNarrative: React.FC = () => {
                 <article
                   key={chapter.id}
                   id={`chapter-${chapter.id}`}
-                  className="scroll-mt-24 lg:min-h-[56svh] flex flex-col justify-center py-2 lg:py-10"
+                  className="scroll-mt-24 lg:min-h-[58svh] flex flex-col justify-center py-2 lg:py-10"
                 >
                   {/* Mobile inline photo pair (also shown under prefers-reduced-motion) */}
                   <div className="craft-inline-media lg:hidden mb-6 aspect-[3/4] w-full max-w-[420px] overflow-hidden rounded-[8px] border border-hairline bg-paper-elevated">
@@ -135,7 +138,7 @@ export const CraftNarrative: React.FC = () => {
                     ].join(' ')}
                   >
                     <p className="font-mono text-xs font-medium tracking-[0.06em] uppercase text-lacquer tabular-nums leading-[1.42]">
-                      Nhịp {chapter.indexLabel}
+                      Nhịp {chapter.indexLabel} · {chapter.ritualTime}
                     </p>
                     <h3 className="mt-2 font-display text-[26px] sm:text-[28px] font-medium tracking-[-0.02em] leading-[1.22] text-ink-primary">
                       {chapter.title}
@@ -147,13 +150,19 @@ export const CraftNarrative: React.FC = () => {
                       {chapter.body}
                     </p>
 
-                    <div className="mt-6 pt-4 border-t border-hairline inline-flex items-baseline gap-4">
-                      <span className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                        {chapter.metricLabel}
-                      </span>
-                      <span className="font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
-                        {chapter.metricValue}
-                      </span>
+                    {/* Craft measurement paired directly with human-tangible sensory meaning */}
+                    <div className="mt-6 pt-4 border-t border-hairline space-y-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
+                          {chapter.metricLabel}
+                        </span>
+                        <span className="font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
+                          {chapter.metricValue}
+                        </span>
+                      </div>
+                      <p className="text-sm text-ink-primary leading-[1.55]">
+                        {chapter.metricMeaning}
+                      </p>
                     </div>
                   </div>
                 </article>
@@ -164,18 +173,17 @@ export const CraftNarrative: React.FC = () => {
           {/* Right Continuous Scroll-Coupled Visual Stage (Desktop >= 1024px) */}
           <div className="craft-desktop-stage hidden lg:block lg:col-span-6 lg:col-start-7 lg:sticky lg:top-[88px]">
             <div ref={stageRef} className="max-w-[460px] ml-auto">
-              {/* Continuous GPU progress hairline */}
+              {/* Continuous GPU progress hairline with visible hairline track */}
               <div className="mb-4 flex items-center justify-between gap-4">
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted tabular-nums leading-[1.42]">
                   Tiến trình nghi thức · {currentChapter.indexLabel} / 03
                 </span>
-                <div className="h-[2px] w-36 bg-hairline-strong overflow-hidden rounded-full">
+                <div className="h-[2px] w-36 bg-[var(--hairline-strong)] overflow-hidden rounded-full">
                   <div className="craft-progress-bar h-full w-full bg-lacquer" />
                 </div>
               </div>
 
               <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-hairline bg-paper-elevated">
-                {/* Base Chapter 1 plate */}
                 <div className="craft-curtain-layer absolute inset-0 overflow-hidden">
                   <img
                     src={CRAFT_CHAPTERS[0].image}
@@ -184,7 +192,6 @@ export const CraftNarrative: React.FC = () => {
                   />
                 </div>
 
-                {/* Chapter 2 progressive clip-path curtain wipe */}
                 <div className="craft-curtain-layer craft-curtain-2 absolute inset-0 overflow-hidden">
                   <img
                     src={CRAFT_CHAPTERS[1].image}
@@ -193,7 +200,6 @@ export const CraftNarrative: React.FC = () => {
                   />
                 </div>
 
-                {/* Chapter 3 progressive clip-path curtain wipe (craft-tea.jpg ritual) */}
                 <div className="craft-curtain-layer craft-curtain-3 absolute inset-0 overflow-hidden">
                   <img
                     src={CRAFT_CHAPTERS[2].image}
@@ -205,12 +211,12 @@ export const CraftNarrative: React.FC = () => {
                 {/* Scrim + Secondary-plane parallax metadata plate */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#1A1816]/85 via-[#1A1816]/45 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#1A1816]/88 via-[#1A1816]/50 to-transparent"
                 />
                 <div className="craft-parallax-plate absolute inset-x-0 bottom-0 p-5 text-[#FCFBF8]">
                   <div key={currentChapter.id} className="craft-caption-fade">
                     <div className="flex items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.06em] text-[#EFECE4] tabular-nums leading-[1.42]">
-                      <span>Nhịp {currentChapter.indexLabel}</span>
+                      <span>{currentChapter.ritualTime}</span>
                       <span>{currentChapter.metricValue}</span>
                     </div>
                     <p className="mt-1.5 text-sm font-medium leading-[1.45] text-[#FCFBF8]">

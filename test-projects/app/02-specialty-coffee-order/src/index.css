@@ -74,7 +74,7 @@
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
 }
 
-/* Architectural-Editorial directional reveals (GPU-only, animation-fill-mode: backwards) */
+/* Architectural-Editorial directional reveals (Tier 1 Showcase Zone only, GPU-only) */
 @keyframes ed-reveal-top {
   from {
     opacity: 0;
@@ -128,19 +128,6 @@
   }
 }
 
-@keyframes ed-curtain-item {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-    clip-path: inset(0 0 8% 0 round 16px);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    clip-path: inset(0 0 0 0 round 16px);
-  }
-}
-
 @keyframes ed-page-enter {
   from {
     opacity: 0;
@@ -172,10 +159,6 @@
   animation: ed-reveal-fade 320ms var(--ease-editorial) backwards;
 }
 
-.reveal-item {
-  animation: ed-curtain-item 380ms var(--ease-editorial) backwards;
-}
-
 .page-stage-enter {
   animation: ed-page-enter 140ms var(--ease-editorial) backwards;
 }
@@ -202,21 +185,8 @@
     opacity 220ms var(--ease-editorial);
 }
 
-.ed-combobox-menu {
-  transform-origin: top center;
-  transition:
-    transform 180ms var(--ease-editorial),
-    opacity 160ms var(--ease-editorial);
-}
-
 .ed-media-zoom {
   transition: transform 420ms var(--ease-editorial);
-}
-
-.ed-card-cue {
-  transition:
-    transform 240ms var(--ease-editorial),
-    opacity 220ms var(--ease-editorial);
 }
 
 .ed-collapsible-grid {
@@ -277,14 +247,6 @@
   border-radius: 9999px;
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -300,3 +262,7 @@
     display: none;
   }
 }
+
+/* Hide desktop OS scrollbar tracks inside mobile shell feed */
+main.overflow-y-auto, .phone-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+main.overflow-y-auto::-webkit-scrollbar, .phone-scroll::-webkit-scrollbar { display: none; }

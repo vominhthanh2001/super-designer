@@ -11,16 +11,17 @@ import { CopyableValue } from '../ui/CopyableValue';
 import { SegmentedTabs, type SegmentedOption } from '../ui/SegmentedTabs';
 import { StatusBadge } from '../ui/StatusBadge';
 
-type ExportFormat = 'json' | 'csv';
+type ExportFormat = 'csv' | 'json';
 
 const EXPORT_OPTIONS: SegmentedOption<ExportFormat>[] = [
-  { value: 'json', label: 'JSON' },
-  { value: 'csv', label: 'CSV' },
+  { value: 'csv', label: 'Bảng CSV' },
+  { value: 'json', label: 'Tệp JSON' },
 ];
 
 interface ProfileTabProps {
   night: NightRecord;
   syncState: SyncState;
+  onChangeSyncState: (next: SyncState) => void;
   privacyLocked: boolean;
   onTogglePrivacy: () => void;
 }
@@ -31,7 +32,7 @@ export function ProfileTab({
   privacyLocked,
   onTogglePrivacy,
 }: ProfileTabProps) {
-  const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('csv');
   const [exportState, setExportState] = useState<ButtonActionState>('idle');
   const [lastExportAt, setLastExportAt] = useState<string | null>(null);
   const timerA = useRef<number | null>(null);
@@ -80,12 +81,15 @@ export function ProfileTab({
 
       try {
         const blob = new Blob([exportFormat === 'csv' ? `\uFEFF${payload}` : payload], {
-          type: exportFormat === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8',
+          type:
+            exportFormat === 'json'
+              ? 'application/json;charset=utf-8'
+              : 'text/csv;charset=utf-8',
         });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `nhip-sau-report-${night.id}.${exportFormat}`;
+        a.download = `nhip-sau-tom-tat-${night.id}.${exportFormat}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -106,32 +110,32 @@ export function ProfileTab({
   };
 
   const syncTone =
-    syncState === 'synced' ? 'sage' : syncState === 'ble_error' ? 'danger' : 'accent';
+    syncState === 'synced' ? 'sage' : syncState === 'disconnected' ? 'danger' : 'accent';
   const syncLabel =
     syncState === 'synced'
-      ? 'Kết nối BLE ổn định'
+      ? 'Đã kết nối'
       : syncState === 'syncing'
-        ? 'Đang đồng bộ'
+        ? 'Đang cập nhật'
         : syncState === 'unworn'
-          ? 'Chưa đeo thiết bị'
-          : 'Mất kết nối BLE';
+          ? 'Chưa đeo'
+          : 'Chưa kết nối';
 
   return (
     <div className="space-y-3.5">
-      {/* Wearable Device Pairing Card */}
+      {/* Personal Wearable Card */}
       <section
-        aria-label="Thiết bị đeo sinh trắc học"
+        aria-label="Vòng tay theo dõi của bạn"
         className="rounded-2xl bg-elevated border border-line specular-top p-4 space-y-3.5"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <Watch className="h-5 w-5 text-accent shrink-0" strokeWidth={1.45} aria-hidden="true" />
             <div className="min-w-0">
-              <h2 className="font-display text-[15.5px] font-semibold leading-[1.35] text-ink truncate">
+              <h1 className="font-display text-[16px] font-semibold leading-[1.35] text-ink truncate">
                 {DEVICE_PROFILE.deviceName}
-              </h2>
-              <p className="font-mono text-[11.5px] text-ink-3 leading-[1.4]">
-                {DEVICE_PROFILE.firmware} · {DEVICE_PROFILE.lastSyncLabel}
+              </h1>
+              <p className="text-[12px] text-ink-3 leading-[1.4]">
+                {DEVICE_PROFILE.lastSyncLabel}
               </p>
             </div>
           </div>
@@ -143,10 +147,10 @@ export function ProfileTab({
           <div className="flex items-center justify-between text-[12.5px]">
             <span className="inline-flex items-center gap-1.5 text-ink-2">
               <BatteryCharging className="h-3.5 w-3.5 text-sage" strokeWidth={1.45} aria-hidden="true" />
-              <span>Pin cảm biến</span>
+              <span>Pin vòng tay</span>
             </span>
             <span className="font-mono font-medium tabular-nums text-ink">
-              {DEVICE_PROFILE.batteryPct}% · ~5 ngày
+              {DEVICE_PROFILE.batteryPct}% · {DEVICE_PROFILE.batteryDaysLabel}
             </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas border border-line">
@@ -157,22 +161,22 @@ export function ProfileTab({
           </div>
         </div>
 
-        {/* Copyable Device Serial & Health Export ID (Strictly scoped paste targets) */}
+        {/* Scoped Copyable Device Codes (Strictly paste-worthy IDs) */}
         <div className="ml-1.5 pl-3 border-l border-line-strong divide-y divide-white/[0.06]">
           <div className="flex items-center justify-between gap-2 py-0.5">
-            <span className="text-[12.5px] text-ink-3 shrink-0">Số sê-ri</span>
-            <CopyableValue value={DEVICE_PROFILE.serialNumber} label="số sê-ri thiết bị" />
+            <span className="text-[12.5px] text-ink-3 shrink-0">Mã vòng tay</span>
+            <CopyableValue value={DEVICE_PROFILE.serialNumber} label="mã vòng tay" />
           </div>
           <div className="flex items-center justify-between gap-2 py-0.5">
-            <span className="text-[12.5px] text-ink-3 shrink-0">Mã xuất y tế</span>
-            <CopyableValue value={DEVICE_PROFILE.healthExportId} label="mã hồ sơ xuất y tế" />
+            <span className="text-[12.5px] text-ink-3 shrink-0">Mã chia sẻ bác sĩ</span>
+            <CopyableValue value={DEVICE_PROFILE.healthExportId} label="mã chia sẻ bác sĩ" />
           </div>
         </div>
       </section>
 
-      {/* Privacy Lock Control (Demonstrates Permission / Locked State) */}
+      {/* Privacy Mode Switch */}
       <section
-        aria-label="Quyền riêng tư dữ liệu sinh trắc"
+        aria-label="Quyền riêng tư số liệu"
         className="rounded-2xl bg-surface border border-line specular-top p-4"
       >
         <div className="flex items-center justify-between gap-3">
@@ -180,11 +184,11 @@ export function ProfileTab({
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-accent shrink-0" strokeWidth={1.45} aria-hidden="true" />
               <h2 className="font-display text-[14.5px] font-semibold leading-[1.35] text-ink">
-                Chế độ ẩn chỉ số nhạy cảm
+                Ẩn số liệu nơi công cộng
               </h2>
             </div>
             <p className="mt-1 text-[12.5px] leading-[1.48] text-ink-3">
-              Che điểm phục hồi, HRV và nhịp nghỉ khi mở máy nơi công cộng.
+              Che chi tiết giấc ngủ và nhịp tim khi mở máy cạnh người khác.
             </p>
           </div>
 
@@ -192,7 +196,7 @@ export function ProfileTab({
             type="button"
             role="switch"
             aria-checked={privacyLocked}
-            aria-label="Bật tắt chế độ ẩn chỉ số nhạy cảm"
+            aria-label="Bật tắt chế độ ẩn số liệu nơi công cộng"
             onClick={onTogglePrivacy}
             className={[
               'relative inline-flex h-11 w-[56px] shrink-0 items-center rounded-full p-1 transition-colors duration-200 touch-manipulation',
@@ -214,31 +218,31 @@ export function ProfileTab({
         </div>
       </section>
 
-      {/* Clinician Report Export with Inline Icon Morph (Zero toast spam) */}
+      {/* Personal Profile & Share Summary for Doctor */}
       <section
-        aria-label="Xuất báo cáo bác sĩ"
+        aria-label="Hồ sơ cá nhân và chia sẻ bác sĩ"
         className="rounded-2xl bg-surface border border-line specular-top p-4 space-y-3.5"
       >
         <div>
           <h2 className="font-display text-[15px] font-semibold leading-[1.35] text-ink">
-            Hồ sơ &amp; Xuất báo cáo bác sĩ
+            {DEVICE_PROFILE.userName}
           </h2>
-          <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-2">
-            {DEVICE_PROFILE.userName} · {DEVICE_PROFILE.memberTag}
+          <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-2">
+            {DEVICE_PROFILE.memberTag}
           </p>
-          <p className="mt-0.5 text-[12px] leading-[1.45] text-ink-3">
-            {DEVICE_PROFILE.clinicianName}
+          <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">
+            Gửi khi đi khám: {DEVICE_PROFILE.clinicianName}
           </p>
         </div>
 
         <div className="flex items-center justify-between gap-2.5">
-          <span className="text-[12.5px] font-medium text-ink-2">Định dạng tệp</span>
+          <span className="text-[12.5px] font-medium text-ink-2">Chọn dạng tệp</span>
           <SegmentedTabs
             value={exportFormat}
             options={EXPORT_OPTIONS}
             onChange={setExportFormat}
-            ariaLabel="Định dạng xuất báo cáo bác sĩ"
-            className="w-[172px] shrink-0"
+            ariaLabel="Chọn dạng tệp tóm tắt gửi bác sĩ"
+            className="w-[196px] shrink-0"
           />
         </div>
 
@@ -250,15 +254,15 @@ export function ProfileTab({
           onClick={handleExportReport}
         >
           {exportState === 'loading'
-            ? 'Đang đóng gói báo cáo…'
+            ? 'Đang chuẩn bị bản tóm tắt…'
             : exportState === 'success'
-              ? `Đã tạo tệp ${exportFormat.toUpperCase()}`
-              : `Xuất báo cáo bác sĩ (${exportFormat.toUpperCase()})`}
+              ? `Đã tải tệp ${exportFormat.toUpperCase()}`
+              : 'Tải tóm tắt giấc ngủ 7 ngày'}
         </Button>
 
         {lastExportAt && (
           <p className="font-mono text-[11.5px] tabular-nums text-ink-3 text-center">
-            Xuất gần nhất: {lastExportAt}
+            Tải gần nhất: {lastExportAt}
           </p>
         )}
       </section>

@@ -58,7 +58,7 @@ export const RevealRegion: React.FC<RevealRegionProps> = ({
           }
         }
       },
-      { rootMargin: '0px 0px -6% 0px', threshold: 0.05 }
+      { rootMargin: '80px 0px 40px 0px', threshold: 0.01 }
     );
 
     observer.observe(node);

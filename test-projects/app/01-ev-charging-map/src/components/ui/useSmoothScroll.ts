@@ -151,8 +151,8 @@ export function useSmoothScroll(containerRef?: RefObject<HTMLElement | null>): v
     const onWheel = (e: Event) => {
       const we = e as WheelEvent;
       if (we.ctrlKey || we.metaKey || Math.abs(we.deltaX) > Math.abs(we.deltaY)) return;
-      const targetNode = we.target as HTMLElement | null;
-      if (targetNode) {
+      const targetNode = we.target;
+      if (targetNode instanceof Element) {
         const inner = targetNode.closest('[data-native-scroll="true"], [role="dialog"]');
         if (inner && inner !== scroller) return;
       }

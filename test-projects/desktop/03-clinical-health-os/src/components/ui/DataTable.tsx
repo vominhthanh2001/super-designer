@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ChevronRight,
   Columns3,
   Copy,
@@ -8,13 +9,13 @@ import {
   FileJson,
   FileSpreadsheet,
   Lock,
-  Rows3,
   Search,
   Upload,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { PatientRecord, TriageStatus } from '../../types/clinical';
-import { Button, IconButton, useActionMorph } from './Button';
+import { Button, useActionMorph } from './Button';
 import { Combobox, ComboboxOption } from './Combobox';
 import { CopyableValue, copyTextSafely } from './CopyableValue';
 import { Input } from './Input';
@@ -52,7 +53,8 @@ const ALL_COLUMNS: DataTableColumnDef[] = [
     align: 'right',
     defaultVisible: true,
     copyable: true,
-    extractText: (r) => `SpO2 ${r.vitals.spo2}% · HA ${r.vitals.bpSystolic}/${r.vitals.bpDiastolic} · ${r.vitals.heartRate} l/p`,
+    extractText: (r) =>
+      `SpO2 ${r.vitals.spo2}% · HA ${r.vitals.bpSystolic}/${r.vitals.bpDiastolic} · ${r.vitals.heartRate} l/p`,
   },
   {
     id: 'status',
@@ -131,14 +133,34 @@ function downloadFile(filename: string, content: string, mime: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function useAnimatedPopover(open: boolean) {
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const raf = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(raf);
+    }
+    setVisible(false);
+    const timer = window.setTimeout(() => setMounted(false), 160);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  return { mounted, visible };
+}
+
 interface DataTableProps {
   rows: PatientRecord[];
   search: string;
   onSearchChange: (val: string) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement>;
   statusFilter: 'all' | TriageStatus;
   onStatusFilterChange: (val: 'all' | TriageStatus) => void;
   selectedPatientId: string | null;
   onSelectPatient: (patient: PatientRecord) => void;
+  onOpenIntake: () => void;
   onOpenImport: () => void;
   onBulkMarkStable: (ids: string[]) => void;
   readOnly: boolean;
@@ -148,10 +170,12 @@ export const DataTable: React.FC<DataTableProps> = ({
   rows,
   search,
   onSearchChange,
+  searchInputRef,
   statusFilter,
   onStatusFilterChange,
   selectedPatientId,
   onSelectPatient,
+  onOpenIntake,
   onOpenImport,
   onBulkMarkStable,
   readOnly,
@@ -163,19 +187,19 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<string>('10');
-  const [colMenuOpen, setColMenuOpen] = useState(false);
-  const [colMenuMounted, setColMenuMounted] = useState(false);
-  const [colMenuVisible, setColMenuVisible] = useState(false);
+  const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+  const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [copiedColId, setCopiedColId] = useState<string | null>(null);
   const [copiedRowId, setCopiedRowId] = useState<string | null>(null);
+  const [doneDataAction, setDoneDataAction] = useState<string | null>(null);
 
   const lastCheckedIndexRef = useRef<number | null>(null);
-  const colMenuRef = useRef<HTMLDivElement>(null);
+  const displayMenuRef = useRef<HTMLDivElement>(null);
+  const dataMenuRef = useRef<HTMLDivElement>(null);
 
-  const copyAllTsvMorph = useActionMorph();
-  const copyAllJsonMorph = useActionMorph();
-  const exportCsvMorph = useActionMorph();
-  const exportJsonMorph = useActionMorph();
+  const displayPop = useAnimatedPopover(displayMenuOpen);
+  const dataPop = useAnimatedPopover(dataMenuOpen);
+  const dataMenuMorph = useActionMorph();
   const bulkCopyMorph = useActionMorph();
 
   const numericPageSize = Number(pageSize) || 10;
@@ -196,7 +220,6 @@ export const DataTable: React.FC<DataTableProps> = ({
     setPage(1);
   }, [search, statusFilter, pageSize]);
 
-  // Prune selection if rows deleted/filtered
   useEffect(() => {
     const existing = new Set(rows.map((r) => r.id));
     setSelectedIds((prev) => {
@@ -210,25 +233,22 @@ export const DataTable: React.FC<DataTableProps> = ({
     });
   }, [rows]);
 
-  // Animated mount/unmount for Column Picker
   useEffect(() => {
-    if (colMenuOpen) {
-      setColMenuMounted(true);
-      const raf = window.requestAnimationFrame(() => setColMenuVisible(true));
-      return () => window.cancelAnimationFrame(raf);
-    }
-    setColMenuVisible(false);
-    const timer = window.setTimeout(() => setColMenuMounted(false), 160);
-    return () => window.clearTimeout(timer);
-  }, [colMenuOpen]);
-
-  useEffect(() => {
-    if (!colMenuOpen) return;
+    if (!displayMenuOpen && !dataMenuOpen) return;
     const onOutside = (e: MouseEvent) => {
-      if (!colMenuRef.current?.contains(e.target as Node)) setColMenuOpen(false);
+      const target = e.target as Node;
+      if (displayMenuOpen && !displayMenuRef.current?.contains(target)) {
+        setDisplayMenuOpen(false);
+      }
+      if (dataMenuOpen && !dataMenuRef.current?.contains(target)) {
+        setDataMenuOpen(false);
+      }
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setColMenuOpen(false);
+      if (e.key === 'Escape') {
+        setDisplayMenuOpen(false);
+        setDataMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onOutside);
     document.addEventListener('keydown', onEsc);
@@ -236,7 +256,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       document.removeEventListener('mousedown', onOutside);
       document.removeEventListener('keydown', onEsc);
     };
-  }, [colMenuOpen]);
+  }, [displayMenuOpen, dataMenuOpen]);
 
   const toggleColumn = useCallback((colId: string) => {
     setVisibleCols((prev) =>
@@ -326,6 +346,20 @@ export const DataTable: React.FC<DataTableProps> = ({
     [buildTsv]
   );
 
+  const runDataAction = useCallback(
+    (actionId: string, fn: () => void) => {
+      setDoneDataAction(actionId);
+      dataMenuMorph.trigger(() => {
+        fn();
+      }, 180);
+      window.setTimeout(() => {
+        setDoneDataAction((cur) => (cur === actionId ? null : cur));
+        setDataMenuOpen(false);
+      }, 650);
+    },
+    [dataMenuMorph]
+  );
+
   const selectedRows = useMemo(
     () => rows.filter((r) => selectedIds.has(r.id)),
     [rows, selectedIds]
@@ -335,147 +369,266 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   return (
     <div className="rounded-[10px] border border-line bg-surface">
-      {/* Toolbar: exact same-row h-11 sm:h-9 parity */}
-      <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+      {/* Calm Desktop Toolbar: generous search + status + Display + grouped Export/Import + 1 Primary CTA */}
+      <div className="flex flex-wrap min-[1360px]:flex-nowrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+        <div className="flex flex-1 min-w-0 flex-wrap sm:flex-nowrap items-center gap-2">
           <Input
+            ref={searchInputRef}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm bệnh nhân, mã BN..."
+            placeholder="Tìm tên, mã BN, khoa..."
             aria-label="Tìm kiếm hàng đợi khám"
-            wrapperClassName="w-full sm:w-[162px]"
+            wrapperClassName="w-full sm:min-w-[224px] sm:flex-1 sm:max-w-[264px]"
             leadingIcon={<Search className="h-4 w-4" strokeWidth={1.5} />}
+            trailingHint={
+              !search ? (
+                <kbd className="hidden sm:inline-block rounded-[4px] border border-line bg-canvas px-1.5 py-0.5 tabular-mono text-[10px] text-ink-muted">
+                  Ctrl K
+                </kbd>
+              ) : undefined
+            }
           />
           <Combobox
             value={statusFilter}
             options={STATUS_FILTER_OPTIONS}
             onChange={onStatusFilterChange}
             ariaLabel="Lọc theo trạng thái lâm sàng"
-            className="w-full sm:w-[172px]"
+            className="w-full sm:w-[162px] shrink-0"
           />
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
-          {/* Column Picker */}
-          <div ref={colMenuRef} className="relative">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5 min-[1360px]:shrink-0">
+          {/* Grouped Display Menu (Columns + Row Density) */}
+          <div ref={displayMenuRef} className="relative">
             <Button
               variant="secondary"
-              onClick={() => setColMenuOpen((prev) => !prev)}
+              aria-expanded={displayMenuOpen}
+              onClick={() => {
+                setDataMenuOpen(false);
+                setDisplayMenuOpen((prev) => !prev);
+              }}
               icon={<Columns3 className="h-4 w-4" strokeWidth={1.5} />}
             >
-              Cột ({activeColumns.length + 2})
+              Hiển thị
             </Button>
-            {colMenuMounted && (
+            {displayPop.mounted && (
               <div
-                className={`combobox-menu-panel absolute right-0 top-full z-40 mt-1.5 w-[224px] origin-top rounded-[8px] border border-line-strong bg-surface p-1.5 shadow-popover ${
-                  colMenuVisible
+                data-popover="true"
+                className={`combobox-menu-panel absolute right-0 top-full z-40 mt-1.5 w-[236px] origin-top rounded-[8px] border border-line-strong bg-surface p-2 shadow-popover ${
+                  displayPop.visible
+                    ? 'opacity-100 translate-y-0 scale-100'
+                    : 'opacity-0 -translate-y-1 scale-[0.98] pointer-events-none'
+                }`}
+              >
+                <div className="px-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  Mật độ dòng
+                </div>
+                <div className="grid grid-cols-2 gap-1 rounded-[6px] bg-band p-0.5 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setDensity('comfortable')}
+                    className={`min-h-[36px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
+                      density === 'comfortable'
+                        ? 'bg-surface text-ink-primary shadow-[0_1px_2px_rgba(19,26,24,0.08)]'
+                        : 'text-ink-secondary hover:text-ink-primary'
+                    }`}
+                  >
+                    Thoải mái
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDensity('compact')}
+                    className={`min-h-[36px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
+                      density === 'compact'
+                        ? 'bg-surface text-ink-primary shadow-[0_1px_2px_rgba(19,26,24,0.08)]'
+                        : 'text-ink-secondary hover:text-ink-primary'
+                    }`}
+                  >
+                    Gọn
+                  </button>
+                </div>
+
+                <div className="border-t border-line pt-2 px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  Cột hiển thị ({activeColumns.length + 2})
+                </div>
+                <div className="space-y-0.5">
+                  {ALL_COLUMNS.map((col) => {
+                    const checked = visibleCols.includes(col.id);
+                    return (
+                      <label
+                        key={col.id}
+                        className="flex min-h-[44px] sm:min-h-[34px] cursor-pointer items-center justify-between gap-2 rounded-[5px] px-2 py-1 text-xs font-medium text-ink-primary hover:bg-subtle"
+                      >
+                        <span>{col.label}</span>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleColumn(col.id)}
+                          className="h-4 w-4 accent-[#0F6E65]"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Grouped Export / Copy / Import Menu (Replaces 5 scattered icon buttons) */}
+          <div ref={dataMenuRef} className="relative">
+            <Button
+              variant="secondary"
+              aria-expanded={dataMenuOpen}
+              actionState={dataMenuMorph.state}
+              onClick={() => {
+                setDisplayMenuOpen(false);
+                setDataMenuOpen((prev) => !prev);
+              }}
+              icon={<Download className="h-4 w-4" strokeWidth={1.5} />}
+            >
+              <span className="inline-flex items-center gap-1">
+                <span>Xuất / Nhập</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
+                    dataMenuOpen ? 'rotate-180' : 'rotate-0'
+                  }`}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </span>
+            </Button>
+
+            {dataPop.mounted && (
+              <div
+                data-popover="true"
+                className={`combobox-menu-panel absolute right-0 top-full z-40 mt-1.5 w-[244px] origin-top rounded-[8px] border border-line-strong bg-surface p-1.5 shadow-popover ${
+                  dataPop.visible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 -translate-y-1 scale-[0.98] pointer-events-none'
                 }`}
               >
                 <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
-                  Cột hiển thị
+                  Sao chép bảng ({rows.length} dòng)
                 </div>
-                {ALL_COLUMNS.map((col) => {
-                  const checked = visibleCols.includes(col.id);
-                  return (
-                    <label
-                      key={col.id}
-                      className="flex min-h-[44px] sm:min-h-[34px] cursor-pointer items-center justify-between gap-2 rounded-[5px] px-2 py-1 text-xs font-medium text-ink-primary hover:bg-subtle"
-                    >
-                      <span>{col.label}</span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleColumn(col.id)}
-                        className="h-4 w-4 accent-[#0F6E65]"
-                      />
-                    </label>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() =>
+                    runDataAction('copy-tsv', () => copyTextSafely(buildTsv(rows)))
+                  }
+                  className="flex min-h-[44px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-xs font-medium leading-[1.4] text-ink-primary hover:bg-subtle"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {doneDataAction === 'copy-tsv' ? (
+                      <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                    )}
+                    <span>Chép TSV (dán Excel)</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    runDataAction('copy-json', () => copyTextSafely(JSON.stringify(rows, null, 2)))
+                  }
+                  className="flex min-h-[44px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-xs font-medium leading-[1.4] text-ink-primary hover:bg-subtle"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {doneDataAction === 'copy-json' ? (
+                      <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
+                    ) : (
+                      <FileJson className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                    )}
+                    <span>Chép JSON danh sách</span>
+                  </span>
+                </button>
+
+                <div className="my-1 border-t border-line" />
+                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  Tệp tin dữ liệu
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    runDataAction('exp-csv', () =>
+                      downloadFile(
+                        'antam-hang-doi-kham.csv',
+                        buildCsv(rows),
+                        'text/csv;charset=utf-8;'
+                      )
+                    )
+                  }
+                  className="flex min-h-[44px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-xs font-medium leading-[1.4] text-ink-primary hover:bg-subtle"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {doneDataAction === 'exp-csv' ? (
+                      <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
+                    ) : (
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                    )}
+                    <span>Xuất CSV (UTF-8 Excel)</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    runDataAction('exp-json', () =>
+                      downloadFile(
+                        'antam-hang-doi-kham.json',
+                        JSON.stringify(rows, null, 2),
+                        'application/json;charset=utf-8;'
+                      )
+                    )
+                  }
+                  className="flex min-h-[44px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-xs font-medium leading-[1.4] text-ink-primary hover:bg-subtle"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {doneDataAction === 'exp-json' ? (
+                      <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
+                    ) : (
+                      <Download className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                    )}
+                    <span>Xuất tệp JSON</span>
+                  </span>
+                </button>
+
+                <div className="my-1 border-t border-line" />
+                <button
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => {
+                    setDataMenuOpen(false);
+                    onOpenImport();
+                  }}
+                  className="flex min-h-[44px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-xs font-medium leading-[1.4] text-clinical-ink hover:bg-clinical-soft/70 disabled:opacity-50"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {readOnly ? (
+                      <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    )}
+                    <span>Nhập CSV / Excel / JSON...</span>
+                  </span>
+                </button>
               </div>
             )}
           </div>
 
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setDensity((d) => (d === 'comfortable' ? 'compact' : 'comfortable'))
-            }
-            icon={<Rows3 className="h-4 w-4" strokeWidth={1.5} />}
-          >
-            {density === 'compact' ? 'Gọn' : 'Thoải mái'}
-          </Button>
-
-          <IconButton
-            label="Chép toàn bộ TSV"
-            variant="secondary"
-            actionState={copyAllTsvMorph.state}
-            onClick={() =>
-              copyAllTsvMorph.trigger(() => {
-                copyTextSafely(buildTsv(rows));
-              }, 220)
-            }
-            icon={<Copy className="h-4 w-4" strokeWidth={1.5} />}
-          />
-
-          <IconButton
-            label="Chép toàn bộ JSON"
-            variant="secondary"
-            actionState={copyAllJsonMorph.state}
-            onClick={() =>
-              copyAllJsonMorph.trigger(() => {
-                copyTextSafely(JSON.stringify(rows, null, 2));
-              }, 220)
-            }
-            icon={<FileJson className="h-4 w-4" strokeWidth={1.5} />}
-          />
-
-          <IconButton
-            label="Xuất CSV (UTF-8)"
-            variant="secondary"
-            actionState={exportCsvMorph.state}
-            onClick={() =>
-              exportCsvMorph.trigger(() => {
-                downloadFile(
-                  'antam-hang-doi-kham.csv',
-                  buildCsv(rows),
-                  'text/csv;charset=utf-8;'
-                );
-              }, 260)
-            }
-            icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />}
-          />
-
-          <IconButton
-            label="Xuất JSON"
-            variant="secondary"
-            actionState={exportJsonMorph.state}
-            onClick={() =>
-              exportJsonMorph.trigger(() => {
-                downloadFile(
-                  'antam-hang-doi-kham.json',
-                  JSON.stringify(rows, null, 2),
-                  'application/json;charset=utf-8;'
-                );
-              }, 260)
-            }
-            icon={<Download className="h-4 w-4" strokeWidth={1.5} />}
-          />
-
+          {/* 1 Primary Workspace CTA */}
           <Button
             variant="primary"
             disabled={readOnly}
-            onClick={onOpenImport}
+            onClick={onOpenIntake}
             icon={
               readOnly ? (
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
               ) : (
-                <Upload className="h-4 w-4" strokeWidth={1.5} />
+                <UserPlus className="h-4 w-4" strokeWidth={1.5} />
               )
             }
           >
-            Nhập hồ sơ
+            Tiếp nhận
           </Button>
         </div>
       </div>
@@ -494,7 +647,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   className="h-4 w-4 accent-[#0F6E65]"
                 />
               </th>
-              <th className="sticky left-10 z-30 min-w-[178px] max-w-[190px] bg-band px-2 py-2.5 shadow-[1px_0_0_rgba(17,24,22,0.08)]">
+              <th className="group/th sticky left-10 z-30 min-w-[188px] max-w-[198px] bg-band px-2 py-2.5 shadow-[1px_0_0_rgba(17,24,22,0.08)]">
                 <div className="flex items-center justify-between gap-1.5">
                   <span>Bệnh nhân</span>
                   <button
@@ -502,7 +655,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                     onClick={() => copyColumn('patient', (r) => `${r.id}\t${r.fullName}`)}
                     aria-label="Chép cột bệnh nhân"
                     title="Chép cột bệnh nhân"
-                    className="inline-flex h-6 w-6 items-center justify-center bg-transparent text-ink-muted opacity-55 transition-opacity duration-150 hover:opacity-100 hover:text-ink-primary"
+                    className={`inline-flex h-6 w-6 items-center justify-center bg-transparent text-ink-muted transition-opacity duration-150 hover:text-ink-primary focus-visible:opacity-100 ${
+                      copiedColId === 'patient'
+                        ? 'opacity-100'
+                        : 'opacity-0 group-hover/th:opacity-70 hover:!opacity-100'
+                    }`}
                   >
                     {copiedColId === 'patient' ? (
                       <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
@@ -516,7 +673,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               {activeColumns.map((col) => (
                 <th
                   key={col.id}
-                  className={`whitespace-nowrap px-2 py-2.5 ${
+                  className={`group/th whitespace-nowrap px-2.5 py-2.5 ${
                     col.align === 'right' ? 'text-right tabular-nums' : 'text-left'
                   }`}
                 >
@@ -532,7 +689,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                         onClick={() => copyColumn(col.id, col.extractText)}
                         aria-label={`Chép cột ${col.label}`}
                         title={`Chép cột ${col.label}`}
-                        className="inline-flex h-6 w-6 items-center justify-center bg-transparent text-ink-muted opacity-55 transition-opacity duration-150 hover:opacity-100 hover:text-ink-primary"
+                        className={`inline-flex h-6 w-6 items-center justify-center bg-transparent text-ink-muted transition-opacity duration-150 hover:text-ink-primary focus-visible:opacity-100 ${
+                          copiedColId === col.id
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover/th:opacity-70 hover:!opacity-100'
+                        }`}
                       >
                         {copiedColId === col.id ? (
                           <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
@@ -545,7 +706,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </th>
               ))}
 
-              <th className="w-[62px] px-2 py-2.5 text-right">Thao tác</th>
+              <th className="w-[68px] px-2.5 py-2.5 text-right">Hồ sơ</th>
             </tr>
           </thead>
 
@@ -586,9 +747,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                   </td>
 
                   <td
-                    className={`sticky left-10 z-10 max-w-[190px] px-2 ${rowPadY} shadow-[1px_0_0_rgba(17,24,22,0.08)] ${stickyBg}`}
+                    className={`sticky left-10 z-10 max-w-[198px] px-2 ${rowPadY} shadow-[1px_0_0_rgba(17,24,22,0.08)] ${stickyBg}`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-mono ${
                           row.status === 'critical'
@@ -605,14 +766,15 @@ export const DataTable: React.FC<DataTableProps> = ({
                         <div className="font-medium text-ink-primary leading-[1.4] truncate">
                           {row.fullName}
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-ink-muted leading-[1.4]">
+                        <div className="flex items-center gap-1 text-xs text-ink-muted leading-[1.4] whitespace-nowrap">
                           <CopyableValue
                             value={row.id}
                             label={`Chép mã ${row.id}`}
-                            className="text-xs text-ink-secondary"
+                            revealOnGroupHover
+                            className="text-xs text-ink-secondary shrink-0"
                           />
                           <span>·</span>
-                          <span className="tabular-nums">
+                          <span className="tabular-nums shrink-0">
                             {row.age}t · {row.gender}
                           </span>
                         </div>
@@ -623,7 +785,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   {activeColumns.map((col) => {
                     if (col.id === 'department') {
                       return (
-                        <td key={col.id} className={`max-w-[162px] px-2 ${rowPadY}`}>
+                        <td key={col.id} className={`max-w-[164px] px-2 ${rowPadY}`}>
                           <div className="font-medium text-ink-primary leading-[1.4] truncate">
                             {row.department}
                           </div>
@@ -634,39 +796,53 @@ export const DataTable: React.FC<DataTableProps> = ({
                       );
                     }
                     if (col.id === 'vitals') {
-                      const lowSpo2 = row.vitals.spo2 < 95;
+                      const vitalAlert =
+                        row.vitals.spo2 < 95 || row.vitals.bpSystolic >= 150;
+                      const highTemp = row.vitals.tempC >= 38.5;
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-2 ${rowPadY} text-right tabular-mono`}
+                          className={`whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
                         >
                           <div
-                            className={`text-[13px] font-medium leading-[1.4] ${
-                              lowSpo2 ? 'text-status-badInk font-semibold' : 'text-ink-primary'
+                            className={`text-[13px] leading-[1.4] ${
+                              vitalAlert
+                                ? 'text-status-badInk font-semibold'
+                                : 'text-ink-primary font-medium'
                             }`}
                           >
                             {row.vitals.spo2}% · {row.vitals.heartRate} l/p
                           </div>
-                          <div className="text-xs text-ink-muted leading-[1.4]">
-                            {row.vitals.bpSystolic}/{row.vitals.bpDiastolic} mmHg
+                          <div
+                            className={`text-xs leading-[1.4] ${
+                              highTemp ? 'text-status-warnInk font-medium' : 'text-ink-muted'
+                            }`}
+                          >
+                            {row.vitals.bpSystolic}/{row.vitals.bpDiastolic}
+                            {highTemp ? ` · ${row.vitals.tempC.toFixed(1)}°C` : ' mmHg'}
                           </div>
                         </td>
                       );
                     }
                     if (col.id === 'status') {
                       return (
-                        <td key={col.id} className={`whitespace-nowrap px-2 ${rowPadY}`}>
+                        <td key={col.id} className={`whitespace-nowrap px-2.5 ${rowPadY}`}>
                           <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
                         </td>
                       );
                     }
                     if (col.id === 'wait') {
+                      const overSla = row.waitMinutes > 15 && row.status !== 'stable';
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-2 ${rowPadY} text-right tabular-mono`}
+                          className={`whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
                         >
-                          <div className="text-[13px] font-medium text-ink-primary leading-[1.4]">
+                          <div
+                            className={`text-[13px] font-medium leading-[1.4] ${
+                              overSla ? 'text-status-warnInk' : 'text-ink-primary'
+                            }`}
+                          >
                             {row.waitMinutes} phút
                           </div>
                           <div className="text-xs text-ink-muted leading-[1.4]">
@@ -707,7 +883,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
                   <td
                     onClick={(e) => e.stopPropagation()}
-                    className={`whitespace-nowrap px-3 ${rowPadY} text-right`}
+                    className={`whitespace-nowrap px-2.5 ${rowPadY} text-right`}
                   >
                     <div className="inline-flex items-center justify-end gap-0.5">
                       <button
@@ -715,7 +891,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                         onClick={(e) => copySingleRow(e, row)}
                         aria-label={`Chép dòng ${row.id}`}
                         title="Chép dòng (TSV)"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-[5px] text-ink-muted transition-opacity duration-150 hover:text-ink-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35 ${
+                          copiedRowId === row.id
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover:opacity-100'
+                        }`}
                       >
                         {copiedRowId === row.id ? (
                           <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} />
@@ -815,7 +995,10 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Floating Contextual Bulk-Action Bar */}
       {selectedRows.length > 0 && (
-        <div className="fixed bottom-3 left-1/2 z-30 w-[calc(100%-24px)] max-w-[660px] -translate-x-1/2 safe-pb-sm">
+        <div
+          data-floating="true"
+          className="fixed bottom-3 left-1/2 z-30 w-[calc(100%-24px)] max-w-[660px] -translate-x-1/2 safe-pb-sm"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line-strong bg-ink-primary px-3.5 py-2 text-surface shadow-floatbar surface-enter">
             <div className="flex items-center gap-2">
               <span className="tabular-mono text-xs font-semibold">

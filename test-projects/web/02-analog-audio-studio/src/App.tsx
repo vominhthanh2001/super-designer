@@ -14,9 +14,11 @@ import { Header } from './components/Header';
 import { HeroConsole } from './components/HeroConsole';
 import { SignalChainStage } from './components/SignalChainStage';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
+import { useNetworkStatus } from './hooks/useNetworkStatus';
 
 export function App() {
   useSmoothScroll();
+  const isOnline = useNetworkStatus();
 
   const [selectedFormat, setSelectedFormat] =
     useState<MasteringFormatId>('hires-24-96');
@@ -34,17 +36,23 @@ export function App() {
     });
   };
 
-  const openPackageBooking = (pkg: SessionPackage) => {
+  const openPackageBooking = (
+    pkg: SessionPackage,
+    preferredBranch?: 'danang' | 'hanoi',
+  ) => {
     setBookingContext({
       packageId: pkg.id,
       formatId: pkg.defaultFormat,
+      branchId: preferredBranch,
     });
   };
 
   const openHardwareBooking = (item: HardwareItem) => {
+    const isMic = item.id === 'rb-14';
     setBookingContext({
-      packageId: SESSION_PACKAGES[0].id,
+      packageId: isMic ? 'analog-vocal-session' : SESSION_PACKAGES[0].id,
       formatId: selectedFormat,
+      branchId: item.id === 'room-r02' ? 'danang' : undefined,
       notePrefill: `Yêu cầu phối ghép / nghe thử thiết bị ${item.code} (${item.name}).`,
     });
   };
@@ -52,6 +60,7 @@ export function App() {
   return (
     <div
       id="top"
+      data-audience="consumer"
       data-surface-mode="experience"
       data-motion-style="industrial-mechanical"
       className="min-h-[100svh] flex flex-col bg-canvas text-ink-primary"
@@ -72,7 +81,10 @@ export function App() {
 
         <SignalChainStage />
 
-        <BookingLedger onSelectPackage={openPackageBooking} />
+        <BookingLedger
+          isOnline={isOnline}
+          onSelectPackage={openPackageBooking}
+        />
       </main>
 
       <Footer />
@@ -85,6 +97,7 @@ export function App() {
 
       <BookingModal
         bookingContext={bookingContext}
+        isOnline={isOnline}
         onClose={() => setBookingContext(null)}
       />
     </div>

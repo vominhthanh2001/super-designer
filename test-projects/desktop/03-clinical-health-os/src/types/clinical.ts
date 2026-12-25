@@ -2,7 +2,7 @@ export type ActiveView = 'queue' | 'labs' | 'schedule';
 
 export type UserRole = 'doctor' | 'nurse' | 'receptionist';
 
-export type SystemSimState = 'live' | 'loading' | 'empty' | 'offline';
+export type ClinicShift = 'morning' | 'afternoon';
 
 export type TriageStatus = 'critical' | 'waiting_lab' | 'in_exam' | 'waiting' | 'stable';
 
@@ -14,6 +14,12 @@ export interface VitalSigns {
   bpDiastolic: number;
   heartRate: number;
   tempC: number;
+}
+
+export interface VitalAssessment {
+  severity: 'critical' | 'warn' | 'ok';
+  headline: string;
+  flags: string[];
 }
 
 export interface LabOrder {
@@ -39,6 +45,7 @@ export interface ClinicalHistoryItem {
 
 export interface PatientRecord {
   id: string;
+  shift: ClinicShift;
   fullName: string;
   age: number;
   gender: 'Nam' | 'Nữ';
@@ -64,11 +71,11 @@ export interface PatientRecord {
 
 export interface ClinicRoomSlot {
   id: string;
+  shift: ClinicShift;
   roomCode: string;
   roomName: string;
   doctor: string;
   specialty: string;
-  shift: 'Ca sáng (07:30–12:00)' | 'Ca chiều (13:30–17:30)';
   bookedCount: number;
   capacity: number;
   activePatientId: string | null;

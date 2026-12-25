@@ -11,10 +11,12 @@ function clamp01(val: number): number {
   return Math.max(0, Math.min(1, val));
 }
 
+// Target scroll-progress plateaus where each stage is 100% revealed cleanly
+const STAGE_TARGET_PROGRESS = [0.04, 0.52, 0.96] as const;
+
 export function SignalChainStage() {
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
 
@@ -28,15 +30,15 @@ export function SignalChainStage() {
       if (!track || !stage) return;
 
       const rect = track.getBoundingClientRect();
-      const totalScrollable = Math.max(1, rect.height - window.innerHeight * 0.58);
-      const rawProgress = clamp01((window.innerHeight * 0.34 - rect.top) / totalScrollable);
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight * 0.56);
+      const rawProgress = clamp01((window.innerHeight * 0.28 - rect.top) / totalScrollable);
 
-      // Continuous normalized stage shutters without React per-pixel state churn
-      const stage1 = clamp01(0.45 + rawProgress * 1.4);
-      const stage2 = clamp01((rawProgress - 0.22) / 0.32);
-      const stage3 = clamp01((rawProgress - 0.6) / 0.32);
+      // Non-overlapping shutter windows with generous plateaus for Stage 01, 02, and 03
+      const stage1 = clamp01(0.55 + rawProgress * 1.4);
+      const stage2 = clamp01((rawProgress - 0.18) / 0.26);
+      const stage3 = clamp01((rawProgress - 0.62) / 0.26);
 
-      const nextIndex = rawProgress < 0.36 ? 0 : rawProgress < 0.74 ? 1 : 2;
+      const nextIndex = rawProgress < 0.31 ? 0 : rawProgress < 0.74 ? 1 : 2;
       const localP =
         nextIndex === 0 ? stage1 : nextIndex === 1 ? stage2 : stage3;
 
@@ -72,10 +74,14 @@ export function SignalChainStage() {
   const currentStage = SIGNAL_STAGES[activeIndex] ?? SIGNAL_STAGES[0];
 
   const handleJumpStage = (idx: number) => {
-    const stepNode = stepRefs.current[idx];
-    if (stepNode) {
-      smoothScrollTo(stepNode);
-    }
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const trackTopDoc = window.scrollY + rect.top;
+    const totalScrollable = Math.max(1, rect.height - window.innerHeight * 0.56);
+    const targetP = STAGE_TARGET_PROGRESS[idx] ?? 0;
+    const destY = trackTopDoc - window.innerHeight * 0.28 + targetP * totalScrollable;
+    smoothScrollTo(destY);
   };
 
   return (
@@ -90,13 +96,13 @@ export function SignalChainStage() {
               02 / Chuỗi tín hiệu Mastering
             </p>
             <h2 className="mt-2.5 display-section text-ink-primary">
-              Ba tầng analog liền mạch từ đầu vào đến bản master.
+              Hành trình bản phối qua ba tầng analog liền mạch.
             </h2>
           </div>
 
           <div className="lg:col-span-4 lg:col-start-9">
             <p className="text-sm leading-[1.65] text-ink-secondary">
-              Cuộn theo từng tầng để kiểm tra cửa chớp mạch điện, ổn định pha tần số và cân chỉnh băng từ 1/4 inch.
+              Từ tầng đèn làm dày giọng hát, EQ thụ động tách lớp nhạc cụ đến cuộn băng từ 1/4 inch gắn kết toàn bộ bài thu.
             </p>
           </div>
         </div>
@@ -106,19 +112,17 @@ export function SignalChainStage() {
           ref={trackRef}
           className="signal-stage-desktop hidden lg:grid lg:grid-cols-12 gap-12 items-start"
         >
-          {/* Left 5 columns: 3 calibrated chapter detents */}
+          {/* Left 5 columns: 3 calibrated sensory + technical chapter detents */}
           <div className="lg:col-span-5 divide-y divide-[rgba(255,255,255,0.08)]">
             {SIGNAL_STAGES.map((stage, idx) => {
               const isActive = idx === activeIndex;
               return (
                 <button
                   key={stage.code}
-                  ref={(el) => {
-                    stepRefs.current[idx] = el;
-                  }}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handleJumpStage(idx)}
-                  className="w-full min-h-[250px] py-10 text-left flex flex-col justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
+                  className="w-full min-h-[340px] py-12 text-left flex flex-col justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
                 >
                   <div
                     className={`pl-5 border-l-2 transition-colors duration-200 ${
@@ -136,7 +140,10 @@ export function SignalChainStage() {
                         {stage.code}
                       </span>
                       <span className="font-mono text-xs tabular-nums text-ink-secondary">
-                        {stage.metricLabel}: <strong className="text-ink-primary font-medium">{stage.metricValue}</strong>
+                        {stage.metricLabel}:{' '}
+                        <strong className="text-ink-primary font-medium">
+                          {stage.metricValue}
+                        </strong>
                       </span>
                     </div>
 
@@ -148,12 +155,16 @@ export function SignalChainStage() {
                       {stage.title}
                     </h3>
 
-                    <p className="mt-1.5 text-sm font-medium text-tube-bright/95">
-                      {stage.subtitle}
+                    <p className="mt-1.5 text-sm font-medium text-tube-bright">
+                      {stage.sensoryEffect}
                     </p>
 
                     <p className="mt-3 text-sm leading-[1.65] text-ink-secondary">
                       {stage.detail}
+                    </p>
+
+                    <p className="mt-3 font-mono text-xs text-ink-muted">
+                      {stage.metricMeaning}
                     </p>
                   </div>
                 </button>
@@ -167,28 +178,29 @@ export function SignalChainStage() {
               ref={stageRef}
               className="surface-card rounded-[6px] overflow-hidden"
             >
-              {/* Top stage header & stage detent ticks */}
               <div className="px-5 py-3.5 border-b border-[rgba(255,255,255,0.08)] bg-surface-primary flex items-center justify-between gap-4">
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-primary">
                   {currentStage.code} · {currentStage.hardwareTag}
                 </span>
-                <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
                   {SIGNAL_STAGES.map((st, idx) => (
-                    <span
+                    <button
                       key={st.code}
-                      className={`px-1.5 py-1 leading-[1.45] border transition-colors duration-150 ${
+                      type="button"
+                      onClick={() => handleJumpStage(idx)}
+                      aria-label={`Chuyển đến ${st.code}: ${st.title}`}
+                      className={`min-h-[28px] px-2 py-1 leading-[1.45] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
                         idx === activeIndex
                           ? 'border-tube-bright/60 text-tube-bright bg-tube/10'
-                          : 'border-[rgba(255,255,255,0.08)] text-ink-muted'
+                          : 'border-[rgba(255,255,255,0.1)] text-ink-muted hover:text-ink-primary'
                       }`}
                     >
                       0{idx + 1}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
 
-              {/* Continuous scroll-scrubbed clip-path shutter stack (locked 3:2) */}
               <div className="relative w-full aspect-[3/2] overflow-hidden bg-[#0E1014]">
                 <div className="absolute inset-0 signal-stage-layer-1">
                   <SignalStageOnePlate />
@@ -202,17 +214,23 @@ export function SignalChainStage() {
                   <SignalStageThreePlate />
                 </div>
 
-                {/* Secondary-plane parallax telemetry plate */}
-                <div className="pointer-events-none absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 signal-parallax-plate">
-                  <div className="px-3.5 py-2.5 bg-[#090A0C]/90 border border-[rgba(255,255,255,0.14)] rounded-[4px]">
+                {/* Directional floor scrim keeping bottom telemetry plate crisp */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#090A0C]/95 via-[#090A0C]/65 to-transparent"
+                />
+
+                {/* Secondary-plane parallax telemetry plate (unobstructed clear zone) */}
+                <div className="pointer-events-none absolute left-5 right-5 bottom-4 flex items-end justify-between gap-4 signal-parallax-plate">
+                  <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] max-w-[68%]">
                     <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-tube-bright">
-                      {currentStage.code}
+                      {currentStage.code} · {currentStage.title}
                     </p>
-                    <p className="mt-0.5 text-sm font-medium text-ink-primary leading-[1.35]">
-                      {currentStage.title}
+                    <p className="mt-0.5 text-sm font-medium text-ink-primary leading-[1.38]">
+                      {currentStage.sensoryEffect}
                     </p>
                   </div>
-                  <div className="px-3.5 py-2.5 bg-[#090A0C]/90 border border-[rgba(255,255,255,0.14)] rounded-[4px] text-right">
+                  <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] text-right shrink-0">
                     <p className="font-mono text-[11px] text-ink-muted">
                       {currentStage.metricLabel}
                     </p>
@@ -223,7 +241,6 @@ export function SignalChainStage() {
                 </div>
               </div>
 
-              {/* Continuous GPU mechanical progress rail */}
               <div className="h-[3px] w-full bg-[rgba(255,255,255,0.07)] overflow-hidden">
                 <div className="h-full w-full bg-tube-bright signal-progress-bar" />
               </div>
@@ -231,7 +248,7 @@ export function SignalChainStage() {
           </div>
         </div>
 
-        {/* Mobile & Tablet (< 1024px) & reduced-motion fallback: Clean stacked visual + step pairs */}
+        {/* Mobile, Tablet (< 1024px) & reduced-motion fallback */}
         <div className="signal-stage-stacked lg:hidden space-y-8">
           {SIGNAL_STAGES.map((stage, idx) => (
             <article key={stage.code} className="surface-card rounded-[6px] overflow-hidden">
@@ -240,7 +257,7 @@ export function SignalChainStage() {
                 {idx === 1 && <SignalStageTwoPlate />}
                 {idx === 2 && <SignalStageThreePlate />}
               </div>
-              <div className="p-5 border-t border-[rgba(255,255,255,0.08)]">
+              <div className="p-5 border-t border-[rgba(255,255,255,0.08)] space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-[11px] tracking-[0.08em] text-tube-bright">
                     {stage.code} · {stage.hardwareTag}
@@ -249,10 +266,13 @@ export function SignalChainStage() {
                     {stage.metricValue}
                   </span>
                 </div>
-                <h3 className="mt-2 font-display text-lg font-semibold leading-[1.28] text-ink-primary">
+                <h3 className="font-display text-lg font-semibold leading-[1.28] text-ink-primary">
                   {stage.title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-[1.6] text-ink-secondary">
+                <p className="text-sm font-medium text-tube-bright">
+                  {stage.sensoryEffect}
+                </p>
+                <p className="text-sm leading-[1.6] text-ink-secondary">
                   {stage.detail}
                 </p>
               </div>

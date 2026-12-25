@@ -34,9 +34,30 @@ Verify BOTH automated rules (`0 ERROR`, resolve/justify `WARN`) AND manual engin
 - **Dynamic Data Integrity:** Zero hardcoded fake KPI counts, zero static SVG sparklines, zero dead pagination/filter controls.
 - **State & Hardware Resilience:** Optimistic mutations have rollback/Undo; forms validate edge cases (e.g., `checkOut > checkIn`); biometric/async flows lock duplicate triggers and expose fallback within `1.5–2s`.
 
-## Step 2: Live Rendered Evaluation — Desktop (`1440×900`) & Mobile (`375×812`)
+## Step 2: Dual-Engine Live Benchmark — Google Chrome + Microsoft Edge (`1440×900` & `375×812`)
 
-Open the live running app in a real browser and run ALL four verification suites:
+**Why benchmark BOTH Chrome AND Microsoft Edge?**
+On Windows, Microsoft Edge pairs Blink with **Windows DirectComposition + Impulse Smooth Scrolling + GPU texture atlas policies** that are noticeably stricter than stock Chrome. Pages that hold 60 FPS in Chrome frequently drop to 35–48 FPS or spike `> 50ms` frames in Edge due to:
+1. **`backdrop-filter: blur()` over active scrolling containers or `<canvas>` layers** (forces per-frame DirectComposition GPU readback),
+2. **Large high-DPR `<canvas>` backing stores repainted on scroll/mouse move** (`width * height > 2.2M px` without offscreen static-layer caching),
+3. **JS inertial smooth scroll (`useSmoothScroll`) fighting Edge's native Impulse Smooth Scroll** when rAF loops fail to stop cleanly or call smooth scroll without `behavior: 'instant'`,
+4. **Excessive `will-change` layer promotion (`> 4` layers)** or unpaused idle animations.
+
+Run the bundled dual-engine benchmark script directly against any live URL (optionally combining `audit_ui.py`):
+
+```bash
+python "<skill-dir>/scripts/benchmark_ui.py" --url http://127.0.0.1:PORT/ --project-dir <ui-project-dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4
+```
+
+*(Pass `--cpu-throttle 4` on fast desktop GPUs to expose mid-range Windows laptop & Edge DirectComposition jank; omit or pass `1` for raw host hardware numbers.)*
+
+Every verification report MUST include all 4 diagnostic parts:
+- **Đạt (Passed gates)** vs **Chưa đạt (Failed/Warning gates)** on BOTH Chrome & Edge (`1440×900` & `375×812`),
+- **Lỗi gì:** Exact measured numbers (`avgFps`, `p95FrameMs`, `maxFrameMs`, `longOver50ms`, Edge-vs-Chrome FPS delta, overflow px, overlap count, clipped diacritics, small touch targets),
+- **Nguyên nhân:** Root technical cause (e.g., Edge DirectComposition blur readback, oversized canvas DPR, missing `flex-wrap`, tight badge line-height),
+- **Cách khắc phục:** Concrete code fix to apply and re-verify.
+
+Open the live running app and verify ALL four suites (automated by `benchmark_ui.py` + interactive manual/browser spot checks):
 
 ### 2A. Visual Hierarchy, Layout, Tables & 5-State Functional Check
 - Primary workspace/queue sits above the fold; palette adheres to 60–30–10 with zero AI gradients, zero glowing orbs, max 1 semantic status pill per table row.

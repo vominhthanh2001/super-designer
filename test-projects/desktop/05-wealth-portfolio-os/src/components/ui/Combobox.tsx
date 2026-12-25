@@ -141,6 +141,7 @@ export function Combobox<T extends string = string>({
         <div
           id={listboxId}
           role="listbox"
+          data-popover="combobox"
           aria-label={ariaLabel}
           className={[
             'absolute z-40 rounded-[8px] bg-elevated border border-line-strong shadow-popover p-1',

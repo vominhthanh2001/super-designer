@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  CheckCircle2,
+  ChevronDown,
   Columns3,
   Copy,
   Download,
   FileJson,
   Lock,
+  Plus,
   Search,
   Tag,
   Upload,
@@ -30,6 +33,8 @@ export interface DataTableProps {
   onSelectRow: (tx: WealthTransaction) => void;
   onImportRows: (rows: WealthTransaction[]) => void;
   onBulkToggleTax: (ids: string[]) => void;
+  onBulkReconcile: (ids: string[]) => void;
+  onOpenRecordModal: () => void;
   externalStatusFilter?: TransactionStatus | 'all';
   onExternalStatusReset?: () => void;
 }
@@ -78,7 +83,7 @@ const COLUMNS: ColumnDef[] = [
   },
   {
     key: 'recordedAt',
-    label: 'Ngày ghi nhận',
+    label: 'Thời gian',
     align: 'right',
     defaultVisible: true,
     extractText: (tx) => tx.recordedAt,
@@ -146,6 +151,8 @@ export const DataTable: React.FC<DataTableProps> = ({
   onSelectRow,
   onImportRows,
   onBulkToggleTax,
+  onBulkReconcile,
+  onOpenRecordModal,
   externalStatusFilter = 'all',
   onExternalStatusReset,
 }) => {
@@ -163,20 +170,24 @@ export const DataTable: React.FC<DataTableProps> = ({
     taxNote: false,
   });
 
+  // Grouped Display (Columns + Density) Popover
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [colMenuMounted, setColMenuMounted] = useState(false);
   const colMenuRef = useRef<HTMLDivElement>(null);
+
+  // Grouped Data Toolkit (Copy All / Export CSV & JSON / Import CSV & Excel) Popover
+  const [dataMenuOpen, setDataMenuOpen] = useState(false);
+  const [dataMenuMounted, setDataMenuMounted] = useState(false);
+  const dataMenuRef = useRef<HTMLDivElement>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const lastClickedIdxRef = useRef<number | null>(null);
   const shiftPressedRef = useRef(false);
 
   const [copiedColKey, setCopiedColKey] = useState<ColumnKey | null>(null);
-  const [copyAllState, setCopyAllState] = useState<ButtonActionState>('idle');
+  const [dataActionState, setDataActionState] = useState<ButtonActionState>('idle');
   const [copyRowsState, setCopyRowsState] = useState<ButtonActionState>('idle');
-  const [copyJsonState, setCopyJsonState] = useState<ButtonActionState>('idle');
-  const [exportCsvState, setExportCsvState] = useState<ButtonActionState>('idle');
-  const [exportJsonState, setExportJsonState] = useState<ButtonActionState>('idle');
+  const [exportSelectedState, setExportSelectedState] = useState<ButtonActionState>('idle');
 
   const [importOpen, setImportOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -199,14 +210,30 @@ export const DataTable: React.FC<DataTableProps> = ({
   }, [colMenuOpen]);
 
   useEffect(() => {
-    if (!colMenuOpen) return;
+    if (dataMenuOpen) {
+      setDataMenuMounted(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setDataMenuMounted(false), 160);
+    return () => window.clearTimeout(timer);
+  }, [dataMenuOpen]);
+
+  useEffect(() => {
+    if (!colMenuOpen && !dataMenuOpen) return;
     const onOutside = (e: MouseEvent) => {
-      if (colMenuRef.current && !colMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (colMenuOpen && colMenuRef.current && !colMenuRef.current.contains(target)) {
         setColMenuOpen(false);
+      }
+      if (dataMenuOpen && dataMenuRef.current && !dataMenuRef.current.contains(target)) {
+        setDataMenuOpen(false);
       }
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setColMenuOpen(false);
+      if (e.key === 'Escape') {
+        setColMenuOpen(false);
+        setDataMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onOutside);
     document.addEventListener('keydown', onEsc);
@@ -214,7 +241,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       document.removeEventListener('mousedown', onOutside);
       document.removeEventListener('keydown', onEsc);
     };
-  }, [colMenuOpen]);
+  }, [colMenuOpen, dataMenuOpen]);
 
   const activeColumns = useMemo(
     () => COLUMNS.filter((c) => visibleCols[c.key]),
@@ -224,7 +251,11 @@ export const DataTable: React.FC<DataTableProps> = ({
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((tx) => {
-      if (statusFilter !== 'all' && tx.status !== statusFilter) return false;
+      if (statusFilter === 'pending') {
+        if (tx.status !== 'pending' && tx.status !== 'escrow') return false;
+      } else if (statusFilter !== 'all' && tx.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         tx.id.toLowerCase().includes(q) ||
@@ -247,6 +278,14 @@ export const DataTable: React.FC<DataTableProps> = ({
   const selectedRows = useMemo(
     () => filteredRows.filter((r) => selectedIds.has(r.id)),
     [filteredRows, selectedIds]
+  );
+
+  const selectedPendingIds = useMemo(
+    () =>
+      selectedRows
+        .filter((r) => r.status === 'pending' || r.status === 'escrow')
+        .map((r) => r.id),
+    [selectedRows]
   );
 
   const allPageSelected =
@@ -307,22 +346,38 @@ export const DataTable: React.FC<DataTableProps> = ({
     }, 1200);
   };
 
-  const copyAll = () => {
-    pulseAction(setCopyAllState, () => writeClipboardSafe(rowsToTsv(filteredRows, activeColumns)));
+  const copyAll = (format: 'tsv' | 'json') => {
+    setDataMenuOpen(false);
+    pulseAction(setDataActionState, () =>
+      writeClipboardSafe(
+        format === 'tsv'
+          ? rowsToTsv(filteredRows, activeColumns)
+          : JSON.stringify(filteredRows, null, 2)
+      )
+    );
   };
 
-  const handleExportCsv = (targetRows: WealthTransaction[]) => {
-    pulseAction(setExportCsvState, () => {
-      triggerDownload(rowsToCsv(targetRows, activeColumns), 'von-loi-so-lenh.csv', 'text/csv;charset=utf-8;');
+  const handleExportCsv = (
+    targetRows: WealthTransaction[],
+    setter: React.Dispatch<React.SetStateAction<ButtonActionState>> = setDataActionState
+  ) => {
+    setDataMenuOpen(false);
+    pulseAction(setter, () => {
+      triggerDownload(
+        rowsToCsv(targetRows, activeColumns),
+        'von-loi-so-giao-dich.csv',
+        'text/csv;charset=utf-8;'
+      );
       return true;
     });
   };
 
   const handleExportJson = (targetRows: WealthTransaction[]) => {
-    pulseAction(setExportJsonState, () => {
+    setDataMenuOpen(false);
+    pulseAction(setDataActionState, () => {
       triggerDownload(
         JSON.stringify(targetRows, null, 2),
-        'von-loi-so-lenh.json',
+        'von-loi-so-giao-dich.json',
         'application/json;charset=utf-8;'
       );
       return true;
@@ -347,14 +402,14 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   return (
     <section
-      id="so-lenh"
-      aria-label="Sổ lệnh và lịch sử giao dịch"
+      id="so-giao-dich"
+      aria-label="Sổ giao dịch và đối soát hằng ngày"
       className="rounded-[10px] bg-surface border border-line specular-top scroll-mt-20"
     >
-      {/* Table Toolbar: exact h-11 sm:h-9 sibling height parity + items-center */}
+      {/* Action-First Single-Row Toolbar: generous search + status filter + grouped menus + 1 primary CTA */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-          <div className="relative flex-1 min-w-[200px] max-w-[320px]">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[240px] max-w-[360px]">
             <Search
               className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-muted"
               strokeWidth={1.4}
@@ -367,67 +422,80 @@ export const DataTable: React.FC<DataTableProps> = ({
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              aria-label="Tìm mã lệnh, quỹ hoặc tài khoản"
-              placeholder="Tìm mã lệnh, quỹ, tài khoản..."
+              aria-label="Tìm giao dịch, quỹ hoặc tài khoản"
+              placeholder="Tìm giao dịch, quỹ, tài khoản..."
               className="h-11 sm:h-9 w-full rounded-[6px] bg-canvas border border-line pl-8 pr-3 text-base sm:text-sm leading-[1.4] text-ink-primary placeholder:text-ink-muted focus:border-brass focus:outline-none transition-colors duration-150"
             />
           </div>
 
           <Combobox<TransactionStatus | 'all'>
-            ariaLabel="Lọc trạng thái lệnh"
+            ariaLabel="Lọc trạng thái giao dịch"
             value={statusFilter}
             onChange={(val) => {
               setStatusFilter(val);
               setPage(1);
             }}
-            className="w-[188px]"
+            className="w-[196px]"
+            menuMinWidth="min-w-[204px]"
             options={[
               { value: 'all', label: 'Tất cả trạng thái' },
               { value: 'reconciled', label: 'Đã đối soát', dotColor: '#5DD39E' },
-              { value: 'pending', label: 'Chờ quyết toán', dotColor: '#E8B863' },
-              { value: 'escrow', label: 'Tạm giữ đối soát', dotColor: '#E8B863' },
-              { value: 'reversed', label: 'Hoàn trả', dotColor: '#F07F7F' },
-              { value: 'internal', label: 'Nội bộ', dotColor: '#B8C0CC' },
-            ]}
-          />
-
-          <Combobox<'comfortable' | 'compact'>
-            ariaLabel="Mật độ dòng bảng"
-            value={density}
-            onChange={setDensity}
-            className="hidden md:inline-flex w-[156px]"
-            menuMinWidth="min-w-[164px]"
-            options={[
-              { value: 'comfortable', label: 'Mật độ thoáng' },
-              { value: 'compact', label: 'Mật độ gọn' },
+              { value: 'pending', label: 'Chờ đối soát', dotColor: '#E8B863' },
+              { value: 'escrow', label: 'Đang tạm giữ', dotColor: '#E8B863' },
+              { value: 'reversed', label: 'Đã hoàn tiền', dotColor: '#F07F7F' },
+              { value: 'internal', label: 'Chuyển nội bộ', dotColor: '#BCC4D0' },
             ]}
           />
         </div>
 
-        {/* Right Operate Toolkit Controls */}
+        {/* Grouped Secondary Controls + Single Primary CTA */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Animated Column Picker */}
+          {/* Grouped Display Settings (Columns + Density) */}
           <div ref={colMenuRef} className="relative">
             <Button
               variant="secondary"
               icon={<Columns3 className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
-              onClick={() => setColMenuOpen((o) => !o)}
+              onClick={() => {
+                setColMenuOpen((o) => !o);
+                setDataMenuOpen(false);
+              }}
               aria-expanded={colMenuOpen}
             >
-              Cột ({activeColumns.length})
+              Hiển thị
             </Button>
 
             {colMenuMounted && (
               <div
+                data-popover="display-menu"
                 className={[
-                  'absolute right-0 top-[calc(100%+6px)] z-40 min-w-[210px] rounded-[8px] bg-elevated border border-line-strong shadow-popover p-1.5 origin-top-right popover-transition',
+                  'absolute right-0 top-[calc(100%+6px)] z-40 min-w-[228px] rounded-[8px] bg-elevated border border-line-strong shadow-popover p-1.5 origin-top-right popover-transition',
                   colMenuOpen
                     ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                     : 'opacity-0 scale-[0.98] -translate-y-1 pointer-events-none',
                 ].join(' ')}
               >
                 <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
-                  Hiển thị cột
+                  Mật độ dòng
+                </div>
+                <div className="grid grid-cols-2 gap-1 px-1 pb-2 mb-1 border-b border-line">
+                  {(['comfortable', 'compact'] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDensity(d)}
+                      className={`min-h-[44px] sm:min-h-[32px] rounded-[5px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors duration-100 ${
+                        density === d
+                          ? 'bg-brass-soft text-brass border border-brass-border'
+                          : 'text-ink-secondary hover:bg-hover hover:text-ink-primary border border-transparent'
+                      }`}
+                    >
+                      {d === 'comfortable' ? 'Thoáng' : 'Gọn'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
+                  Cột hiển thị ({activeColumns.length}/{COLUMNS.length})
                 </div>
                 {COLUMNS.map((col) => {
                   const locked = col.key === 'id' || col.key === 'amount';
@@ -457,69 +525,145 @@ export const DataTable: React.FC<DataTableProps> = ({
             )}
           </div>
 
-          <Button
-            variant="secondary"
-            actionState={copyAllState}
-            icon={<Copy className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
-            onClick={copyAll}
-            disabled={filteredRows.length === 0}
-            title="Sao chép toàn bộ bảng (TSV)"
-          >
-            Sao chép TSV
-          </Button>
+          {/* Grouped Data Toolkit Menu (Copy TSV/JSON, Export CSV/JSON, Import CSV/Excel) */}
+          <div ref={dataMenuRef} className="relative">
+            <Button
+              variant="secondary"
+              actionState={dataActionState}
+              icon={<Download className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
+              onClick={() => {
+                setDataMenuOpen((o) => !o);
+                setColMenuOpen(false);
+              }}
+              aria-expanded={dataMenuOpen}
+            >
+              <span>Xuất / Nhập</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
+                  dataMenuOpen ? 'rotate-180' : 'rotate-0'
+                }`}
+                strokeWidth={1.4}
+                aria-hidden="true"
+              />
+            </Button>
 
-          <Button
-            variant="secondary"
-            actionState={exportCsvState}
-            icon={<Download className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
-            onClick={() => handleExportCsv(filteredRows)}
-            disabled={filteredRows.length === 0}
-            title="Xuất CSV chuẩn UTF-8"
-          >
-            CSV
-          </Button>
+            {dataMenuMounted && (
+              <div
+                data-popover="data-menu"
+                className={[
+                  'absolute right-0 top-[calc(100%+6px)] z-40 min-w-[232px] rounded-[8px] bg-elevated border border-line-strong shadow-popover p-1.5 origin-top-right popover-transition',
+                  dataMenuOpen
+                    ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                    : 'opacity-0 scale-[0.98] -translate-y-1 pointer-events-none',
+                ].join(' ')}
+              >
+                <div className="px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted">
+                  Sao chép & Xuất sổ
+                </div>
+                <button
+                  type="button"
+                  disabled={filteredRows.length === 0}
+                  onClick={() => copyAll('tsv')}
+                  className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
+                >
+                  <Copy className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
+                  <span>Sao chép bảng (dán Excel)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={filteredRows.length === 0}
+                  onClick={() => handleExportCsv(filteredRows)}
+                  className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
+                >
+                  <Download className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
+                  <span>Xuất tệp CSV (UTF-8)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={filteredRows.length === 0}
+                  onClick={() => handleExportJson(filteredRows)}
+                  className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
+                >
+                  <FileJson className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
+                  <span>Xuất tệp JSON</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={filteredRows.length === 0}
+                  onClick={() => copyAll('json')}
+                  className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs leading-[1.4] text-ink-secondary hover:bg-hover hover:text-ink-primary disabled:opacity-45"
+                >
+                  <Copy className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.4} aria-hidden="true" />
+                  <span>Sao chép dạng JSON</span>
+                </button>
 
-          <Button
-            variant="secondary"
-            actionState={exportJsonState}
-            icon={<FileJson className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.4} aria-hidden="true" />}
-            onClick={() => handleExportJson(filteredRows)}
-            disabled={filteredRows.length === 0}
-            title="Xuất JSON"
-          >
-            JSON
-          </Button>
+                <div className="my-1 border-t border-line" />
 
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  onClick={() => {
+                    setDataMenuOpen(false);
+                    setImportOpen(true);
+                  }}
+                  className="flex w-full min-h-[44px] sm:min-h-[34px] items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-xs font-medium leading-[1.4] text-brass hover:bg-hover disabled:opacity-45"
+                >
+                  {isReadOnly ? (
+                    <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                  <span>Nhập sao kê CSV / Excel...</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 1 Primary Workspace CTA */}
           <Button
             variant="primary"
             disabled={isReadOnly}
-            title={isReadOnly ? 'Chỉ dành cho chủ sở hữu' : 'Nhập CSV hoặc JSON'}
+            title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Ghi nhận thu chi hoặc góp quỹ mới'}
             icon={
               isReadOnly ? (
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               ) : (
-                <Upload className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               )
             }
-            onClick={() => setImportOpen(true)}
+            onClick={onOpenRecordModal}
           >
-            Nhập dữ liệu
+            Ghi giao dịch
           </Button>
         </div>
       </div>
 
-      {/* Contextual Bulk Action Bar (appears only when >= 1 row selected) */}
+      {/* Contextual Bulk Action Bar (appears strictly when >= 1 row selected) */}
       {selectedRows.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brass-border bg-brass-soft px-4 py-2 reveal-fade">
           <div className="flex items-center gap-3 text-xs">
             <span className="font-mono tabular-nums font-semibold text-brass">
-              Đã chọn {selectedRows.length} lệnh
+              Đã chọn {selectedRows.length} giao dịch
             </span>
             <span className="hidden sm:inline text-ink-secondary">
-              Shift+Click để chọn dải liên tiếp
+              Giữ Shift khi bấm để chọn dải liên tiếp
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            {selectedPendingIds.length > 0 && (
+              <Button
+                variant="primary"
+                size="compact"
+                disabled={isReadOnly}
+                icon={<CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />}
+                onClick={() => {
+                  onBulkReconcile(selectedPendingIds);
+                  setSelectedIds(new Set());
+                }}
+              >
+                Xác nhận đối soát ({selectedPendingIds.length})
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="compact"
@@ -536,21 +680,9 @@ export const DataTable: React.FC<DataTableProps> = ({
             <Button
               variant="secondary"
               size="compact"
-              actionState={copyJsonState}
-              icon={<FileJson className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
-              onClick={() =>
-                pulseAction(setCopyJsonState, () =>
-                  writeClipboardSafe(JSON.stringify(selectedRows, null, 2))
-                )
-              }
-            >
-              Sao chép JSON
-            </Button>
-            <Button
-              variant="secondary"
-              size="compact"
+              actionState={exportSelectedState}
               icon={<Download className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
-              onClick={() => handleExportCsv(selectedRows)}
+              onClick={() => handleExportCsv(selectedRows, setExportSelectedState)}
             >
               Xuất CSV chọn
             </Button>
@@ -558,7 +690,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               variant="secondary"
               size="compact"
               disabled={isReadOnly}
-              title={isReadOnly ? 'Chỉ dành cho chủ sở hữu' : 'Gắn thẻ khấu trừ thuế'}
+              title={isReadOnly ? 'Đang bật chế độ chỉ xem' : 'Đánh dấu khấu trừ thuế'}
               icon={<Tag className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
               onClick={() => {
                 onBulkToggleTax(selectedRows.map((r) => r.id));
@@ -579,24 +711,33 @@ export const DataTable: React.FC<DataTableProps> = ({
         </div>
       )}
 
-      {/* Zero-Result Filter Empty State */}
+      {/* Authentic Zero-Result / Reconciled Empty State */}
       {filteredRows.length === 0 ? (
         <div className="px-6 py-12 text-center">
           <p className="text-sm font-medium text-ink-primary">
-            Không tìm thấy lệnh khớp điều kiện lọc hiện tại
+            {statusFilter === 'pending' && !query
+              ? 'Tất cả giao dịch trong kỳ đã được đối soát xong'
+              : 'Không tìm thấy giao dịch khớp với bộ lọc hiện tại'}
           </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Thử nới rộng kỳ báo cáo hoặc xóa bộ lọc trạng thái để hiển thị toàn bộ sổ lệnh.
+          <p className="mt-1 text-xs leading-[1.5] text-ink-muted">
+            {statusFilter === 'pending' && !query
+              ? 'Mọi khoản thu chi và góp quỹ đều đã khớp sao kê ngân hàng.'
+              : 'Thử xóa từ khóa tìm kiếm, đổi kỳ báo cáo hoặc nhập thêm sao kê mới.'}
           </p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button variant="secondary" onClick={resetFilters}>
-              Xóa bộ lọc
+              {statusFilter === 'pending' && !query ? 'Xem toàn bộ sổ giao dịch' : 'Xóa bộ lọc'}
             </Button>
+            {!isReadOnly && (
+              <Button variant="ghost" onClick={() => setImportOpen(true)}>
+                Nhập sao kê CSV / Excel
+              </Button>
+            )}
           </div>
         </div>
       ) : (
         <>
-          {/* Desktop High-Density Table (sticky thead + sticky left ID column) */}
+          {/* Desktop High-Density Table (sticky thead + sticky left ID col + quiet hover-reveal copy) */}
           <div className="hidden md:block overflow-x-auto ledger-scroll max-h-[540px]">
             <table className="w-full border-collapse text-left text-sm">
               <thead className="sticky top-0 z-20 bg-elevated border-b border-line">
@@ -604,7 +745,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <th className="sticky left-0 z-30 w-10 bg-elevated px-3 py-2.5 text-center border-r border-line">
                     <input
                       type="checkbox"
-                      aria-label="Chọn tất cả lệnh trong trang"
+                      aria-label="Chọn tất cả giao dịch trong trang"
                       checked={allPageSelected}
                       onChange={toggleSelectPage}
                       className="h-4 w-4 rounded-[3px] accent-[#D4A359] cursor-pointer"
@@ -617,7 +758,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         key={col.key}
                         scope="col"
                         className={[
-                          'px-3.5 py-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap',
+                          'group/th px-3.5 py-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap',
                           col.align === 'right' ? 'text-right' : 'text-left',
                           col.stickyLeft ? 'sticky left-10 z-20 bg-elevated border-r border-line' : '',
                         ].join(' ')}
@@ -633,7 +774,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                             onClick={(e) => copyColumn(col, e)}
                             aria-label={`Sao chép cột ${col.label}`}
                             title={`Sao chép cột ${col.label}`}
-                            className="inline-flex h-5 w-5 items-center justify-center text-ink-muted opacity-55 hover:opacity-100 hover:text-ink-primary transition-opacity duration-150"
+                            className={`inline-flex h-5 w-5 items-center justify-center text-ink-muted hover:text-ink-primary transition-opacity duration-150 ${
+                              isCopied
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover/th:opacity-70 hover:!opacity-100 focus-visible:opacity-100'
+                            }`}
                           >
                             {isCopied ? (
                               <Check className="h-3 w-3 text-status-ok" strokeWidth={1.8} aria-hidden="true" />
@@ -675,7 +820,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       >
                         <input
                           type="checkbox"
-                          aria-label={`Chọn lệnh ${tx.id}`}
+                          aria-label={`Chọn giao dịch ${tx.id}`}
                           checked={isSelected}
                           onClick={(e) => {
                             shiftPressedRef.current = e.shiftKey;
@@ -702,7 +847,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                             >
                               <CopyableValue
                                 value={tx.id}
-                                label={`mã lệnh ${tx.id}`}
+                                label={`mã giao dịch ${tx.id}`}
+                                revealOnHover
                                 className="text-xs font-medium text-ink-primary"
                               />
                             </td>
@@ -716,7 +862,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   {tx.category}
                                 </span>
                                 {tx.taxDeductible && (
-                                  <span className="shrink-0 font-mono text-[11px] leading-[1.4] text-brass border border-brass-border px-1.5 py-1 rounded-[4px]">
+                                  <span className="shrink-0 font-mono text-[11px] leading-[1.45] text-brass border border-brass-border px-1.5 py-1 rounded-[4px]">
                                     Thuế
                                   </span>
                                 )}
@@ -796,7 +942,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             </table>
           </div>
 
-          {/* Mobile Stacked Ledger Cards (< 768px — 0 horizontal overflow, >= 44px touch targets) */}
+          {/* Mobile Stacked Cards (<= 3 human cues per card, >= 44px touch targets) */}
           <div className="md:hidden divide-y divide-line">
             {pagedRows.map((tx, idx) => {
               const isSelected = selectedIds.has(tx.id);
@@ -817,7 +963,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           e.stopPropagation();
                           toggleSelectRow(tx.id, idx, e.shiftKey);
                         }}
-                        aria-label={`Chọn lệnh ${tx.id}`}
+                        aria-label={`Chọn giao dịch ${tx.id}`}
                         className="inline-flex h-11 w-8 -ml-1.5 -mt-2 items-center justify-center shrink-0"
                       >
                         <span
@@ -834,10 +980,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                         <div className="font-medium text-sm leading-[1.4] text-ink-primary">
                           {tx.category}
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums text-ink-muted">
-                          <span>{tx.id}</span>
-                          <span>·</span>
-                          <span>{tx.recordedAt.slice(0, 10)}</span>
+                        <div className="mt-0.5 text-xs text-ink-muted truncate">
+                          {tx.accountName} · {tx.isoDate}
                         </div>
                       </div>
                     </div>
@@ -851,8 +995,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="mt-2.5 pl-7 flex items-center justify-between gap-2">
-                    <span className="text-xs text-ink-secondary truncate">{tx.accountName}</span>
+                  <div className="mt-2 pl-7 flex items-center justify-end">
                     <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
                   </div>
                 </div>
@@ -863,7 +1006,7 @@ export const DataTable: React.FC<DataTableProps> = ({
           {/* Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs">
             <span className="font-mono tabular-nums text-ink-muted">
-              Hiển thị {startRowNum}–{endRowNum} / {filteredRows.length} lệnh
+              Hiển thị {startRowNum}–{endRowNum} / {filteredRows.length} giao dịch
             </span>
 
             <div className="flex items-center gap-2">

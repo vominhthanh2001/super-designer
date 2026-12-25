@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, Check, Loader2 } from 'lucide-react';
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'dark' | 'ghost' | 'danger';
 export type ButtonActionState = 'idle' | 'loading' | 'success' | 'error';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,6 +22,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-accent text-[#14171C] font-semibold border border-[#A8621E]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[#D58535] active:scale-[0.98]',
   secondary:
     'bg-card text-ink border border-line-strong hover:bg-subtle active:scale-[0.98]',
+  dark:
+    'bg-[#1C2028] text-graphite-ink border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-[#252A35] active:scale-[0.98]',
   ghost:
     'bg-transparent text-ink-secondary border border-transparent hover:bg-subtle hover:text-ink active:scale-[0.98]',
   danger:

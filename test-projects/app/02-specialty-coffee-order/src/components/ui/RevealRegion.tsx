@@ -32,21 +32,3 @@ export const RevealRegion: React.FC<RevealRegionProps> = ({
     </div>
   );
 };
-
-interface RevealItemProps {
-  index: number;
-  className?: string;
-  children: React.ReactNode;
-}
-
-export const RevealItem: React.FC<RevealItemProps> = ({ index, className = '', children }) => {
-  const delay = Math.min(index * 45, 240);
-  return (
-    <div
-      className={`reveal-item ${className}`}
-      style={delay > 0 ? { animationDelay: `${delay}ms` } : undefined}
-    >
-      {children}
-    </div>
-  );
-};

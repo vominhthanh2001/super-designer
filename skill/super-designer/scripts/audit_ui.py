@@ -452,6 +452,7 @@ def audit_project(target: Path) -> dict:
     has_svg_favicon = False
     has_style_motion_token = False
     surface_mode: str | None = None
+    audience_mode: str | None = None
     inferred_experience = False
     css_smooth_scroll_loc: tuple[str, int] | None = None
     has_table = False
@@ -460,6 +461,9 @@ def audit_project(target: Path) -> dict:
     lateral_reveal_sites = 0
     reveal_item_sites = 0
     is_mobile_shell = False
+    header_qa_locs: list[tuple[str, int]] = []
+    header_combo_locs: list[tuple[str, int, int]] = []
+    qa_drawer_locs: list[tuple[str, int]] = []
     class_usage: dict[str, set[str]] = {}
     class_counts: dict[str, int] = {}
 
@@ -515,6 +519,9 @@ def audit_project(target: Path) -> dict:
         sm_attr = re.search(r'data-surface-mode=["\'](operate|experience|read)["\']', text, re.IGNORECASE)
         if sm_attr:
             surface_mode = sm_attr.group(1).lower()
+        am_attr = re.search(r'data-audience=["\'](consumer|specialist)["\']', text, re.IGNORECASE)
+        if am_attr:
+            audience_mode = am_attr.group(1).lower()
         if re.search(r"architectural-editorial|kinetic-expressive", text):
             inferred_experience = True
         if re.search(r"<table\b", text, re.IGNORECASE):
@@ -525,6 +532,48 @@ def audit_project(target: Path) -> dict:
             copyable_sites += len(re.findall(r"<CopyableValue\b", text))
             lateral_reveal_sites += len(re.findall(r"direction\s*=\s*[\"'`{]?\s*(?:from-left|from-right)", text))
             reveal_item_sites += len(re.findall(r"<RevealItem\b", text))
+            qa_state_pat = re.compile(
+                r"Trực tuyến|Mất mạng|Mất kết nối|Dữ liệu thực|Đang đồng bộ|Chế độ máy bay|Không có thiết bị|Simulate\s+offline|Simulated\s+state|Giả lập\s+(?:mất mạng|trạng thái|lỗi)",
+                re.IGNORECASE,
+            )
+            qa_drawer_pat = re.compile(
+                r"Chế độ xem thử\s+(?:trạng thái|giao diện)|Kiểm thử trạng thái ứng dụng|Xem thử tình huống|Giả lập trạng thái|Giả lập mất mạng|Test state simulator",
+                re.IGNORECASE,
+            )
+            qdm = qa_drawer_pat.search(text)
+            if qdm:
+                qa_drawer_locs.append((rel, _line_of(text, qdm.start())))
+            fname_low = fp.name.lower()
+            is_header_component = any(tok in fname_low for tok in ("topbar", "header"))
+            header_blocks = list(re.finditer(r"<header\b[^>]*>[\s\S]*?</header>", text, re.IGNORECASE))
+            checked_file_as_header = False
+            for hb in header_blocks:
+                h_txt = hb.group(0)
+                h_line = _line_of(text, hb.start())
+                h_combos = re.findall(r"<Combobox\b", h_txt)
+                if len(h_combos) >= 2:
+                    header_combo_locs.append((rel, h_line, len(h_combos)))
+                if h_combos:
+                    qa_hits = set(m.group(0).lower() for m in qa_state_pat.finditer(h_txt))
+                    if len(qa_hits) >= 1:
+                        header_qa_locs.append((rel, h_line))
+                    else:
+                        # Also check options={VAR_NAME} referenced by a header Combobox in the same file
+                        for opt_ref in re.findall(r"options\s*=\s*\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}", h_txt):
+                            arr_m = re.search(rf"\b{re.escape(opt_ref)}\b\s*(?::[^=]+)?=\s*\[[\s\S]{{0,1200}}?\]", text)
+                            if arr_m and len(set(m.group(0).lower() for m in qa_state_pat.finditer(arr_m.group(0)))) >= 2:
+                                header_qa_locs.append((rel, h_line))
+                                break
+            if is_header_component and not header_blocks:
+                checked_file_as_header = True
+                f_combos = re.findall(r"<Combobox\b", text)
+                if len(f_combos) >= 2:
+                    header_combo_locs.append((rel, 1, len(f_combos)))
+                if f_combos and len(set(m.group(0).lower() for m in qa_state_pat.finditer(text))) >= 2:
+                    header_qa_locs.append((rel, 1))
+            elif is_header_component and not checked_file_as_header and re.search(r"<Combobox\b", text):
+                if len(set(m.group(0).lower() for m in qa_state_pat.finditer(text))) >= 2 and not any(r == rel for r, _ in header_qa_locs):
+                    header_qa_locs.append((rel, 1))
         if re.search(r"h-\[100dvh\]|sm:max-w-\[4[0-4]\dpx\]", text):
             is_mobile_shell = True
 
@@ -651,6 +700,34 @@ def audit_project(target: Path) -> dict:
             "WARN", "missing-style-motion-language", "<project>", 0,
             "No unified project Style Motion Archetype token (`--motion-style` / `--ease-mechanical|terminal|editorial|optical|instrument|expressive`) detected.",
             "Lock ONE Style Motion Archetype in `src/index.css` (`references/brand-logo-and-style-motion.md`) so ALL regions & components share one cohesive domain physics."
+        ))
+    if header_qa_locs:
+        qa_rel, qa_line = header_qa_locs[0]
+        all_findings.append(Finding(
+            "WARN", "developer-qa-chrome-in-header", qa_rel, qa_line,
+            "App header exposes a developer/QA state-simulator dropdown (`Trực tuyến / Dữ liệu thực / Mất mạng / Đang đồng bộ...`).",
+            "Remove simulated state dropdowns from user headers across ALL platforms; detect real `navigator.onLine` and trigger loading/empty states through genuine user actions (`references/human-first-data-expression.md`)."
+        ))
+    if qa_drawer_locs:
+        qd_rel, qd_line = qa_drawer_locs[0]
+        all_findings.append(Finding(
+            "WARN", "qa-simulator-drawer-in-user-ui", qd_rel, qd_line,
+            "User-facing UI exposes a visible developer/QA test drawer (`Chế độ xem thử / Kiểm thử trạng thái`).",
+            "Remove visible QA simulator accordions/drawers from user-facing views; satisfy 5-state coverage through authentic search/filter empty states, real refresh loading, and `navigator.onLine` (`references/human-first-data-expression.md`)."
+        ))
+    if audience_mode == "consumer" and is_mobile_shell and header_combo_locs:
+        c_rel, c_line, c_cnt = header_combo_locs[0]
+        all_findings.append(Finding(
+            "WARN", "mobile-header-combobox-bloat", c_rel, c_line,
+            f"Consumer mobile header stacks {c_cnt} `<Combobox>` controls, crowding the top bar.",
+            "Keep consumer mobile headers to One Title + at most One Primary Action (or 1 floating search pill on full-bleed maps); move filters into horizontal chips or a bottom sheet (`references/human-first-data-expression.md`)."
+        ))
+    elif not is_mobile_shell and any(cnt >= 3 for _, _, cnt in header_combo_locs):
+        c_rel, c_line, c_cnt = next((r, l, c) for r, l, c in header_combo_locs if c >= 3)
+        all_findings.append(Finding(
+            "WARN", "desktop-header-combobox-bloat", c_rel, c_line,
+            f"Desktop header stacks {c_cnt} `<Combobox>` dropdowns in the top bar.",
+            "Keep desktop headers calm with at most 1–2 genuine user context pickers; move extra filters into the workspace toolbar (`references/human-first-data-expression.md`)."
         ))
 
     errors = [f for f in all_findings if f.severity == "ERROR"]
@@ -862,7 +939,65 @@ def run_self_test() -> None:
         noisy_ids = {f["rule_id"] for f in audit_project(root3)["findings"]}
         assert "over-animated-functional-zone" in noisy_ids, f"Self-test missed over-animated-functional-zone: {noisy_ids}"
 
-    print(f"SELF-TEST PASSED: caught all {len(expected) + 22} static, zone-motion, scroll, surface-mode, overlay, header & brand-logo rules with 0 false positives on clean UI.")
+    # Verify Human-First Universal Checks (Mobile, Web, Desktop): QA header, QA drawer, mobile >=2 & desktop >=3 comboboxes
+    with tempfile.TemporaryDirectory() as tmp4:
+        root4 = Path(tmp4)
+        (root4 / "src" / "components" / "ui").mkdir(parents=True)
+        (root4 / "index.html").write_text(
+            '<html data-surface-mode="operate" data-audience="consumer"><head>'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+            '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg/>"></head></html>', encoding="utf-8"
+        )
+        (root4 / "src" / "index.css").write_text(":root { --motion-style: operational-instrument; }\n@media (prefers-reduced-motion: reduce) {}", encoding="utf-8")
+        (root4 / "src" / "components" / "ui" / "BrandLogo.tsx").write_text("export const BrandLogo = () => <svg />;", encoding="utf-8")
+        (root4 / "src" / "components" / "ui" / "PageTransition.tsx").write_text("export const PageTransition = () => <div className='h-[100dvh]' />;", encoding="utf-8")
+        (root4 / "src" / "components" / "ui" / "CopyableValue.tsx").write_text("export const CopyableValue = () => <span />;", encoding="utf-8")
+        (root4 / "src" / "CleanHeader.tsx").write_text(
+            "export const CleanHeader = () => <header><h1>Trạm Xanh</h1><button>Vị trí</button></header>;",
+            encoding="utf-8",
+        )
+        clean_consumer_ids = {f["rule_id"] for f in audit_project(root4)["findings"]}
+        assert "developer-qa-chrome-in-header" not in clean_consumer_ids, f"False positive QA header on clean header: {clean_consumer_ids}"
+        assert "qa-simulator-drawer-in-user-ui" not in clean_consumer_ids, f"False positive QA drawer on clean UI: {clean_consumer_ids}"
+        assert "mobile-header-combobox-bloat" not in clean_consumer_ids, f"False positive combobox bloat on clean header: {clean_consumer_ids}"
+        (root4 / "src" / "TopBar.tsx").write_text(
+            "const NET_OPTS = [{ label: 'Dữ liệu thực' }, { label: 'Mất kết nối' }];\n"
+            "export const TopBar = () => <header><Combobox options={NET_OPTS} /><Combobox options={[]} /></header>;",
+            encoding="utf-8",
+        )
+        (root4 / "src" / "Settings.tsx").write_text(
+            "export const Settings = () => <section><details><summary>Chế độ xem thử trạng thái</summary></details></section>;",
+            encoding="utf-8",
+        )
+        bad_consumer_ids = {f["rule_id"] for f in audit_project(root4)["findings"]}
+        assert "developer-qa-chrome-in-header" in bad_consumer_ids, f"Self-test missed developer-qa-chrome-in-header: {bad_consumer_ids}"
+        assert "qa-simulator-drawer-in-user-ui" in bad_consumer_ids, f"Self-test missed qa-simulator-drawer-in-user-ui: {bad_consumer_ids}"
+        assert "mobile-header-combobox-bloat" in bad_consumer_ids, f"Self-test missed mobile-header-combobox-bloat: {bad_consumer_ids}"
+
+    with tempfile.TemporaryDirectory() as tmp5:
+        root5 = Path(tmp5)
+        (root5 / "src" / "components" / "ui").mkdir(parents=True)
+        (root5 / "index.html").write_text(
+            '<html data-surface-mode="operate" data-audience="specialist"><head>'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+            '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg/>"></head></html>', encoding="utf-8"
+        )
+        (root5 / "src" / "index.css").write_text(":root { --motion-style: operational-instrument; }\n@media (prefers-reduced-motion: reduce) {}", encoding="utf-8")
+        (root5 / "src" / "components" / "ui" / "BrandLogo.tsx").write_text("export const BrandLogo = () => <svg />;", encoding="utf-8")
+        (root5 / "src" / "TopBar.tsx").write_text(
+            "export const TopBar = () => <header><Combobox options={[]} /><Combobox options={[]} /></header>;",
+            encoding="utf-8",
+        )
+        clean_desk_ids = {f["rule_id"] for f in audit_project(root5)["findings"]}
+        assert "desktop-header-combobox-bloat" not in clean_desk_ids, f"False positive desktop combobox bloat on 2 pickers: {clean_desk_ids}"
+        (root5 / "src" / "TopBar.tsx").write_text(
+            "export const TopBar = () => <header><Combobox options={[]} /><Combobox options={[]} /><Combobox options={[]} /></header>;",
+            encoding="utf-8",
+        )
+        bad_desk_ids = {f["rule_id"] for f in audit_project(root5)["findings"]}
+        assert "desktop-header-combobox-bloat" in bad_desk_ids, f"Self-test missed desktop-header-combobox-bloat: {bad_desk_ids}"
+
+    print(f"SELF-TEST PASSED: caught all {len(expected) + 26} static, universal human-first, zone-motion, scroll, surface-mode, overlay, header & brand-logo rules with 0 false positives on clean UI.")
 
 
 def main() -> int:

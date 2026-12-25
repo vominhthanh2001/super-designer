@@ -1,5 +1,11 @@
 import React from 'react';
-import { Cpu, Home, SlidersHorizontal, Zap, type LucideIcon } from 'lucide-react';
+import {
+  Clock3,
+  DoorClosed,
+  Home,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import type { NavTab } from '../types';
 
 interface BottomNavProps {
@@ -14,9 +20,9 @@ const NAV_ITEMS: {
   Icon: LucideIcon;
 }[] = [
   { id: 'home', label: 'Trang chủ', Icon: Home },
-  { id: 'devices', label: 'Thiết bị', Icon: Cpu },
-  { id: 'energy', label: 'Điện năng', Icon: Zap },
-  { id: 'automations', label: 'Kịch bản', Icon: SlidersHorizontal },
+  { id: 'devices', label: 'Các phòng', Icon: DoorClosed },
+  { id: 'energy', label: 'Tiền điện', Icon: Wallet },
+  { id: 'automations', label: 'Tự động', Icon: Clock3 },
 ];
 
 export const BottomNav: React.FC<BottomNavProps> = ({
@@ -48,20 +54,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }`}
                 />
                 <Icon
-                  strokeWidth={active ? 1.75 : 1.5}
+                  strokeWidth={active ? 1.8 : 1.5}
                   className={`relative z-10 h-[19px] w-[19px] transition-colors duration-150 ${
                     active ? 'text-accent-ink' : 'text-ink-2 group-hover:text-ink'
                   }`}
                 />
                 {id === 'devices' && lockedCount > 0 && (
                   <span
-                    aria-label={`${lockedCount} thiết bị đang khóa`}
+                    aria-label={`${lockedCount} thiết bị đang khóa an toàn`}
                     className="absolute right-2.5 top-1 z-20 h-2 w-2 rounded-full bg-status-warn-dot ring-2 ring-elevated"
                   />
                 )}
               </span>
               <span
-                className={`text-[11px] leading-[1.4] transition-colors duration-150 ${
+                className={`text-[11.5px] leading-[1.4] transition-colors duration-150 ${
                   active ? 'font-semibold text-ink' : 'font-medium text-ink-2'
                 }`}
               >

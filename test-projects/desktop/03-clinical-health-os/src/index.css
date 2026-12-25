@@ -197,6 +197,16 @@
   animation: inst-spin 700ms linear infinite;
 }
 
+/* Hide native OS scrollbar track on horizontal chip/tab strips while keeping smooth scroll */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Mandatory reduced motion compliance */
 @media (prefers-reduced-motion: reduce) {
   *,

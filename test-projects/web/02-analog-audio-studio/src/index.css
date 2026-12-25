@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark;
   /* Calibrated dark charcoal OKLCH luminance ladder (chroma ~0.008) */
   --surface-canvas: #090a0c;
   --surface-primary: #101216;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 
 export interface ToastNotice {
@@ -16,15 +17,15 @@ export interface ToastHostProps {
 
 /**
  * Strictly reserved for Undo/Rollback mutations or critical out-of-focus errors.
- * Routine copy/export/save actions use in-place button/icon morphs instead.
+ * Portaled above open drawers/modals (z-[60]) so Undo stays visible and clickable.
  */
 export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
   if (toasts.length === 0) return null;
 
-  return (
+  return createPortal(
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-[380px] w-[calc(100vw-2rem)] safe-pb pointer-events-none"
+      className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[380px] w-[calc(100vw-2rem)] safe-pb pointer-events-none"
     >
       {toasts.map((t) => (
         <div
@@ -68,6 +69,7 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toasts, onDismiss }) => {
           </div>
         </div>
       ))}
-    </div>
+    </div>,
+    document.body
   );
 };

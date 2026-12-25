@@ -11,7 +11,7 @@ export const SkeletonWorkspace: React.FC = () => {
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="space-y-2">
               <div className="shimmer-bar h-3 w-24 rounded-[4px]" />
-              <div className="shimmer-bar h-6 w-16 rounded-[4px]" />
+              <div className="shimmer-bar h-6 w-20 rounded-[4px]" />
             </div>
           ))}
         </div>
@@ -46,14 +46,14 @@ export const SkeletonWorkspace: React.FC = () => {
         </div>
 
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-[10px] border border-line bg-surface p-4 space-y-3">
-            <div className="shimmer-bar h-4 w-44 rounded-[4px]" />
-            <div className="shimmer-bar h-[184px] w-full rounded-[6px]" />
-          </div>
           <div className="rounded-[10px] border border-line bg-surface p-4 space-y-2.5">
             <div className="shimmer-bar h-4 w-36 rounded-[4px]" />
             <div className="shimmer-bar h-12 w-full rounded-[6px]" />
             <div className="shimmer-bar h-12 w-full rounded-[6px]" />
+          </div>
+          <div className="rounded-[10px] border border-line bg-surface p-4 space-y-3">
+            <div className="shimmer-bar h-4 w-52 rounded-[4px]" />
+            <div className="shimmer-bar h-[176px] w-full rounded-[6px]" />
           </div>
         </div>
       </div>
@@ -88,7 +88,7 @@ export const EmptyStatePanel: React.FC<EmptyStatePanelProps> = ({ onReset }) => 
 
 interface OfflineErrorBannerProps {
   draftCount: number;
-  onRetry: () => void;
+  onRetry: () => boolean;
 }
 
 export const OfflineErrorBanner: React.FC<OfflineErrorBannerProps> = ({
@@ -105,10 +105,10 @@ export const OfflineErrorBanner: React.FC<OfflineErrorBannerProps> = ({
       <div className="flex items-center gap-2.5 min-w-0">
         <WifiOff className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
         <p className="text-xs sm:text-[13px] font-medium leading-[1.45]">
-          Mất kết nối máy chủ HIS Quận 3.{' '}
+          Đang mất mạng máy chủ HIS Quận 3.{' '}
           {draftCount > 0
-            ? `Đã giữ an toàn ${draftCount} ghi chú nháp cục bộ.`
-            : 'Mọi ghi chú nháp được lưu cục bộ.'}
+            ? `Đã giữ an toàn ${draftCount} ghi chú nháp cục bộ — tự đồng bộ khi có mạng.`
+            : 'Mọi ghi chú nháp vẫn an toàn — tự đồng bộ khi có mạng.'}
         </p>
       </div>
       <Button
@@ -118,7 +118,7 @@ export const OfflineErrorBanner: React.FC<OfflineErrorBannerProps> = ({
         onClick={() => retryMorph.trigger(onRetry, 380)}
         icon={<RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />}
       >
-        Thử kết nối lại
+        Thử lại
       </Button>
     </div>
   );

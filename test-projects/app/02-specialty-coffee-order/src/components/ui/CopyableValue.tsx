@@ -69,8 +69,10 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
     <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
       <span
         className={[
-          'min-w-0 break-words leading-[1.45] text-ink',
-          mono ? 'font-mono tabular-nums text-[13px] font-medium' : 'text-[14px]',
+          'min-w-0 leading-[1.45] text-ink',
+          mono
+            ? 'font-mono tabular-nums text-[13px] font-medium whitespace-nowrap'
+            : 'text-[14px] break-words',
         ].join(' ')}
       >
         {displayText ?? value}

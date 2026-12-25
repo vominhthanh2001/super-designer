@@ -7,21 +7,27 @@ interface InteractiveMediaCardProps {
   aspect: '3/2' | '3/4';
   plateNumber: string;
   title: string;
-  subtitle?: string;
-  coordinates?: string;
+  sensoryCue: string;
+  locationShort?: string;
   onInspect: () => void;
   priority?: boolean;
   className?: string;
 }
 
+/**
+ * In-frame architectural plate card:
+ * - Capped at 3 clean human cues at rest (Plate + Title, 1-line lived sensory cue, Location/Action).
+ * - Technical GPS coordinates, lens metadata & deep field notes live in the opened Lightbox.
+ * - Calm in-frame optical zoom (scale 1.04 inside overflow-hidden) + corner click-to-inspect cue.
+ */
 export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
   src,
   alt,
   aspect,
   plateNumber,
   title,
-  subtitle,
-  coordinates,
+  sensoryCue,
+  locationShort,
   onInspect,
   priority = false,
   className = '',
@@ -55,6 +61,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
           </div>
         </div>
 
+        {/* 3 human cues max: (1) Plate + Title, (2) Lived sensory cue, (3) Place / Inspect */}
         <figcaption className="mt-3 flex items-baseline justify-between gap-4 border-t border-hairline pt-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
@@ -65,22 +72,15 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
                 {title}
               </span>
             </div>
-            {subtitle && (
-              <p className="mt-1 text-xs leading-[1.55] text-ink-secondary">
-                {subtitle}
-              </p>
-            )}
+            <p className="mt-1 text-xs leading-[1.55] text-ink-secondary">
+              {sensoryCue}
+            </p>
           </div>
 
           <div className="shrink-0 text-right">
-            {coordinates && (
-              <span className="hidden sm:block tabular-mono text-[11px] leading-[1.4] text-ink-muted">
-                {coordinates}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-0.5 text-xs font-medium leading-[1.4] text-ink-secondary group-hover:text-laterite transition-colors duration-150 sm:mt-0.5">
-              <span>Chi tiết</span>
-              <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-xs font-medium leading-[1.4] text-ink-secondary group-hover:text-laterite transition-colors duration-150">
+              <span>{locationShort ?? 'Xem ảnh'}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </span>
           </div>
         </figcaption>

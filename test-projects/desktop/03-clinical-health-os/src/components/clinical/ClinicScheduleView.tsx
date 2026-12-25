@@ -1,26 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
-import { CLINIC_ROOMS } from '../../data/patients';
-import { PatientRecord } from '../../types/clinical';
+import { SHIFT_CONFIG } from '../../data/patients';
+import { ClinicRoomSlot, ClinicShift, PatientRecord } from '../../types/clinical';
 import { Combobox, ComboboxOption } from '../ui/Combobox';
 import { StatusBadge, StatusTone } from '../ui/StatusBadge';
 import { FlowCanvasChart } from './FlowCanvasChart';
 
 interface ClinicScheduleViewProps {
   patients: PatientRecord[];
+  rooms: ClinicRoomSlot[];
+  shift: ClinicShift;
   onSelectPatient: (patient: PatientRecord) => void;
 }
 
 const ROOM_STATUS_TONE: Record<'active' | 'busy' | 'ready', { label: string; tone: StatusTone }> = {
-  busy: { label: 'Quá tải nhẹ', tone: 'warn' },
+  busy: { label: 'Gần đầy lịch', tone: 'warn' },
   active: { label: 'Đang khám', tone: 'ok' },
   ready: { label: 'Sẵn sàng', tone: 'neutral' },
 };
-
-const START_HOUR = 7.5;
-const END_HOUR = 12.0;
-const SPAN_HOURS = END_HOUR - START_HOUR;
-const HOUR_MARKS = [7.5, 8.5, 9.5, 10.5, 11.5];
 
 function formatHour(h: number): string {
   const whole = Math.floor(h);
@@ -30,26 +27,32 @@ function formatHour(h: number): string {
 
 export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
   patients,
+  rooms,
+  shift,
   onSelectPatient,
 }) => {
   const [selectedRoom, setSelectedRoom] = useState<string>('all');
+  const shiftCfg = SHIFT_CONFIG[shift];
+  const spanHours = shiftCfg.endHour - shiftCfg.startHour;
+  const nowPct = Math.min(
+    98,
+    Math.max(2, ((shiftCfg.nowHour - shiftCfg.startHour) / spanHours) * 100)
+  );
 
   const roomOptions = useMemo<ComboboxOption<string>[]>(() => {
     return [
       { value: 'all', label: 'Tất cả phòng khám' },
-      ...CLINIC_ROOMS.map((r) => ({
+      ...rooms.map((r) => ({
         value: r.roomCode,
         label: `${r.roomCode} · ${r.specialty}`,
       })),
     ];
-  }, []);
+  }, [rooms]);
 
   const visibleRooms = useMemo(
     () =>
-      selectedRoom === 'all'
-        ? CLINIC_ROOMS
-        : CLINIC_ROOMS.filter((r) => r.roomCode === selectedRoom),
-    [selectedRoom]
+      selectedRoom === 'all' ? rooms : rooms.filter((r) => r.roomCode === selectedRoom),
+    [rooms, selectedRoom]
   );
 
   const patientById = useMemo(() => {
@@ -63,12 +66,42 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
       <div className="lg:col-span-8">
         <div className="rounded-[10px] border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-clinical" strokeWidth={1.5} aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-ink-primary">
-                Biểu đồ phân bổ phòng khám (07:30–12:00)
-              </h2>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <div className="flex items-center gap-2">
+                <CalendarClock
+                  className="h-4 w-4 text-clinical shrink-0"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <h2 className="text-sm font-semibold text-ink-primary">
+                  Phân bổ phòng khám ({shiftCfg.rangeLabel})
+                </h2>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-[2px] border border-status-badBorder bg-status-badBg"
+                    aria-hidden="true"
+                  />
+                  Ưu tiên
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-[2px] border border-status-warnBorder bg-status-warnBg"
+                    aria-hidden="true"
+                  />
+                  Đọc KQ XN
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-[2px] border border-clinical-border bg-clinical-soft"
+                    aria-hidden="true"
+                  />
+                  Khám hẹn
+                </span>
+              </div>
             </div>
+
             <Combobox
               value={selectedRoom}
               options={roomOptions}
@@ -104,16 +137,16 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                     <StatusBadge tone={roomTone.tone} label={roomTone.label} />
                   </div>
 
-                  {/* Timeline track 07:30 -> 12:00 */}
-                  <div className="relative rounded-[6px] border border-line bg-canvas px-2 pt-2 pb-7 overflow-x-auto">
+                  {/* Timeline track */}
+                  <div className="relative rounded-[6px] border border-line bg-canvas px-2 pt-6 pb-7 overflow-x-auto">
                     <div className="relative min-w-[460px] h-12 sm:h-10">
-                      {HOUR_MARKS.map((mark) => {
-                        const leftPct = ((mark - START_HOUR) / SPAN_HOURS) * 100;
+                      {shiftCfg.hourMarks.map((mark) => {
+                        const leftPct = ((mark - shiftCfg.startHour) / spanHours) * 100;
                         return (
                           <div
                             key={mark}
                             style={{ left: `${leftPct}%` }}
-                            className="pointer-events-none absolute top-0 bottom-[-22px] border-l border-line"
+                            className="pointer-events-none absolute -top-2 bottom-[-22px] border-l border-line"
                           >
                             <span className="absolute bottom-0 left-1 tabular-mono text-[11px] leading-[1.3] text-ink-muted">
                               {formatHour(mark)}
@@ -122,14 +155,25 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                         );
                       })}
 
+                      {/* Current shift time indicator (label cleanly above blocks, line behind) */}
+                      <div
+                        style={{ left: `${nowPct}%` }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-5 bottom-[-20px] z-0 border-l border-dashed border-clinical"
+                      >
+                        <span className="absolute top-0 left-1 rounded-[3px] bg-clinical-soft px-1 tabular-mono text-[10px] font-semibold leading-[1.35] text-clinical-ink">
+                          {shiftCfg.nowLabel}
+                        </span>
+                      </div>
+
                       {room.blocks.map((block) => {
                         const leftPct = Math.max(
                           0,
-                          ((block.startHour - START_HOUR) / SPAN_HOURS) * 100
+                          ((block.startHour - shiftCfg.startHour) / spanHours) * 100
                         );
                         const widthPct = Math.max(
-                          11,
-                          ((block.endHour - block.startHour) / SPAN_HOURS) * 100
+                          14,
+                          ((block.endHour - block.startHour) / spanHours) * 100
                         );
                         const targetPatient = patientById.get(block.patientId);
                         const blockStyle =
@@ -145,10 +189,10 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
                             type="button"
                             onClick={() => targetPatient && onSelectPatient(targetPatient)}
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                            className={`absolute top-0.5 sm:top-1 h-11 sm:h-8 rounded-[5px] border px-2 text-left text-xs font-medium leading-[1.4] truncate transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/40 ${blockStyle}`}
+                            className={`absolute top-1 z-10 inline-flex h-11 sm:h-8 items-center rounded-[5px] border px-2 py-1 text-left text-xs font-medium leading-[1.4] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/40 ${blockStyle}`}
                             title={`${block.patientName} (${formatHour(block.startHour)}–${formatHour(block.endHour)})`}
                           >
-                            {block.patientName}
+                            <span className="truncate">{block.patientName}</span>
                           </button>
                         );
                       })}
@@ -162,14 +206,14 @@ export const ClinicScheduleView: React.FC<ClinicScheduleViewProps> = ({
       </div>
 
       <div className="lg:col-span-4 space-y-4">
-        <FlowCanvasChart patients={patients} title="Dự báo tải ca sáng theo khung giờ" />
+        <FlowCanvasChart patients={patients} shift={shift} />
 
         <div className="rounded-[10px] border border-line bg-surface p-4">
           <h3 className="text-[13px] font-semibold text-ink-primary pb-2 border-b border-line">
-            Trực chuyên khoa — Cơ sở Quận 3
+            Bác sĩ trực chuyên khoa — {shiftCfg.shortLabel}
           </h3>
           <div className="mt-2.5 ml-1 pl-3 border-l border-line divide-y divide-line">
-            {CLINIC_ROOMS.map((room) => (
+            {rooms.map((room) => (
               <div
                 key={room.id}
                 className="flex items-center justify-between gap-2 py-2 first:pt-1 last:pb-0 text-xs"

@@ -48,14 +48,14 @@ export const MaterialSwitch: React.FC<MaterialSwitchProps> = ({
         <span
           className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-full transition-transform duration-150 ${
             checked
-              ? 'translate-x-[22px] bg-[#FAFBFB]'
+              ? 'translate-x-[22px] bg-[#FCFBF8]'
               : 'translate-x-[2px] bg-ink-2'
           }`}
         >
           {locked && (
             <Lock
               strokeWidth={1.75}
-              className={`h-3 w-3 ${checked ? 'text-accent' : 'text-[#FAFBFB]'}`}
+              className={`h-3 w-3 ${checked ? 'text-accent' : 'text-[#FCFBF8]'}`}
               aria-hidden="true"
             />
           )}

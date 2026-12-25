@@ -1,14 +1,16 @@
 export type DistrictId = 'all' | 'q1' | 'q7' | 'td';
 
-export type SystemState = 'online' | 'loading' | 'empty' | 'offline';
+export type PreviewMode = 'normal' | 'loading' | 'empty' | 'offline';
 
-export type FilterChipId = 'all' | 'fast120' | 'available' | 'freeParking';
+export type FilterChipId = 'all' | 'available' | 'fast20' | 'freeParking';
 
 export type ConnectorStatus = 'available' | 'in_use' | 'maintenance';
 
 export interface StationConnector {
   id: string;
-  label: string;
+  bayName: string;
+  humanSpeedLabel: string;
+  estMinutesTo80: number;
   standard: 'CCS2' | 'Type 2';
   powerKw: number;
   status: ConnectorStatus;
@@ -22,14 +24,18 @@ export interface EvStation {
   shortName: string;
   address: string;
   district: Exclude<DistrictId, 'all'>;
-  districtLabel: string;
+  districtName: string;
   distanceKm: number;
+  driveMinutes: number;
+  fastChargeMinutes: number;
+  speedSummary: string;
   maxPowerKw: number;
   availablePorts: number;
   totalPorts: number;
   pricePerKwh: number;
   freeParking: boolean;
   parkingNote: string;
+  amenityNote: string;
   /** Normalized map coordinates inside TP.HCM canvas (0..1) */
   mapX: number;
   mapY: number;
@@ -42,7 +48,9 @@ export interface ActiveChargeSession {
   stationName: string;
   stationCode: string;
   connectorId: string;
-  connectorLabel: string;
+  bayName: string;
+  humanSpeedLabel: string;
+  techSpec: string;
   targetPercent: 80 | 90 | 100;
   startPercent: number;
   currentPercent: number;
@@ -59,9 +67,10 @@ export interface ChargingReceipt {
   receiptCode: string;
   stationName: string;
   stationCode: string;
-  connectorLabel: string;
+  speedSummary: string;
+  techSpec: string;
   dateLabel: string;
-  monthKey: string;
+  monthKey: '2026-09' | '2026-10' | '2026-11' | '2026-12';
   durationMin: number;
   kwh: number;
   energyCost: number;
@@ -77,6 +86,7 @@ export interface VehicleProfile {
   trim: string;
   plate: string;
   vin: string;
+  fullRangeKm: number;
   batteryKwh: number;
   maxDcKw: number;
   connectorStandard: string;
@@ -86,28 +96,10 @@ export interface VehicleProfile {
   batteryHealthPct: number;
 }
 
-export const DISTRICT_OPTIONS: { value: DistrictId; label: string; shortLabel: string }[] = [
-  { value: 'all', label: 'Toàn TP.HCM (6 trạm)', shortLabel: 'Toàn TP.HCM' },
-  { value: 'q1', label: 'Quận 1 · Trung tâm', shortLabel: 'Quận 1 · Trung tâm' },
-  { value: 'q7', label: 'Quận 7 · Phú Mỹ Hưng', shortLabel: 'Quận 7 · Phú Mỹ Hưng' },
-  { value: 'td', label: 'Thủ Đức · Thảo Điền', shortLabel: 'Thủ Đức · Thảo Điền' },
-];
-
-export const SYSTEM_STATE_OPTIONS: {
-  value: SystemState;
-  label: string;
-  tone: 'ok' | 'warn' | 'neutral' | 'bad';
-}[] = [
-  { value: 'online', label: 'Trực tuyến', tone: 'ok' },
-  { value: 'loading', label: 'Đang tải', tone: 'warn' },
-  { value: 'empty', label: 'Trống', tone: 'neutral' },
-  { value: 'offline', label: 'Mất mạng', tone: 'bad' },
-];
-
 export const FILTER_CHIPS: { id: FilterChipId; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'fast120', label: 'Siêu nhanh ≥120kW' },
-  { id: 'available', label: 'Còn cổng trống' },
+  { id: 'available', label: 'Còn chỗ ngay' },
+  { id: 'fast20', label: 'Sạc nhanh ~20p' },
   { id: 'freeParking', label: 'Miễn phí gửi xe' },
 ];
 
@@ -115,48 +107,60 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-vincom-q1',
     code: 'TX-Q1-01',
-    name: 'Trạm Vincom Đồng Khởi 120kW',
+    name: 'Vincom Đồng Khởi',
     shortName: 'Vincom Đồng Khởi',
     address: '72 Lê Thánh Tôn, Bến Nghé, Quận 1',
     district: 'q1',
-    districtLabel: 'Quận 1 · Trung tâm',
+    districtName: 'Quận 1',
     distanceKm: 0.6,
+    driveMinutes: 4,
+    fastChargeMinutes: 20,
+    speedSummary: 'Sạc nhanh ~20p',
     maxPowerKw: 120,
     availablePorts: 3,
     totalPorts: 4,
     pricePerKwh: 3858,
     freeParking: true,
     parkingNote: 'Miễn phí gửi xe 90 phút đầu',
-    mapX: 0.36,
-    mapY: 0.44,
+    amenityNote: 'Hầm B2 · Có quán cà phê & nhà vệ sinh',
+    mapX: 0.31,
+    mapY: 0.45,
     connectors: [
       {
         id: 'vc-a2',
-        label: 'CCS2 120kW · Cổng A2',
+        bayName: 'Trụ A2',
+        humanSpeedLabel: 'Sạc nhanh ~20 phút',
+        estMinutesTo80: 20,
         standard: 'CCS2',
         powerKw: 120,
         status: 'available',
         pricePerKwh: 3858,
       },
       {
-        id: 'vc-b1',
-        label: 'Type 2 22kW · Cổng B1',
-        standard: 'Type 2',
-        powerKw: 22,
-        status: 'available',
-        pricePerKwh: 3350,
-      },
-      {
         id: 'vc-b2',
-        label: 'CCS2 60kW · Cổng B2',
+        bayName: 'Trụ B2',
+        humanSpeedLabel: 'Sạc vừa ~35 phút',
+        estMinutesTo80: 35,
         standard: 'CCS2',
         powerKw: 60,
         status: 'available',
         pricePerKwh: 3620,
       },
       {
+        id: 'vc-b1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm qua trưa',
+        estMinutesTo80: 95,
+        standard: 'Type 2',
+        powerKw: 22,
+        status: 'available',
+        pricePerKwh: 3350,
+      },
+      {
         id: 'vc-a1',
-        label: 'CCS2 120kW · Cổng A1',
+        bayName: 'Trụ A1',
+        humanSpeedLabel: 'Sạc nhanh ~20 phút',
+        estMinutesTo80: 20,
         standard: 'CCS2',
         powerKw: 120,
         status: 'in_use',
@@ -167,24 +171,30 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-thuthiem-td',
     code: 'TX-TD-02',
-    name: 'Trạm Thủ Thiêm Riverfront 180kW',
+    name: 'Thủ Thiêm Riverfront',
     shortName: 'Thủ Thiêm Riverfront',
     address: '10 Mai Chí Thọ, Thủ Thiêm, TP. Thủ Đức',
     district: 'td',
-    districtLabel: 'Thủ Đức · Thảo Điền',
+    districtName: 'TP. Thủ Đức',
     distanceKm: 1.8,
+    driveMinutes: 7,
+    fastChargeMinutes: 15,
+    speedSummary: 'Siêu nhanh ~15p',
     maxPowerKw: 180,
     availablePorts: 4,
     totalPorts: 6,
     pricePerKwh: 3990,
     freeParking: true,
-    parkingNote: 'Miễn phí gửi xe khi sạc',
-    mapX: 0.62,
-    mapY: 0.45,
+    parkingNote: 'Miễn phí gửi xe suốt lúc sạc',
+    amenityNote: 'Bãi nổi rộng · Có mái che nắng mưa',
+    mapX: 0.68,
+    mapY: 0.43,
     connectors: [
       {
         id: 'tt-s1',
-        label: 'CCS2 180kW · Cổng S1',
+        bayName: 'Trụ S1',
+        humanSpeedLabel: 'Siêu nhanh ~15 phút',
+        estMinutesTo80: 15,
         standard: 'CCS2',
         powerKw: 180,
         status: 'available',
@@ -192,7 +202,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'tt-a2',
-        label: 'CCS2 120kW · Cổng A2',
+        bayName: 'Trụ A2',
+        humanSpeedLabel: 'Sạc nhanh ~20 phút',
+        estMinutesTo80: 20,
         standard: 'CCS2',
         powerKw: 120,
         status: 'available',
@@ -200,7 +212,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'tt-b1',
-        label: 'Type 2 22kW · Cổng B1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm tiết kiệm',
+        estMinutesTo80: 95,
         standard: 'Type 2',
         powerKw: 22,
         status: 'available',
@@ -211,24 +225,30 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-sala-td',
     code: 'TX-TD-03',
-    name: 'Trạm Sala Đại Quang Minh 60kW',
+    name: 'Sala Đại Quang Minh',
     shortName: 'Sala Đại Quang Minh',
     address: '10 Nguyễn Cơ Thạch, An Lợi Đông, TP. Thủ Đức',
     district: 'td',
-    districtLabel: 'Thủ Đức · Thảo Điền',
+    districtName: 'TP. Thủ Đức',
     distanceKm: 2.4,
+    driveMinutes: 9,
+    fastChargeMinutes: 35,
+    speedSummary: 'Sạc vừa ~35p',
     maxPowerKw: 60,
     availablePorts: 2,
     totalPorts: 4,
     pricePerKwh: 3620,
     freeParking: true,
-    parkingNote: 'Miễn phí bãi đỗ nổi',
-    mapX: 0.8,
-    mapY: 0.65,
+    parkingNote: 'Miễn phí bãi đỗ ngoài trời',
+    amenityNote: 'Gần công viên Sala · Yên tĩnh, dễ quay đầu',
+    mapX: 0.74,
+    mapY: 0.68,
     connectors: [
       {
         id: 'sl-c1',
-        label: 'CCS2 60kW · Cổng C1',
+        bayName: 'Trụ C1',
+        humanSpeedLabel: 'Sạc vừa ~35 phút',
+        estMinutesTo80: 35,
         standard: 'CCS2',
         powerKw: 60,
         status: 'available',
@@ -236,7 +256,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'sl-b1',
-        label: 'Type 2 22kW · Cổng B1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm tiết kiệm',
+        estMinutesTo80: 95,
         standard: 'Type 2',
         powerKw: 22,
         status: 'available',
@@ -247,24 +269,30 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-crescent-q7',
     code: 'TX-Q7-04',
-    name: 'Trạm Crescent Mall 120kW',
+    name: 'Crescent Mall Phú Mỹ Hưng',
     shortName: 'Crescent Mall',
     address: '101 Tôn Dật Tiên, Tân Phú, Quận 7',
     district: 'q7',
-    districtLabel: 'Quận 7 · Phú Mỹ Hưng',
+    districtName: 'Quận 7',
     distanceKm: 5.1,
+    driveMinutes: 14,
+    fastChargeMinutes: 20,
+    speedSummary: 'Sạc nhanh ~20p',
     maxPowerKw: 120,
     availablePorts: 1,
     totalPorts: 4,
     pricePerKwh: 3858,
     freeParking: false,
     parkingNote: 'Phí hầm xe 5.000 ₫/lượt',
-    mapX: 0.48,
-    mapY: 0.82,
+    amenityNote: 'Hầm B1 khu C · Đi bộ 2 phút lên siêu thị',
+    mapX: 0.44,
+    mapY: 0.84,
     connectors: [
       {
         id: 'cm-a2',
-        label: 'CCS2 120kW · Cổng A2',
+        bayName: 'Trụ A2',
+        humanSpeedLabel: 'Sạc nhanh ~20 phút',
+        estMinutesTo80: 20,
         standard: 'CCS2',
         powerKw: 120,
         status: 'available',
@@ -272,7 +300,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'cm-b1',
-        label: 'Type 2 22kW · Cổng B1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm tiết kiệm',
+        estMinutesTo80: 95,
         standard: 'Type 2',
         powerKw: 22,
         status: 'in_use',
@@ -283,24 +313,30 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-thaodien-td',
     code: 'TX-TD-05',
-    name: 'Trạm Thảo Điền Pearl 60kW',
+    name: 'Thảo Điền Pearl',
     shortName: 'Thảo Điền Pearl',
     address: '12 Quốc Hương, Thảo Điền, TP. Thủ Đức',
     district: 'td',
-    districtLabel: 'Thủ Đức · Thảo Điền',
+    districtName: 'TP. Thủ Đức',
     distanceKm: 4.6,
+    driveMinutes: 12,
+    fastChargeMinutes: 35,
+    speedSummary: 'Sạc vừa ~35p',
     maxPowerKw: 60,
     availablePorts: 0,
     totalPorts: 3,
     pricePerKwh: 3620,
     freeParking: true,
     parkingNote: 'Miễn phí gửi xe 60 phút',
-    mapX: 0.79,
-    mapY: 0.23,
+    amenityNote: 'Ngay lối vào hầm · Thường trống lại sau 15 phút',
+    mapX: 0.76,
+    mapY: 0.22,
     connectors: [
       {
         id: 'td-c1',
-        label: 'CCS2 60kW · Cổng C1',
+        bayName: 'Trụ C1',
+        humanSpeedLabel: 'Sạc vừa ~35 phút',
+        estMinutesTo80: 35,
         standard: 'CCS2',
         powerKw: 60,
         status: 'in_use',
@@ -308,7 +344,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'td-b1',
-        label: 'Type 2 22kW · Cổng B1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm tiết kiệm',
+        estMinutesTo80: 95,
         standard: 'Type 2',
         powerKw: 22,
         status: 'in_use',
@@ -319,24 +357,30 @@ export const EV_STATIONS: EvStation[] = [
   {
     id: 'st-tsn-q1',
     code: 'TX-TB-06',
-    name: 'Trạm Sân bay Tân Sơn Nhất 180kW',
+    name: 'Sân bay Tân Sơn Nhất — Cửa ngõ Quốc nội',
     shortName: 'Sân bay Tân Sơn Nhất',
-    address: 'Đường Trường Sơn, Phường 2, Cửa ngõ Trung tâm',
+    address: 'Đường Trường Sơn, Phường 2, Tân Bình',
     district: 'q1',
-    districtLabel: 'Quận 1 · Trung tâm',
+    districtName: 'Tân Bình',
     distanceKm: 6.2,
+    driveMinutes: 16,
+    fastChargeMinutes: 15,
+    speedSummary: 'Siêu nhanh ~15p',
     maxPowerKw: 180,
     availablePorts: 5,
     totalPorts: 6,
     pricePerKwh: 4150,
     freeParking: false,
     parkingNote: 'Phí bãi sân bay 10.000 ₫/lượt',
-    mapX: 0.22,
-    mapY: 0.21,
+    amenityNote: 'Bãi đỗ tầng trệt · Mở 24/7 tiện đón khách',
+    mapX: 0.26,
+    mapY: 0.2,
     connectors: [
       {
         id: 'tsn-s1',
-        label: 'CCS2 180kW · Cổng S1',
+        bayName: 'Trụ S1',
+        humanSpeedLabel: 'Siêu nhanh ~15 phút',
+        estMinutesTo80: 15,
         standard: 'CCS2',
         powerKw: 180,
         status: 'available',
@@ -344,7 +388,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'tsn-a2',
-        label: 'CCS2 120kW · Cổng A2',
+        bayName: 'Trụ A2',
+        humanSpeedLabel: 'Sạc nhanh ~20 phút',
+        estMinutesTo80: 20,
         standard: 'CCS2',
         powerKw: 120,
         status: 'available',
@@ -352,7 +398,9 @@ export const EV_STATIONS: EvStation[] = [
       },
       {
         id: 'tsn-b1',
-        label: 'Type 2 22kW · Cổng B1',
+        bayName: 'Trụ B1',
+        humanSpeedLabel: 'Sạc chậm tiết kiệm',
+        estMinutesTo80: 95,
         standard: 'Type 2',
         powerKw: 22,
         status: 'available',
@@ -365,10 +413,12 @@ export const EV_STATIONS: EvStation[] = [
 export const INITIAL_ACTIVE_SESSION: ActiveChargeSession = {
   sessionCode: 'PS-202612-094',
   stationId: 'st-vincom-q1',
-  stationName: 'Trạm Vincom Đồng Khởi 120kW',
+  stationName: 'Vincom Đồng Khởi',
   stationCode: 'TX-Q1-01',
   connectorId: 'vc-a2',
-  connectorLabel: 'CCS2 120kW · Cổng A2',
+  bayName: 'Trụ A2',
+  humanSpeedLabel: 'Sạc nhanh',
+  techSpec: 'CCS2 · 120 kW',
   targetPercent: 80,
   startPercent: 32,
   currentPercent: 64,
@@ -380,21 +430,26 @@ export const INITIAL_ACTIVE_SESSION: ActiveChargeSession = {
   paymentMethod: 'Apple Pay · VCB ••4912',
 };
 
-export const RECEIPT_MONTH_OPTIONS = [
-  { value: 'all', label: 'Tất cả tháng' },
-  { value: '2026-12', label: 'Tháng 12/2026' },
-  { value: '2026-11', label: 'Tháng 11/2026' },
-  { value: '2026-10', label: 'Tháng 10/2026' },
+export const CHART_MONTHS: {
+  key: '2026-09' | '2026-10' | '2026-11' | '2026-12';
+  shortLabel: string;
+  fullLabel: string;
+}[] = [
+  { key: '2026-09', shortLabel: 'Th9', fullLabel: 'Tháng 9' },
+  { key: '2026-10', shortLabel: 'Th10', fullLabel: 'Tháng 10' },
+  { key: '2026-11', shortLabel: 'Th11', fullLabel: 'Tháng 11' },
+  { key: '2026-12', shortLabel: 'Th12', fullLabel: 'Tháng 12' },
 ];
 
 export const INITIAL_RECEIPTS: ChargingReceipt[] = [
   {
     id: 'rc-01',
     receiptCode: 'HD-202612-8841',
-    stationName: 'Trạm Thủ Thiêm Riverfront 180kW',
+    stationName: 'Thủ Thiêm Riverfront',
     stationCode: 'TX-TD-02',
-    connectorLabel: 'CCS2 180kW · Cổng S1',
-    dateLabel: '23/12/2026 · 19:14',
+    speedSummary: 'Siêu nhanh',
+    techSpec: 'Trụ S1 · CCS2 180 kW',
+    dateLabel: '23/12 · 19:14',
     monthKey: '2026-12',
     durationMin: 24,
     kwh: 44.8,
@@ -408,10 +463,11 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
   {
     id: 'rc-02',
     receiptCode: 'HD-202612-8609',
-    stationName: 'Trạm Sân bay Tân Sơn Nhất 180kW',
+    stationName: 'Sân bay Tân Sơn Nhất — Cửa ngõ Quốc nội',
     stationCode: 'TX-TB-06',
-    connectorLabel: 'CCS2 120kW · Cổng A2',
-    dateLabel: '18/12/2026 · 07:42',
+    speedSummary: 'Sạc nhanh',
+    techSpec: 'Trụ A2 · CCS2 120 kW',
+    dateLabel: '18/12 · 07:42',
     monthKey: '2026-12',
     durationMin: 19,
     kwh: 31.2,
@@ -419,16 +475,17 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
     parkingFee: 10000,
     promoDiscount: 0,
     totalVnd: 130370,
-    paymentMethod: 'MoMo Liên kết',
+    paymentMethod: 'Ví MoMo',
     status: 'settled',
   },
   {
     id: 'rc-03',
     receiptCode: 'HD-202612-8215',
-    stationName: 'Trạm Sala Đại Quang Minh 60kW',
+    stationName: 'Sala Đại Quang Minh',
     stationCode: 'TX-TD-03',
-    connectorLabel: 'Type 2 22kW · Cổng B1',
-    dateLabel: '09/12/2026 · 12:05',
+    speedSummary: 'Kiểm tra trụ',
+    techSpec: 'Trụ B1 · Type 2 22 kW',
+    dateLabel: '09/12 · 12:05',
     monthKey: '2026-12',
     durationMin: 4,
     kwh: 0,
@@ -436,16 +493,17 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
     parkingFee: 0,
     promoDiscount: 0,
     totalVnd: 0,
-    paymentMethod: 'Ưu đãi kiểm tra cổng',
+    paymentMethod: 'Ưu đãi kiểm tra trụ',
     status: 'promo_zero',
   },
   {
     id: 'rc-04',
     receiptCode: 'HD-202611-7932',
-    stationName: 'Trạm Crescent Mall 120kW',
+    stationName: 'Crescent Mall Phú Mỹ Hưng',
     stationCode: 'TX-Q7-04',
-    connectorLabel: 'CCS2 120kW · Cổng A2',
-    dateLabel: '27/11/2026 · 20:30',
+    speedSummary: 'Sạc nhanh',
+    techSpec: 'Trụ A2 · CCS2 120 kW',
+    dateLabel: '27/11 · 20:30',
     monthKey: '2026-11',
     durationMin: 28,
     kwh: 39.5,
@@ -459,10 +517,11 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
   {
     id: 'rc-05',
     receiptCode: 'HD-202611-7410',
-    stationName: 'Trạm Vincom Đồng Khởi 120kW',
+    stationName: 'Vincom Đồng Khởi',
     stationCode: 'TX-Q1-01',
-    connectorLabel: 'CCS2 120kW · Cổng A2',
-    dateLabel: '14/11/2026 · 14:18',
+    speedSummary: 'Sạc nhanh',
+    techSpec: 'Trụ A2 · CCS2 120 kW',
+    dateLabel: '14/11 · 14:18',
     monthKey: '2026-11',
     durationMin: 21,
     kwh: 34.0,
@@ -475,11 +534,30 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
   },
   {
     id: 'rc-06',
+    receiptCode: 'HD-202611-7120',
+    stationName: 'Thủ Thiêm Riverfront',
+    stationCode: 'TX-TD-02',
+    speedSummary: 'Siêu nhanh',
+    techSpec: 'Trụ S1 · CCS2 180 kW',
+    dateLabel: '03/11 · 17:50',
+    monthKey: '2026-11',
+    durationMin: 15,
+    kwh: 22.8,
+    energyCost: 90972,
+    parkingFee: 0,
+    promoDiscount: 0,
+    totalVnd: 90972,
+    paymentMethod: 'Apple Pay · VCB ••4912',
+    status: 'settled',
+  },
+  {
+    id: 'rc-07',
     receiptCode: 'HD-202610-6904',
-    stationName: 'Trạm Thảo Điền Pearl 60kW',
+    stationName: 'Thảo Điền Pearl',
     stationCode: 'TX-TD-05',
-    connectorLabel: 'CCS2 60kW · Cổng C1',
-    dateLabel: '22/10/2026 · 18:02',
+    speedSummary: 'Sạc vừa',
+    techSpec: 'Trụ C1 · CCS2 60 kW',
+    dateLabel: '22/10 · 18:02',
     monthKey: '2026-10',
     durationMin: 36,
     kwh: 29.4,
@@ -487,23 +565,78 @@ export const INITIAL_RECEIPTS: ChargingReceipt[] = [
     parkingFee: 0,
     promoDiscount: -12000,
     totalVnd: 94428,
-    paymentMethod: 'MoMo Liên kết',
+    paymentMethod: 'Ví MoMo',
+    status: 'settled',
+  },
+  {
+    id: 'rc-08',
+    receiptCode: 'HD-202610-6412',
+    stationName: 'Vincom Đồng Khởi',
+    stationCode: 'TX-Q1-01',
+    speedSummary: 'Sạc nhanh',
+    techSpec: 'Trụ A2 · CCS2 120 kW',
+    dateLabel: '08/10 · 09:20',
+    monthKey: '2026-10',
+    durationMin: 25,
+    kwh: 41.2,
+    energyCost: 158950,
+    parkingFee: 0,
+    promoDiscount: 0,
+    totalVnd: 158950,
+    paymentMethod: 'Apple Pay · VCB ••4912',
+    status: 'settled',
+  },
+  {
+    id: 'rc-09',
+    receiptCode: 'HD-202609-5981',
+    stationName: 'Crescent Mall Phú Mỹ Hưng',
+    stationCode: 'TX-Q7-04',
+    speedSummary: 'Sạc nhanh',
+    techSpec: 'Trụ A2 · CCS2 120 kW',
+    dateLabel: '24/09 · 19:45',
+    monthKey: '2026-09',
+    durationMin: 27,
+    kwh: 43.0,
+    energyCost: 165894,
+    parkingFee: 5000,
+    promoDiscount: 0,
+    totalVnd: 170894,
+    paymentMethod: 'Apple Pay · VCB ••4912',
+    status: 'settled',
+  },
+  {
+    id: 'rc-10',
+    receiptCode: 'HD-202609-5403',
+    stationName: 'Thủ Thiêm Riverfront',
+    stationCode: 'TX-TD-02',
+    speedSummary: 'Siêu nhanh',
+    techSpec: 'Trụ S1 · CCS2 180 kW',
+    dateLabel: '11/09 · 13:15',
+    monthKey: '2026-09',
+    durationMin: 20,
+    kwh: 36.2,
+    energyCost: 144438,
+    parkingFee: 0,
+    promoDiscount: 0,
+    totalVnd: 144438,
+    paymentMethod: 'Ví MoMo',
     status: 'settled',
   },
 ];
 
 export const VEHICLE_PROFILE: VehicleProfile = {
   model: 'VinFast VF 8 Plus',
-  trim: 'AWD · Bản CATL 87.7 kWh',
+  trim: 'Phiên bản dẫn động 4 bánh',
   plate: '51K-842.19',
   vin: 'RLNVF8PL2RH048219',
+  fullRangeKm: 420,
   batteryKwh: 87.7,
   maxDcKw: 150,
-  connectorStandard: 'CCS2 (DC) · Type 2 (AC)',
+  connectorStandard: 'CCS2 (sạc nhanh) · Type 2 (sạc chậm)',
   ownerName: 'Nguyễn Minh Khang',
   defaultPayment: 'Apple Pay · VCB ••4912',
   odometerKm: 18420,
-  batteryHealthPct: 98.4,
+  batteryHealthPct: 98,
 };
 
 export function formatVnd(amount: number): string {
@@ -511,4 +644,31 @@ export function formatVnd(amount: number): string {
   const formatted = abs.toLocaleString('vi-VN');
   if (amount < 0) return `-${formatted} ₫`;
   return `${formatted} ₫`;
+}
+
+export function formatCompactVnd(amount: number): string {
+  if (amount <= 0) return '0 ₫';
+  if (amount >= 1000000) {
+    return `${(amount / 1000000).toFixed(1).replace('.', ',')}tr`;
+  }
+  return `${Math.round(amount / 1000)}k`;
+}
+
+export function rangeKmFromPercent(percent: number): number {
+  return Math.round((percent / 100) * VEHICLE_PROFILE.fullRangeKm);
+}
+
+/** Forgiving everyday time estimate — avoids anxious ticking fake seconds */
+export function formatForgivingEta(minutes: number, targetPercent: number): string {
+  if (minutes <= 0) return `Đã đạt ${targetPercent}% — sẵn sàng đi tiếp`;
+  if (minutes <= 4) return `Sắp xong — còn khoảng ${minutes} phút`;
+  const low = Math.max(5, Math.floor(minutes / 5) * 5);
+  const high = low + 5;
+  return `Còn khoảng ${low}–${high} phút nữa đạt ${targetPercent}%`;
+}
+
+export function formatAvailabilityCue(station: EvStation): string {
+  if (station.availablePorts === 0) return 'Tạm hết chỗ';
+  if (station.availablePorts === 1) return 'Còn 1 chỗ';
+  return `Trống ${station.availablePorts} chỗ`;
 }

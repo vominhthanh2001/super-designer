@@ -1,52 +1,58 @@
-import React, { useMemo, useState } from 'react';
-import { AlertCircle, ArrowDownRight, RefreshCw, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ArrowDownRight, Plus, RefreshCw, RotateCcw, Search, X } from 'lucide-react';
 import {
-  type AvailabilityTone,
+  type BranchInfo,
   type DrinkCategory,
   type DrinkItem,
   SIGNATURE_DRINKS,
   formatVnd,
 } from '../data/coffeeData';
 import { CoffeeArtwork } from './CoffeeArtwork';
-import { Button } from './ui/Button';
-import { InteractiveMediaCard } from './ui/InteractiveMediaCard';
-import { RevealItem, RevealRegion } from './ui/RevealRegion';
+import { Button, type ButtonActionState } from './ui/Button';
+import { RevealRegion } from './ui/RevealRegion';
 import { SegmentedTabs, type SegmentedTabItem } from './ui/SegmentedTabs';
 
 interface MenuTabProps {
+  branch: BranchInfo;
   isLoadingBranch: boolean;
   hasLoadError: boolean;
   onRetryLoad: () => void;
   onSelectDrink: (drink: DrinkItem) => void;
+  onQuickAddDrink: (drink: DrinkItem) => void;
 }
 
 const CATEGORY_TABS: SegmentedTabItem<DrinkCategory>[] = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'cold-brew', label: 'Ủ lạnh' },
-  { value: 'espresso', label: 'Espresso' },
-  { value: 'tea-milk', label: 'Trà & Sữa' },
+  { value: 'milk-coffee', label: 'Cà phê sữa' },
+  { value: 'cold-filter', label: 'Ủ lạnh & Lọc' },
+  { value: 'tea', label: 'Trà' },
 ];
 
-function availabilityPillClass(tone: AvailabilityTone): string {
-  if (tone === 'limited') {
-    return 'bg-accent-soft text-accent border border-accent-border';
-  }
-  if (tone === 'sold-out') {
-    return 'bg-surface-muted text-ink-tertiary border border-line line-through';
-  }
-  return 'bg-surface-muted text-ink-secondary border border-line';
-}
-
 export const MenuTab: React.FC<MenuTabProps> = ({
+  branch,
   isLoadingBranch,
   hasLoadError,
   onRetryLoad,
   onSelectDrink,
+  onQuickAddDrink,
 }) => {
   const [category, setCategory] = useState<DrinkCategory>('all');
   const [query, setQuery] = useState('');
+  const [quickAddMap, setQuickAddMap] = useState<Record<string, ButtonActionState>>({});
+  const [usualState, setUsualState] = useState<ButtonActionState>('idle');
+  const timersRef = useRef<number[]>([]);
 
-  const featuredDrink = SIGNATURE_DRINKS.find((d) => d.id === 'v60-arabica') ?? SIGNATURE_DRINKS[0];
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const featuredDrink =
+    SIGNATURE_DRINKS.find((d) => d.id === 'cold-brew-vo-cam') ?? SIGNATURE_DRINKS[0];
+  const usualDrink =
+    SIGNATURE_DRINKS.find((d) => d.id === 'ca-phe-muoi') ?? SIGNATURE_DRINKS[0];
 
   const filteredDrinks = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -56,8 +62,8 @@ export const MenuTab: React.FC<MenuTabProps> = ({
       if (!normalized) return true;
       return (
         drink.name.toLowerCase().includes(normalized) ||
-        drink.subtitle.toLowerCase().includes(normalized) ||
-        drink.originNote.toLowerCase().includes(normalized)
+        drink.tasteLine.toLowerCase().includes(normalized) ||
+        drink.originSummary.toLowerCase().includes(normalized)
       );
     });
   }, [category, query]);
@@ -67,66 +73,107 @@ export const MenuTab: React.FC<MenuTabProps> = ({
     setQuery('');
   };
 
+  const triggerQuickAdd = (drink: DrinkItem) => {
+    if (drink.availabilityTone === 'sold-out') return;
+    if (quickAddMap[drink.id] && quickAddMap[drink.id] !== 'idle') return;
+    onQuickAddDrink(drink);
+    setQuickAddMap((prev) => ({ ...prev, [drink.id]: 'success' }));
+    const id = window.setTimeout(() => {
+      setQuickAddMap((prev) => {
+        const next = { ...prev };
+        delete next[drink.id];
+        return next;
+      });
+    }, 1000);
+    timersRef.current.push(id);
+  };
+
+  const triggerUsualReorder = () => {
+    if (usualState !== 'idle') return;
+    onQuickAddDrink(usualDrink);
+    setUsualState('success');
+    const id = window.setTimeout(() => setUsualState('idle'), 1100);
+    timersRef.current.push(id);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Tier 1 Showcase Hero: opposing editorial copy (from-left) + featured vessel plate (from-right) */}
+    <div className="space-y-5">
+      {/* Tier 1 Showcase Hero: opposing architectural-editorial copy (from-left) + featured vessel plate (from-right) */}
       <section
-        aria-label="Giới thiệu mùa vụ"
-        className="rounded-card bg-surface-muted border border-line px-4 sm:px-5 py-5 space-y-4 overflow-x-clip"
+        aria-label="Món gợi ý sáng nay"
+        className="rounded-card bg-surface-muted border border-line px-4 py-4 space-y-3.5 overflow-x-clip"
       >
         <div className="flex items-start justify-between gap-3.5">
-          <RevealRegion direction="from-left" className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-accent font-medium">
-                Mùa vụ · Lô Cầu Đất 04
-              </span>
-              <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
-                1.580m · 86.5đ
-              </span>
-            </div>
-
-            <h1 className="font-display-vi text-[clamp(1.25rem,4.8vw,1.375rem)] font-medium text-ink">
-              Cầu Đất Mùa Thu Hoạch · Arabica Sơ Chế Ướt
+          <RevealRegion direction="from-left" className="min-w-0 flex-1 space-y-1.5">
+            <span className="inline-block text-[12px] font-medium text-accent leading-[1.4] tabular-nums">
+              Rang mới sáng nay · Xong trong {branch.waitLabel}
+            </span>
+            <h1 className="font-display-vi text-[clamp(1.25rem,5vw,1.375rem)] font-medium text-ink">
+              Thơm cam vàng, dịu nhẹ — ghé quầy lấy ngay
             </h1>
           </RevealRegion>
 
           <RevealRegion
             direction="from-right"
-            delayMs={60}
-            className="w-[78px] shrink-0 aspect-square rounded-xl overflow-hidden border border-line bg-[#F3EEE5]"
+            delayMs={50}
+            className="w-[76px] shrink-0 aspect-square rounded-xl overflow-hidden border border-line bg-[#F3EEE5]"
           >
-            <CoffeeArtwork vessel="v60-carafe" />
+            <CoffeeArtwork vessel={featuredDrink.artwork} />
           </RevealRegion>
         </div>
 
-        <RevealRegion direction="from-left" delayMs={40} className="space-y-3.5">
-          <p className="text-[13px] text-ink-secondary leading-[1.6]">
-            Hương cam vàng chín, hoa cà phê trắng, hậu ngọt mía non. Rang mẻ nhỏ mỗi sáng cho pha
-            giấy lọc và ủ lạnh 18 giờ.
+        <RevealRegion direction="from-left" delayMs={35} className="space-y-3">
+          <p className="text-[13px] text-ink-secondary leading-[1.55]">
+            Cà phê Cầu Đất ủ lạnh 18 giờ cùng vỏ cam sấy mộc — ít đắng, mát lành cho đầu ngày.
           </p>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Button
               variant="primary"
               size="sm"
               className="tabular-nums"
               onClick={() => onSelectDrink(featuredDrink)}
             >
-              Đặt thử V60 · {formatVnd(featuredDrink.basePrice)}
+              Đặt ly này · {formatVnd(featuredDrink.basePrice)}
             </Button>
             <a
               href="#signature-menu"
-              className="h-11 min-h-[44px] px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink hover:bg-surface-hover leading-[1.4] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
+              className="h-11 min-h-[44px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1 text-[13px] font-medium text-ink-secondary hover:text-ink hover:bg-surface-hover leading-[1.4] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
             >
-              <span>Thực đơn</span>
+              <span>Xem thực đơn</span>
               <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={1.6} />
             </a>
           </div>
         </RevealRegion>
       </section>
 
-      {/* Tier 2 Functional Controls: instant mount, zero sliding reveal */}
-      <div className="space-y-3">
+      {/* Everyday 1-Tap Quick Reorder Strip (Tier 2 Functional: instant mount) */}
+      <section
+        aria-label="Đặt nhanh món quen"
+        className="rounded-card bg-surface-elevated border border-line px-3.5 py-3 flex items-center justify-between gap-3"
+      >
+        <div className="min-w-0">
+          <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-secondary leading-[1.4]">
+            Món hay uống của bạn
+          </span>
+          <p className="text-[14px] font-semibold text-ink leading-[1.4] truncate mt-0.5">
+            {usualDrink.name} · Ít đá, Ít ngọt
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          actionState={usualState}
+          leadingIcon={<RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />}
+          onClick={triggerUsualReorder}
+          className="shrink-0"
+        >
+          Đặt lại
+        </Button>
+      </section>
+
+      {/* Tier 2 Functional Controls: instant mount, zero sliding reveals */}
+      <div className="space-y-2.5">
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-secondary"
@@ -137,7 +184,7 @@ export const MenuTab: React.FC<MenuTabProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm món, vùng hạt, kiểu pha..."
+            placeholder="Tìm cà phê muối, ủ lạnh, trà thanh..."
             aria-label="Tìm kiếm thức uống"
             className="w-full h-11 min-h-[44px] pl-10 pr-11 rounded-xl bg-surface-elevated border border-line-strong text-base text-ink placeholder:text-ink-tertiary leading-[1.4] focus:outline-none focus:ring-2 focus:ring-accent/35 focus:border-accent"
           />
@@ -161,12 +208,12 @@ export const MenuTab: React.FC<MenuTabProps> = ({
         />
       </div>
 
-      {/* Signature Menu Section */}
-      <section id="signature-menu" aria-label="Danh sách món đặc trưng" className="space-y-3.5">
+      {/* Signature Everyday Menu List (Tier 2 Functional: 3-cue horizontal cards, instant filter) */}
+      <section id="signature-menu" aria-label="Thực đơn hôm nay" className="space-y-3">
         <div className="flex items-baseline justify-between gap-2 px-0.5">
-          <h2 className="font-display-vi text-[18px] font-medium text-ink">Món đặc trưng</h2>
+          <h2 className="font-display-vi text-[18px] font-medium text-ink">Thực đơn hôm nay</h2>
           <span className="font-mono text-[12px] text-ink-secondary tabular-nums">
-            {filteredDrinks.length} / {SIGNATURE_DRINKS.length} món
+            {filteredDrinks.length} món
           </span>
         </div>
 
@@ -175,9 +222,9 @@ export const MenuTab: React.FC<MenuTabProps> = ({
             role="alert"
             className="rounded-card bg-error-surface border border-error-border p-5 text-center space-y-3"
           >
-            <AlertCircle className="h-5 w-5 text-error-ink mx-auto" strokeWidth={1.5} />
+            <AlertCircle className="h-5 w-5 text-error-ink mx-auto" strokeWidth={1.55} />
             <p className="text-[14px] text-error-ink leading-[1.5]">
-              Không tải được thực đơn quầy. Vui lòng thử lại.
+              Không tải được thực đơn của {branch.name}. Giỏ hàng của bạn vẫn an toàn.
             </p>
             <Button
               variant="danger"
@@ -185,84 +232,124 @@ export const MenuTab: React.FC<MenuTabProps> = ({
               leadingIcon={<RefreshCw className="h-3.5 w-3.5" strokeWidth={1.6} />}
               onClick={onRetryLoad}
             >
-              Tải lại thực đơn
+              Thử tải lại
             </Button>
           </div>
         ) : isLoadingBranch ? (
-          <div className="grid grid-cols-2 gap-3" aria-busy="true" aria-label="Đang tải thực đơn quầy">
+          <div className="space-y-2.5" aria-busy="true" aria-label="Đang cập nhật thực đơn quầy">
             {[0, 1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="rounded-card bg-surface-elevated border border-line overflow-hidden flex flex-col"
+                className="rounded-card bg-surface-elevated border border-line p-3 flex items-center gap-3"
               >
-                <div className="aspect-square w-full border-b border-line skeleton-shimmer" />
-                <div className="p-3.5 flex flex-1 flex-col justify-between gap-2.5">
-                  <div className="space-y-1.5">
-                    <div className="h-[26px] w-24 rounded-full skeleton-shimmer" />
-                    <div className="h-9 w-full rounded skeleton-shimmer" />
-                    <div className="h-4 w-3/4 rounded skeleton-shimmer" />
-                  </div>
-                  <div className="pt-2 border-t border-line flex items-center justify-between gap-2">
-                    <div className="h-5 w-16 rounded skeleton-shimmer" />
-                    <div className="h-4 w-12 rounded skeleton-shimmer" />
-                  </div>
+                <div className="w-[78px] h-[78px] shrink-0 rounded-xl skeleton-shimmer" />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-11/12 rounded skeleton-shimmer" />
+                  <div className="h-4 w-20 rounded skeleton-shimmer" />
                 </div>
+                <div className="h-11 w-11 shrink-0 rounded-xl skeleton-shimmer" />
               </div>
             ))}
           </div>
         ) : filteredDrinks.length === 0 ? (
           <div className="rounded-card bg-surface-elevated border border-line p-6 text-center space-y-3">
             <p className="font-display-vi text-[17px] font-medium text-ink">
-              Không tìm thấy món phù hợp
+              Không tìm thấy thức uống phù hợp
             </p>
             <p className="text-[13px] text-ink-secondary leading-[1.5]">
-              Không có thức uống khớp với “{query.trim() || 'bộ lọc hiện tại'}”.
+              Chưa có món nào khớp với “{query.trim() || 'nhóm này'}”. Bạn xem lại toàn bộ thực đơn
+              nhé.
             </p>
             <Button variant="secondary" size="sm" onClick={resetFilters}>
-              Đặt lại bộ lọc
+              Xem tất cả món
             </Button>
           </div>
         ) : (
-          <div key={category} className="grid grid-cols-2 gap-3">
-            {filteredDrinks.map((drink, index) => {
+          <div className="space-y-2.5">
+            {filteredDrinks.map((drink) => {
               const isSoldOut = drink.availabilityTone === 'sold-out';
-              return (
-                <RevealItem key={drink.id} index={index}>
-                  <InteractiveMediaCard
-                    media={<CoffeeArtwork vessel={drink.artwork} />}
-                    cueLabel="Tùy chỉnh"
-                    disabled={isSoldOut}
-                    onSelect={() => onSelectDrink(drink)}
-                    className="h-full"
-                  >
-                    <div className="flex flex-1 flex-col justify-between gap-2.5">
-                      <div className="space-y-1.5">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium leading-[1.45] ${availabilityPillClass(
-                            drink.availabilityTone
-                          )}`}
-                        >
-                          {drink.availabilityLabel}
-                        </span>
-                        <h3 className="text-[14px] font-semibold text-ink leading-[1.38] group-hover:text-accent transition-colors duration-150">
-                          {drink.name}
-                        </h3>
-                        <p className="text-[12px] text-ink-secondary leading-[1.45] line-clamp-2">
-                          {drink.originNote}
-                        </p>
-                      </div>
+              const quickState = quickAddMap[drink.id] ?? 'idle';
 
-                      <div className="pt-2 border-t border-line flex items-center justify-between gap-1">
-                        <span className="font-mono text-[14px] font-semibold text-ink tabular-nums">
-                          {formatVnd(drink.basePrice)}
-                        </span>
-                        <span className="text-[11px] text-ink-secondary leading-[1.4]">
-                          {isSoldOut ? 'Hẹn mai' : 'Từ cỡ Nhỏ'}
-                        </span>
+              return (
+                <article
+                  key={drink.id}
+                  className={[
+                    'rounded-card bg-surface-elevated border border-line p-3 flex items-center gap-3 transition-colors duration-150',
+                    isSoldOut ? 'opacity-70' : 'hover:border-line-strong',
+                  ].join(' ')}
+                >
+                  {/* Tap-to-customize area (artwork + 3 human cues) */}
+                  <button
+                    type="button"
+                    disabled={isSoldOut}
+                    onClick={() => onSelectDrink(drink)}
+                    className={[
+                      'group flex-1 min-w-0 flex items-center gap-3 text-left rounded-xl',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                      isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer',
+                    ].join(' ')}
+                  >
+                    <div className="w-[78px] h-[78px] shrink-0 aspect-square rounded-xl overflow-hidden border border-line bg-[#F3EEE5]">
+                      <div
+                        className={`w-full h-full ed-media-zoom ${
+                          isSoldOut ? 'opacity-75' : 'group-hover:scale-[1.05]'
+                        }`}
+                      >
+                        <CoffeeArtwork vessel={drink.artwork} />
                       </div>
                     </div>
-                  </InteractiveMediaCard>
-                </RevealItem>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      {/* Cue 1: What it is */}
+                      <h3 className="text-[15px] font-semibold text-ink leading-[1.38] group-hover:text-accent transition-colors duration-150 truncate">
+                        {drink.name}
+                      </h3>
+
+                      {/* Cue 2: Plain everyday taste line */}
+                      <p className="text-[12.5px] text-ink-secondary leading-[1.45] line-clamp-1">
+                        {drink.tasteLine}
+                      </p>
+
+                      {/* Cue 3: Price + quiet harmonized availability note */}
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <span className="font-mono text-[14px] font-semibold text-ink tabular-nums leading-[1.4]">
+                          {formatVnd(drink.basePrice)}
+                        </span>
+                        {drink.availabilityLabel && (
+                          <span
+                            className={[
+                              'text-[11.5px] leading-[1.4] truncate',
+                              drink.availabilityTone === 'limited' ||
+                              drink.availabilityTone === 'popular'
+                                ? 'font-medium text-accent'
+                                : 'text-ink-tertiary line-through',
+                            ].join(' ')}
+                          >
+                            · {drink.availabilityLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Non-overlapping sibling quick-add button */}
+                  {isSoldOut ? (
+                    <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-surface-muted border border-line text-[11.5px] font-medium text-ink-tertiary leading-[1.4]">
+                      Hẹn mai
+                    </span>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      actionState={quickState}
+                      leadingIcon={<Plus className="h-4 w-4 text-accent" strokeWidth={1.8} />}
+                      aria-label={`Thêm nhanh 1 ly ${drink.name}`}
+                      onClick={() => triggerQuickAdd(drink)}
+                      className="shrink-0"
+                    />
+                  )}
+                </article>
               );
             })}
           </div>

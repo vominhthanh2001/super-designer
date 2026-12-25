@@ -1,44 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CarFront,
-  ChevronRight,
+  Crosshair,
   Map as MapIcon,
   MapPin,
   ReceiptText,
   RefreshCw,
   RotateCcw,
   WifiOff,
+  X,
   Zap,
 } from 'lucide-react';
 import {
-  DISTRICT_OPTIONS,
   EV_STATIONS,
   FILTER_CHIPS,
   formatVnd,
   INITIAL_ACTIVE_SESSION,
   INITIAL_RECEIPTS,
-  SYSTEM_STATE_OPTIONS,
+  rangeKmFromPercent,
   VEHICLE_PROFILE,
   type ActiveChargeSession,
   type ChargingReceipt,
-  type DistrictId,
   type EvStation,
   type FilterChipId,
+  type PreviewMode,
   type StationConnector,
-  type SystemState,
 } from './data/evData';
 import { ChargingSessionTab } from './components/ChargingSessionTab';
-import { CityEvMap } from './components/CityEvMap';
+import { CityEvMap, type MapSheetDetent } from './components/CityEvMap';
 import { HistoryTab } from './components/HistoryTab';
+import { MapPeekSheet } from './components/MapPeekSheet';
 import { StationSheet } from './components/StationSheet';
 import { VehicleTab } from './components/VehicleTab';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { Button, type ButtonActionState } from './components/ui/Button';
-import { Combobox, type ComboboxOption } from './components/ui/Combobox';
 import { PhonePortalContext } from './components/ui/OverlaySurface';
 import { PageTransition } from './components/ui/PageTransition';
 import { SkeletonBlock } from './components/ui/Skeleton';
-import { StatusBadge } from './components/ui/StatusBadge';
 import { ToastHost, type ToastNotice } from './components/ui/ToastHost';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 
@@ -46,51 +44,39 @@ type TabId = 'map' | 'session' | 'history' | 'vehicle';
 
 const NAV_TABS: { id: TabId; label: string; icon: typeof MapIcon }[] = [
   { id: 'map', label: 'Bản đồ', icon: MapIcon },
-  { id: 'session', label: 'Phiên sạc', icon: Zap },
+  { id: 'session', label: 'Đang sạc', icon: Zap },
   { id: 'history', label: 'Lịch sử', icon: ReceiptText },
   { id: 'vehicle', label: 'Xe của tôi', icon: CarFront },
 ];
 
-const SYSTEM_COMBO_OPTIONS: ComboboxOption<SystemState>[] = SYSTEM_STATE_OPTIONS.map((item) => ({
-  value: item.value,
-  label: item.label,
-  dotClass:
-    item.tone === 'ok'
-      ? 'bg-status-ok'
-      : item.tone === 'warn'
-        ? 'bg-[#B4690E]'
-        : item.tone === 'bad'
-          ? 'bg-status-bad'
-          : 'bg-ink-subtle',
-}));
+const TAB_TITLES: Record<Exclude<TabId, 'map'>, string> = {
+  session: 'Phiên sạc',
+  history: 'Lịch sử sạc',
+  vehicle: 'Xe của tôi',
+};
 
-function renderLoadingSkeleton(tab: TabId) {
-  if (tab === 'map') {
+function renderTabSkeleton(tab: Exclude<TabId, 'map'>) {
+  if (tab === 'history') {
     return (
-      <div className="px-3.5 py-3 space-y-3" aria-label="Đang tải danh sách trạm sạc">
-        <div className="rounded-2xl border border-line bg-surface overflow-hidden">
-          <SkeletonBlock className="h-[240px] w-full rounded-none" />
-          <div className="px-3 py-2.5 flex items-center justify-between">
-            <SkeletonBlock className="h-4 w-44" />
-            <SkeletonBlock className="h-4 w-16" />
+      <div className="px-4 py-3.5 space-y-3.5" aria-label="Đang tải lịch sử sạc">
+        <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
+          <SkeletonBlock className="h-5 w-56" />
+          <SkeletonBlock className="h-3.5 w-44" />
+          <div className="grid grid-cols-4 gap-3 items-end h-[110px] pt-3">
+            <SkeletonBlock className="h-16 w-full rounded-t-xl" />
+            <SkeletonBlock className="h-20 w-full rounded-t-xl" />
+            <SkeletonBlock className="h-24 w-full rounded-t-xl" />
+            <SkeletonBlock className="h-18 w-full rounded-t-xl" />
           </div>
         </div>
-        <div className="flex items-center gap-2 overflow-hidden">
-          <SkeletonBlock className="h-11 w-20 rounded-full shrink-0" />
-          <SkeletonBlock className="h-11 w-36 rounded-full shrink-0" />
-          <SkeletonBlock className="h-11 w-32 rounded-full shrink-0" />
-        </div>
+        <SkeletonBlock className="h-11 w-full rounded-xl" />
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-2xl border border-line bg-surface p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <SkeletonBlock className="h-4 w-48" />
-              <SkeletonBlock className="h-6 w-24 rounded-full" />
+          <div key={i} className="rounded-2xl border border-line bg-surface p-3.5 flex justify-between">
+            <div className="space-y-2">
+              <SkeletonBlock className="h-4 w-40" />
+              <SkeletonBlock className="h-3.5 w-24" />
             </div>
-            <SkeletonBlock className="h-3.5 w-56" />
-            <div className="flex items-center justify-between pt-2 border-t border-line">
-              <SkeletonBlock className="h-3.5 w-32" />
-              <SkeletonBlock className="h-3.5 w-20" />
-            </div>
+            <SkeletonBlock className="h-4 w-20" />
           </div>
         ))}
       </div>
@@ -98,19 +84,19 @@ function renderLoadingSkeleton(tab: TabId) {
   }
 
   return (
-    <div className="px-3.5 py-3 space-y-3" aria-label="Đang tải dữ liệu">
+    <div className="px-4 py-3.5 space-y-3.5" aria-label="Đang tải dữ liệu">
       <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
-        <SkeletonBlock className="h-5 w-48" />
-        <SkeletonBlock className="h-10 w-28" />
-        <SkeletonBlock className="h-3 w-full rounded-full" />
-        <div className="grid grid-cols-3 gap-2 pt-2">
-          <SkeletonBlock className="h-10 w-full" />
-          <SkeletonBlock className="h-10 w-full" />
-          <SkeletonBlock className="h-10 w-full" />
+        <SkeletonBlock className="h-4 w-40" />
+        <SkeletonBlock className="h-6 w-60" />
+        <SkeletonBlock className="h-10 w-32" />
+        <SkeletonBlock className="h-3.5 w-full rounded-full" />
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <SkeletonBlock className="h-11 w-full" />
+          <SkeletonBlock className="h-11 w-full" />
         </div>
       </div>
       <div className="rounded-2xl border border-line bg-surface p-4 space-y-2.5">
-        <SkeletonBlock className="h-4 w-40" />
+        <SkeletonBlock className="h-4 w-44" />
         <SkeletonBlock className="h-11 w-full rounded-xl" />
       </div>
     </div>
@@ -119,9 +105,16 @@ function renderLoadingSkeleton(tab: TabId) {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('map');
-  const [district, setDistrict] = useState<DistrictId>('all');
-  const [systemState, setSystemState] = useState<SystemState>('online');
+  const [mapQuery, setMapQuery] = useState('');
   const [activeChip, setActiveChip] = useState<FilterChipId>('all');
+  const [sheetDetent, setSheetDetent] = useState<MapSheetDetent>('peek');
+  const [recenterTick, setRecenterTick] = useState(0);
+
+  // Passive real connectivity detection (plus discreet preview toggle inside VehicleTab)
+  const [browserOffline, setBrowserOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+  const [previewMode, setPreviewMode] = useState<PreviewMode>('normal');
 
   const [selectedStation, setSelectedStation] = useState<EvStation | null>(null);
   const [highlightedStationId, setHighlightedStationId] = useState<string | null>(
@@ -132,7 +125,7 @@ export function App() {
   );
   const [lastStoppedSummary, setLastStoppedSummary] = useState<{
     stationName: string;
-    kwh: number;
+    addedKm: number;
     totalVnd: number;
   } | null>(null);
   const [receipts, setReceipts] = useState<ChargingReceipt[]>(INITIAL_RECEIPTS);
@@ -148,9 +141,24 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
   useSmoothScroll(feedRef);
 
-  // Deterministic live telemetry ticker while charging (stops when idle/target reached)
   useEffect(() => {
-    if (!activeSession || systemState !== 'online') return;
+    const onOnline = () => setBrowserOffline(false);
+    const onOffline = () => setBrowserOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const isOffline = browserOffline || previewMode === 'offline';
+  const isLoading = previewMode === 'loading';
+  const isForcedEmpty = previewMode === 'empty';
+
+  // Deterministic live charging progression (stops automatically when idle/target reached)
+  useEffect(() => {
+    if (!activeSession || isOffline || isLoading) return;
     if (activeSession.currentPercent >= activeSession.targetPercent) return;
 
     const id = window.setInterval(() => {
@@ -165,10 +173,10 @@ export function App() {
           currentPercent: Math.max(prev.currentPercent, nextPct),
         };
       });
-    }, 2600);
+    }, 2800);
 
     return () => window.clearInterval(id);
-  }, [activeSession?.sessionCode, activeSession?.targetPercent, systemState]);
+  }, [activeSession?.sessionCode, activeSession?.targetPercent, isOffline, isLoading]);
 
   useEffect(() => {
     return () => {
@@ -183,19 +191,32 @@ export function App() {
   };
 
   const filteredStations = useMemo(() => {
+    const q = mapQuery.trim().toLowerCase();
     return EV_STATIONS.filter((st) => {
-      if (district !== 'all' && st.district !== district) return false;
-      if (activeChip === 'fast120' && st.maxPowerKw < 120) return false;
       if (activeChip === 'available' && st.availablePorts === 0) return false;
+      if (activeChip === 'fast20' && st.fastChargeMinutes > 20) return false;
       if (activeChip === 'freeParking' && !st.freeParking) return false;
-      return true;
+      if (!q) return true;
+      return (
+        st.name.toLowerCase().includes(q) ||
+        st.address.toLowerCase().includes(q) ||
+        st.districtName.toLowerCase().includes(q)
+      );
     });
-  }, [activeChip, district]);
+  }, [activeChip, mapQuery]);
 
   const matchedIds = useMemo(
     () => new Set(filteredStations.map((st) => st.id)),
     [filteredStations],
   );
+
+  // Keep highlighted station synced with search/filter results
+  useEffect(() => {
+    if (filteredStations.length === 0) return;
+    if (!highlightedStationId || !matchedIds.has(highlightedStationId)) {
+      setHighlightedStationId(filteredStations[0].id);
+    }
+  }, [filteredStations, highlightedStationId, matchedIds]);
 
   const isRoleLocked = guestMode && faceIdLockEnabled;
 
@@ -213,12 +234,16 @@ export function App() {
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const nextSession: ActiveChargeSession = {
-      sessionCode: manualCode ? `PS-${manualCode}` : `PS-202612-${String(Math.floor(100 + Math.random() * 899))}`,
+      sessionCode: manualCode
+        ? `PS-${manualCode}`
+        : `PS-202612-${String(Math.floor(100 + Math.random() * 899))}`,
       stationId: station.id,
       stationName: station.name,
       stationCode: station.code,
       connectorId: connector.id,
-      connectorLabel: connector.label,
+      bayName: connector.bayName,
+      humanSpeedLabel: connector.powerKw >= 120 ? 'Sạc nhanh' : 'Sạc ổn định',
+      techSpec: `${connector.standard} · ${connector.powerKw} kW`,
       targetPercent: 80,
       startPercent: 36,
       currentPercent: 38,
@@ -241,13 +266,18 @@ export function App() {
     if (!activeSession) return;
     const snapshot = activeSession;
     const totalVnd = Math.round(snapshot.kwhDelivered * snapshot.pricePerKwh);
+    const addedKm = Math.max(
+      4,
+      rangeKmFromPercent(snapshot.currentPercent) - rangeKmFromPercent(snapshot.startPercent),
+    );
     const createdReceiptId = `rc-live-${Date.now()}`;
     const newReceipt: ChargingReceipt = {
       id: createdReceiptId,
       receiptCode: `HD-202612-${snapshot.sessionCode.slice(-3)}9`,
       stationName: snapshot.stationName,
       stationCode: snapshot.stationCode,
-      connectorLabel: snapshot.connectorLabel,
+      speedSummary: snapshot.humanSpeedLabel,
+      techSpec: `${snapshot.bayName} · ${snapshot.techSpec}`,
       dateLabel: `Hôm nay · ${snapshot.startedAt}`,
       monthKey: '2026-12',
       durationMin: snapshot.elapsedMinutes,
@@ -262,7 +292,7 @@ export function App() {
 
     setLastStoppedSummary({
       stationName: snapshot.stationName,
-      kwh: snapshot.kwhDelivered,
+      addedKm,
       totalVnd,
     });
     setReceipts((prev) => [newReceipt, ...prev]);
@@ -287,10 +317,11 @@ export function App() {
     window.setTimeout(() => {
       setRetryState('success');
       window.setTimeout(() => {
-        setSystemState('online');
+        setPreviewMode('normal');
+        setBrowserOffline(typeof navigator !== 'undefined' ? !navigator.onLine : false);
         setRetryState('idle');
       }, 420);
-    }, 520);
+    }, 500);
   };
 
   const handleTabSwitch = (nextTab: TabId) => {
@@ -300,8 +331,11 @@ export function App() {
     }
   };
 
+  const hasActiveFilter = activeChip !== 'all' || mapQuery.trim().length > 0;
+
   return (
     <div
+      data-audience="consumer"
       data-surface-mode="operate"
       data-motion-style="optical-spatial"
       className="min-h-[100dvh] w-full bg-canvas sm:bg-studio sm:flex sm:items-center sm:justify-center sm:p-4"
@@ -309,273 +343,306 @@ export function App() {
       <PhonePortalContext.Provider value={portalRoot}>
         {/* Mobile Phone Viewport Container (Full-bleed <640px, calibrated 430x844 frame >=640px) */}
         <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas overflow-hidden flex flex-col relative">
-          {/* Compact Mobile Top Bar */}
-          <header className="shrink-0 relative z-30 bg-surface border-b border-line safe-top-pad px-3 pb-2 space-y-2">
-            {/* Row 1: BrandLogo + System State Combobox (exact h-11 parity) */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="h-11 flex items-center">
-                <BrandLogo />
+          {/* Calm safety-first offline strip (appears ONLY when truly offline or testing offline state) */}
+          {isOffline && (
+            <div className="shrink-0 relative z-30 bg-status-bad-bg border-b border-status-bad/25 safe-top-pad px-3.5 pb-2 flex items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2 min-w-0">
+                <WifiOff
+                  className="w-4 h-4 shrink-0 text-status-bad mt-0.5"
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+                <p className="text-[12.5px] font-medium text-ink leading-[1.4]">
+                  Đang mất mạng — phiên sạc và dữ liệu của bạn vẫn an toàn.
+                </p>
               </div>
-
-              <Combobox
-                value={systemState}
-                options={SYSTEM_COMBO_OPTIONS}
-                onChange={setSystemState}
-                ariaLabel="Trạng thái kết nối hệ thống"
-                align="right"
-                className="w-[144px] shrink-0"
-                menuMinWidthClass="min-w-[164px]"
-              />
-            </div>
-
-            {/* Row 2: District Combobox + Live Charging/Station Action (exact h-11 parity) */}
-            <div className="flex items-center gap-2">
-              <Combobox
-                value={district}
-                options={DISTRICT_OPTIONS}
-                onChange={(val) => {
-                  setDistrict(val);
-                  if (activeTab !== 'map') setActiveTab('map');
-                }}
-                ariaLabel="Lọc khu vực TP.HCM"
-                leadingIcon={<MapPin className="w-4 h-4" strokeWidth={1.5} />}
-                className="flex-1 min-w-0"
-                menuMinWidthClass="min-w-[228px]"
-              />
-
               <Button
-                variant={activeSession ? 'primary' : 'secondary'}
-                onClick={() => handleTabSwitch(activeSession ? 'session' : 'map')}
-                icon={<Zap className="w-4 h-4" strokeWidth={1.6} />}
+                variant="secondary"
+                actionState={retryState}
+                icon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                onClick={handleRetryConnection}
                 className="shrink-0 px-3"
-                aria-label={activeSession ? 'Xem phiên sạc đang chạy' : 'Danh sách trạm sạc'}
               >
-                <span className="font-mono tabular-nums text-[13px]">
-                  {activeSession ? `${activeSession.currentPercent}%` : `${filteredStations.length} trạm`}
-                </span>
+                Thử lại
               </Button>
             </div>
-          </header>
+          )}
 
-          {/* Main Scrollable Phone Viewport */}
-          <main
-            ref={feedRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10"
-          >
-            {/* Offline banner (<= 15 words, preserves local cached data + Retry) */}
-            {systemState === 'offline' && (
-              <div className="px-3.5 pt-3">
-                <div className="rounded-2xl border border-status-bad/25 bg-status-bad-bg px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <WifiOff
-                      className="w-4 h-4 shrink-0 text-status-bad mt-0.5"
-                      strokeWidth={1.6}
-                      aria-hidden="true"
+          {/* Map Tab: Full-Bleed Edge-to-Edge Spatial Canvas + 1 Floating Search Pill + 3-Detent Peek Sheet */}
+          {activeTab === 'map' ? (
+            <main className="flex-1 min-h-0 relative overflow-hidden z-10">
+              {/* Full-bleed interactive TP.HCM map */}
+              <CityEvMap
+                stations={isForcedEmpty ? [] : EV_STATIONS}
+                matchedStationIds={matchedIds}
+                selectedStationId={selectedStation?.id ?? highlightedStationId}
+                sheetDetent={sheetDetent}
+                recenterTick={recenterTick}
+                onSelectStation={(st) => {
+                  setHighlightedStationId(st.id);
+                  setSelectedStation(st);
+                }}
+                onTapMapBackground={() => {
+                  if (sheetDetent !== 'peek') setSheetDetent('peek');
+                }}
+              />
+
+              {/* Floating Top Overlay: 1 Search Pill + 1 GPS Action + Compact 1-Tap Filter Chips */}
+              <div
+                className={[
+                  'absolute inset-x-0 top-0 z-20 px-3.5 pb-1 space-y-2 pointer-events-none',
+                  isOffline ? 'pt-2.5' : 'safe-top-pad',
+                ].join(' ')}
+              >
+                <div className="pointer-events-auto flex items-center gap-2">
+                  {/* Single floating search pill with bespoke Trạm Xanh emblem */}
+                  <div className="flex-1 min-w-0 h-11 min-h-[44px] rounded-full bg-surface border border-line-strong shadow-popover pl-2.5 pr-1 flex items-center gap-2 focus-within:ring-2 focus-within:ring-accent/40">
+                    <BrandLogo iconOnly size={26} />
+                    <input
+                      type="search"
+                      value={mapQuery}
+                      onChange={(e) => {
+                        setMapQuery(e.target.value);
+                        if (e.target.value.trim() && sheetDetent === 'peek') {
+                          setSheetDetent('half');
+                        }
+                      }}
+                      aria-label="Tìm trạm sạc hoặc khu vực tại TP.HCM"
+                      placeholder="Tìm trạm sạc, đường, quận..."
+                      className="flex-1 min-w-0 bg-transparent text-base text-ink placeholder:text-ink-subtle focus:outline-none"
                     />
-                    <p className="text-[12.5px] font-medium text-ink leading-[1.4]">
-                      Mất kết nối máy chủ. Dữ liệu cục bộ vẫn được giữ nguyên.
+                    {mapQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setMapQuery('')}
+                        aria-label="Xóa từ khóa tìm trạm"
+                        className="w-11 h-11 min-h-[44px] -mr-1 rounded-full inline-flex items-center justify-center text-ink-subtle hover:text-ink shrink-0"
+                      >
+                        <X className="w-4 h-4" strokeWidth={1.6} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Single contextual map action: Locate my vehicle (exact h-11 parity) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecenterTick((t) => t + 1);
+                      setSheetDetent('peek');
+                    }}
+                    aria-label="Đưa bản đồ về vị trí xe hiện tại"
+                    className="w-11 h-11 min-h-[44px] rounded-full bg-surface border border-line-strong shadow-popover inline-flex items-center justify-center text-accent hover:bg-surface-hover active:scale-[0.96] transition-[transform,background-color] duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <Crosshair className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Compact horizontal 1-tap human filter chips */}
+                <div
+                  className="pointer-events-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+                  role="group"
+                  aria-label="Lọc nhanh trạm sạc"
+                >
+                  {FILTER_CHIPS.map((chip) => {
+                    const active = activeChip === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setActiveChip(chip.id)}
+                        className={[
+                          'min-h-[44px] px-3.5 py-2 rounded-full border text-[13px] font-medium leading-[1.4] whitespace-nowrap shrink-0 shadow-card',
+                          'transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98]',
+                          active
+                            ? 'bg-accent text-surface border-accent'
+                            : 'bg-surface text-ink border-line-strong hover:bg-surface-hover',
+                        ].join(' ')}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Map Loading / Empty / 3-Detent Peek Sheet */}
+              {isLoading ? (
+                <div
+                  aria-label="Đang tải trạm sạc gần bạn"
+                  className="absolute inset-x-0 bottom-0 z-20 rounded-t-[24px] bg-surface border-t border-line-strong shadow-sheet p-4 space-y-3"
+                >
+                  <div className="flex justify-center">
+                    <span className="w-10 h-1 rounded-full bg-ink/15" aria-hidden="true" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <SkeletonBlock className="h-4 w-44" />
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode('normal')}
+                      className="min-h-[44px] px-2.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover"
+                    >
+                      Hoàn tất
+                    </button>
+                  </div>
+                  <div className="rounded-2xl border border-line bg-canvas p-3.5 space-y-2">
+                    <SkeletonBlock className="h-4 w-44" />
+                    <div className="flex items-center gap-2">
+                      <SkeletonBlock className="h-6 w-24 rounded-full" />
+                      <SkeletonBlock className="h-4 w-36" />
+                    </div>
+                  </div>
+                </div>
+              ) : isForcedEmpty ? (
+                <div className="absolute inset-x-3.5 bottom-4 z-20 rounded-2xl border border-line-strong bg-surface p-5 text-center space-y-3 shadow-popover">
+                  <MapPin className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="space-y-1">
+                    <h1 className="text-[15.5px] font-semibold text-ink leading-[1.35]">
+                      Chưa có trạm sạc trong khu vực này
+                    </h1>
+                    <p className="text-[13px] text-ink-muted leading-[1.45]">
+                      Mở rộng bản đồ để xem các trạm đang trống tại TP.HCM.
                     </p>
                   </div>
                   <Button
-                    variant="secondary"
-                    actionState={retryState}
-                    icon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    onClick={handleRetryConnection}
-                    className="shrink-0 px-3"
+                    variant="primary"
+                    icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
+                    onClick={() => {
+                      setPreviewMode('normal');
+                      setMapQuery('');
+                      setActiveChip('all');
+                    }}
                   >
-                    Thử lại
+                    Hiện 6 trạm quanh TP.HCM
                   </Button>
                 </div>
-              </div>
-            )}
-
-            <PageTransition
-              viewKey={`${activeTab}-${systemState === 'loading' || systemState === 'empty' ? systemState : 'content'}`}
-            >
-              {systemState === 'loading' ? (
-                renderLoadingSkeleton(activeTab)
-              ) : systemState === 'empty' ? (
-                <div className="px-3.5 py-8">
-                  <div className="rounded-2xl border border-line-strong bg-surface p-5 text-center space-y-3 shadow-card">
-                    <MapPin className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} />
-                    <div className="space-y-1">
-                      <h2 className="text-[15.5px] font-semibold text-ink leading-[1.35]">
-                        Chưa có trạm khả dụng trong vùng chọn
-                      </h2>
-                      <p className="text-[13px] text-ink-muted leading-[1.45]">
-                        Hệ thống đang ở trạng thái trống để kiểm thử giao diện.
-                      </p>
-                    </div>
-                    <Button
-                      variant="primary"
-                      icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
-                      onClick={() => {
-                        setSystemState('online');
-                        setDistrict('all');
-                        setActiveChip('all');
-                      }}
-                    >
-                      Khôi phục 6 trạm TP.HCM
-                    </Button>
-                  </div>
-                </div>
-              ) : activeTab === 'map' ? (
-                <div className="px-3.5 py-3 space-y-3">
-                  {/* Interactive HiDPI TP.HCM EV Map */}
-                  <CityEvMap
-                    stations={EV_STATIONS}
-                    matchedStationIds={matchedIds}
-                    selectedStationId={selectedStation?.id ?? highlightedStationId}
-                    onSelectStation={handleOpenStation}
-                  />
-
-                  {/* Horizontal swipe-scroll connector filter pills (every pill min-h-[44px]) */}
-                  <div
-                    className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
-                    role="group"
-                    aria-label="Bộ lọc nhanh trụ sạc"
-                  >
-                    {FILTER_CHIPS.map((chip) => {
-                      const active = activeChip === chip.id;
-                      return (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setActiveChip(chip.id)}
-                          className={[
-                            'min-h-[44px] px-3.5 py-2 rounded-full border text-[13px] font-medium leading-[1.4] whitespace-nowrap shrink-0',
-                            'transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98]',
-                            active
-                              ? 'bg-accent text-surface border-accent'
-                              : 'bg-surface text-ink-muted border-line-strong hover:bg-surface-hover hover:text-ink',
-                          ].join(' ')}
-                        >
-                          {chip.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Station List Header */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <h1 className="text-[14px] font-semibold text-ink leading-[1.4]">
-                      Trạm sạc gần bạn
-                    </h1>
-                    <span className="text-[12.5px] font-mono tabular-nums text-ink-muted leading-[1.4]">
-                      {filteredStations.length}/{EV_STATIONS.length} trạm
-                    </span>
-                  </div>
-
-                  {/* Filtered Station Cards or Zero-Result */}
-                  {filteredStations.length === 0 ? (
-                    <div className="rounded-2xl border border-line bg-surface p-5 text-center space-y-3">
-                      <div className="text-[14px] font-semibold text-ink leading-[1.4]">
-                        Không có trạm khớp bộ lọc hiện tại
-                      </div>
-                      <p className="text-[12.5px] text-ink-muted leading-[1.45]">
-                        Thử mở rộng khu vực hoặc bỏ điều kiện công suất.
-                      </p>
-                      <Button
-                        variant="secondary"
-                        icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
-                        onClick={() => {
-                          setDistrict('all');
-                          setActiveChip('all');
-                        }}
-                      >
-                        Đặt lại bộ lọc
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5 pb-1">
-                      {filteredStations.map((station) => {
-                        const isSelected = station.id === highlightedStationId;
-                        const statusTone =
-                          station.availablePorts === 0
-                            ? 'bad'
-                            : station.availablePorts === 1
-                              ? 'warn'
-                              : 'ok';
-                        return (
-                          <button
-                            key={station.id}
-                            type="button"
-                            onClick={() => handleOpenStation(station)}
-                            className={[
-                              'w-full text-left rounded-2xl border bg-surface p-3.5 shadow-card',
-                              'transition-[transform,background-color,border-color] duration-150 active:scale-[0.99]',
-                              isSelected
-                                ? 'border-accent bg-surface'
-                                : 'border-line hover:border-line-strong hover:bg-surface-hover',
-                            ].join(' ')}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="text-[14.5px] font-semibold text-ink leading-[1.35]">
-                                  {station.name}
-                                </div>
-                                <div className="text-[12.5px] text-ink-muted leading-[1.4] mt-0.5 truncate">
-                                  {station.address}
-                                </div>
-                              </div>
-                              <StatusBadge
-                                tone={statusTone}
-                                label={`${station.availablePorts}/${station.totalPorts} cổng trống`}
-                              />
-                            </div>
-
-                            <div className="mt-2.5 pt-2.5 border-t border-line flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-3 text-[12.5px] font-mono tabular-nums text-ink-muted leading-[1.4]">
-                                <span className="font-medium text-ink">
-                                  {station.distanceKm.toFixed(1)} km
-                                </span>
-                                <span>{formatVnd(station.pricePerKwh)}/kWh</span>
-                                {station.freeParking && (
-                                  <span className="font-sans text-[12px] text-accent font-medium">
-                                    Miễn phí xe
-                                  </span>
-                                )}
-                              </div>
-                              <ChevronRight
-                                className="w-4 h-4 shrink-0 text-ink-subtle"
-                                strokeWidth={1.5}
-                                aria-hidden="true"
-                              />
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ) : activeTab === 'session' ? (
-                <ChargingSessionTab
-                  session={activeSession}
-                  lastStoppedSummary={lastStoppedSummary}
-                  onChangeTarget={(target) =>
-                    setActiveSession((prev) => (prev ? { ...prev, targetPercent: target } : null))
-                  }
-                  onStopSession={handleStopSession}
-                  onOpenMap={() => handleTabSwitch('map')}
-                />
-              ) : activeTab === 'history' ? (
-                <HistoryTab receipts={receipts} />
               ) : (
-                <VehicleTab
-                  faceIdLockEnabled={faceIdLockEnabled}
-                  onToggleFaceIdLock={() => setFaceIdLockEnabled((v) => !v)}
-                  guestMode={guestMode}
-                  onChangeGuestMode={setGuestMode}
+                <MapPeekSheet
+                  stations={filteredStations}
+                  highlightedStationId={highlightedStationId}
+                  detent={sheetDetent}
+                  onDetentChange={setSheetDetent}
+                  onSelectStation={handleOpenStation}
+                  onResetFilters={() => {
+                    setMapQuery('');
+                    setActiveChip('all');
+                  }}
+                  hasActiveFilter={hasActiveFilter}
                 />
               )}
-            </PageTransition>
-          </main>
+            </main>
+          ) : (
+            <>
+              {/* Clean 1-Title, 1-Action Consumer Mobile Header (ZERO Comboboxes, ZERO QA Chrome) */}
+              <header
+                className={[
+                  'shrink-0 relative z-20 bg-surface border-b border-line px-4 pb-2.5 flex items-center justify-between gap-3',
+                  isOffline ? 'pt-2.5' : 'safe-top-pad',
+                ].join(' ')}
+              >
+                <div className="h-11 flex items-center min-w-0">
+                  <h1 className="text-[18px] font-semibold tracking-[-0.015em] text-ink leading-[1.35] truncate">
+                    {TAB_TITLES[activeTab]}
+                  </h1>
+                </div>
 
-          {/* 4-Tab iOS Bottom Navigation Bar (min-h-[56px], every tab min-h-[48px], safe-area bottom) */}
+                {activeSession && activeTab !== 'session' ? (
+                  <Button
+                    variant="primary"
+                    icon={<Zap className="w-4 h-4" strokeWidth={1.6} />}
+                    onClick={() => handleTabSwitch('session')}
+                    className="shrink-0 px-3"
+                    aria-label="Mở phiên sạc đang chạy"
+                  >
+                    <span className="font-mono tabular-nums text-[13px]">
+                      {activeSession.currentPercent}%
+                    </span>
+                  </Button>
+                ) : (
+                  <div className="h-11 flex items-center shrink-0">
+                    <BrandLogo compact size={24} />
+                  </div>
+                )}
+              </header>
+
+              {/* Scrollable Content Viewport for Session / History / Vehicle */}
+              <main
+                ref={feedRef}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar relative z-10"
+              >
+                <PageTransition
+                  viewKey={`${activeTab}-${isLoading ? 'loading' : isForcedEmpty ? 'empty' : 'content'}`}
+                >
+                  {isLoading ? (
+                    <div className="space-y-3 pb-4">
+                      {renderTabSkeleton(activeTab)}
+                      <div className="px-4 flex justify-center">
+                        <Button
+                          variant="secondary"
+                          icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
+                          onClick={() => setPreviewMode('normal')}
+                        >
+                          Hoàn tất xem thử
+                        </Button>
+                      </div>
+                    </div>
+                  ) : isForcedEmpty && activeTab !== 'vehicle' ? (
+                    <div className="px-4 py-8">
+                      <div className="rounded-2xl border border-line-strong bg-surface p-5 text-center space-y-3 shadow-card">
+                        <MapPin className="w-5 h-5 text-ink-subtle mx-auto" strokeWidth={1.5} aria-hidden="true" />
+                        <div className="space-y-1">
+                          <h2 className="text-[15.5px] font-semibold text-ink leading-[1.35]">
+                            Chưa có dữ liệu trong mục này
+                          </h2>
+                          <p className="text-[13px] text-ink-muted leading-[1.45]">
+                            Bắt đầu một chuyến sạc để theo dõi tiến trình và chi phí tại đây.
+                          </p>
+                        </div>
+                        <Button
+                          variant="primary"
+                          icon={<RotateCcw className="w-4 h-4" strokeWidth={1.5} />}
+                          onClick={() => {
+                            setPreviewMode('normal');
+                            handleTabSwitch('map');
+                          }}
+                        >
+                          Mở bản đồ trạm sạc
+                        </Button>
+                      </div>
+                    </div>
+                  ) : activeTab === 'session' ? (
+                    <ChargingSessionTab
+                      session={activeSession}
+                      lastStoppedSummary={lastStoppedSummary}
+                      onChangeTarget={(target) =>
+                        setActiveSession((prev) =>
+                          prev ? { ...prev, targetPercent: target } : null,
+                        )
+                      }
+                      onStopSession={handleStopSession}
+                      onOpenMap={() => handleTabSwitch('map')}
+                    />
+                  ) : activeTab === 'history' ? (
+                    <HistoryTab receipts={receipts} />
+                  ) : (
+                    <VehicleTab
+                      faceIdLockEnabled={faceIdLockEnabled}
+                      onToggleFaceIdLock={() => setFaceIdLockEnabled((v) => !v)}
+                      guestMode={guestMode}
+                      onChangeGuestMode={setGuestMode}
+                      previewMode={previewMode}
+                      onChangePreviewMode={setPreviewMode}
+                    />
+                  )}
+                </PageTransition>
+              </main>
+            </>
+          )}
+
+          {/* 4-Tab Mobile Bottom Navigation Bar (min-h-[48px] touch targets, safe-area bottom) */}
           <nav
             aria-label="Điều hướng chính"
-            className="shrink-0 relative z-20 bg-surface border-t border-line safe-bottom-pad px-2 pt-1.5 min-h-[56px]"
+            className="shrink-0 relative z-30 bg-surface border-t border-line safe-bottom-pad px-2 pt-1.5 min-h-[56px]"
           >
             <div className="grid grid-cols-4 gap-1">
               {NAV_TABS.map((tab) => {
@@ -604,7 +671,11 @@ export function App() {
                       />
                     )}
                     <span className="relative inline-flex">
-                      <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 1.85 : 1.5} aria-hidden="true" />
+                      <Icon
+                        className="w-[18px] h-[18px]"
+                        strokeWidth={active ? 1.85 : 1.5}
+                        aria-hidden="true"
+                      />
                       {showLiveDot && (
                         <span
                           className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-accent border border-surface"
@@ -622,13 +693,13 @@ export function App() {
           </nav>
 
           {/* Phone-contained portal mount for Bottom Sheets & Undo Toasts */}
-          <div ref={setPortalRoot} className="pointer-events-none absolute inset-0 z-40" />
+          <div ref={setPortalRoot} className="pointer-events-none absolute inset-0 z-40 overflow-hidden" />
         </div>
 
-        {/* Station Detail & Hardware Handshake Bottom Sheet */}
+        {/* Station Detail & Start-Charging Bottom Sheet */}
         <StationSheet
           station={selectedStation}
-          systemState={systemState}
+          isOffline={isOffline}
           guestLocked={isRoleLocked}
           onClose={() => setSelectedStation(null)}
           onStartSession={handleStartSession}

@@ -22,15 +22,15 @@ export function HardwareDetailModal({
     <OverlaySurface
       open={Boolean(item)}
       onClose={onClose}
-      title={displayItem ? `${displayItem.code} · ${displayItem.name}` : 'Thông số thiết bị'}
-      subtitle={displayItem?.category}
+      title={displayItem ? `${displayItem.code} · ${displayItem.name}` : 'Chi tiết thiết bị'}
+      subtitle={displayItem ? `${displayItem.category} · ${displayItem.branchTag}` : undefined}
       placement="modal-center"
       maxWidthClass="max-w-3xl"
       footer={
         displayItem ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-xs text-ink-muted">
-              Hiệu chuẩn trực tiếp tại xưởng Đà Nẵng &amp; Hà Nội
+              Hiệu chuẩn định kỳ tại Đà Nẵng &amp; Hà Nội
             </span>
             <div className="flex items-center gap-2.5 ml-auto">
               <Button variant="ghost" size="md" onClick={onClose}>
@@ -53,6 +53,16 @@ export function HardwareDetailModal({
     >
       {displayItem && (
         <div className="space-y-6">
+          {/* Verdict-first sensory takeaway before deep measurements */}
+          <div className="border-l-2 border-tube-bright pl-4 py-0.5 space-y-1">
+            <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-tube-bright">
+              Bạn sẽ nghe thấy gì trên bản thu
+            </p>
+            <p className="text-sm leading-[1.65] text-ink-primary">
+              {displayItem.listeningOutcome}
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
             <div
               className={`md:col-span-5 rounded-[4px] overflow-hidden border border-[rgba(255,255,255,0.08)] bg-surface-primary ${displayItem.aspectClass}`}
@@ -72,32 +82,29 @@ export function HardwareDetailModal({
               )}
             </div>
 
-            <div className="md:col-span-7 space-y-4">
-              <p className="text-sm leading-[1.6] text-ink-secondary">
-                {displayItem.summary}
-              </p>
-
-              <div className="border-t border-[rgba(255,255,255,0.08)]">
-                <dl className="divide-y divide-[rgba(255,255,255,0.07)]">
-                  {displayItem.specs.map((spec) => (
-                    <div
-                      key={spec.label}
-                      className="py-2.5 flex items-baseline justify-between gap-4"
-                    >
-                      <dt className="text-xs text-ink-muted">{spec.label}</dt>
-                      <dd className="font-mono text-xs sm:text-[13px] text-ink-primary text-right tabular-nums">
+            {/* Calibrated specs paired with human-readable meaning */}
+            <div className="md:col-span-7 border-t border-[rgba(255,255,255,0.08)]">
+              <dl className="divide-y divide-[rgba(255,255,255,0.07)]">
+                {displayItem.specs.map((spec) => (
+                  <div key={spec.label} className="py-3 space-y-1">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-xs font-medium text-ink-secondary">{spec.label}</dt>
+                      <dd className="font-mono text-xs sm:text-[13px] text-ink-primary text-right tabular-nums shrink-0">
                         {spec.value}
                       </dd>
                     </div>
-                  ))}
-                </dl>
-              </div>
+                    <p className="text-xs leading-[1.5] text-ink-muted">
+                      {spec.humanMeaning}
+                    </p>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
 
           <div>
             <Collapsible
-              title="Ghi chú mạch điện & hiệu chuẩn"
+              title="Ghi chú chế tác & hiệu chuẩn mạch"
               meta={displayItem.code}
               defaultOpen
               indent
@@ -110,7 +117,7 @@ export function HardwareDetailModal({
             </Collapsible>
 
             <Collapsible
-              title="Điều kiện phối ghép khuyến nghị"
+              title="Dòng nhạc & cách phối ghép khuyến nghị"
               meta="Phòng nghe"
               indent
             >

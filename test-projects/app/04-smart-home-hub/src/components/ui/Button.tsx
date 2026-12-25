@@ -5,7 +5,7 @@ export type ButtonActionState = 'idle' | 'loading' | 'success' | 'error';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'tonal' | 'ghost' | 'danger';
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'xs';
   icon?: React.ReactNode;
   actionState?: ButtonActionState;
   active?: boolean;
@@ -13,9 +13,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
-    'bg-accent text-[#FAFBFB] border border-accent hover:bg-accent-hover active:scale-[0.98]',
+    'bg-accent text-[#FCFBF8] border border-accent hover:bg-accent-hover active:scale-[0.98]',
   secondary:
-    'bg-elevated text-ink border border-line hover:border-line-strong hover:bg-surface/50 active:scale-[0.98]',
+    'bg-elevated text-ink border border-line hover:border-line-strong hover:bg-surface/60 active:scale-[0.98]',
   tonal:
     'bg-surface text-ink border border-line hover:bg-surface-high active:scale-[0.98]',
   ghost:
@@ -42,9 +42,11 @@ export const Button: React.FC<ButtonProps> = ({
     : VARIANT_CLASSES[variant];
 
   const sizeClass =
-    size === 'sm'
-      ? 'min-h-[48px] px-3 py-2 text-[13px] gap-2'
-      : 'min-h-[48px] px-3.5 py-2 text-[14px] gap-2';
+    size === 'xs'
+      ? 'min-h-[48px] px-1.5 py-2 text-[12.5px] gap-1'
+      : size === 'sm'
+        ? 'min-h-[48px] px-3 py-2 text-[13px] gap-2'
+        : 'min-h-[48px] px-3.5 py-2 text-[14px] gap-2';
 
   const hasIconSlot = Boolean(icon) || actionState !== 'idle';
 

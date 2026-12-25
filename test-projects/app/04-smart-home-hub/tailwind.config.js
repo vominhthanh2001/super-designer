@@ -33,9 +33,9 @@ export default {
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        phone: '0 24px 64px -16px rgba(19, 27, 30, 0.22), 0 4px 16px -4px rgba(19, 27, 30, 0.08)',
-        popover: '0 12px 32px -8px rgba(19, 27, 30, 0.16), 0 2px 6px rgba(19, 27, 30, 0.06)',
-        sheet: '0 -12px 36px -8px rgba(19, 27, 30, 0.18)',
+        phone: '0 24px 64px -16px rgba(27, 25, 23, 0.22), 0 4px 16px -4px rgba(27, 25, 23, 0.08)',
+        popover: '0 12px 32px -8px rgba(27, 25, 23, 0.16), 0 2px 6px rgba(27, 25, 23, 0.06)',
+        sheet: '0 -12px 36px -8px rgba(27, 25, 23, 0.18)',
       },
     },
   },

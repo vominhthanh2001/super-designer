@@ -11,10 +11,10 @@
   --hairline: rgba(28, 25, 22, 0.10);
   --hairline-strong: rgba(28, 25, 22, 0.18);
 
-  /* Calibrated WCAG AA Ink Hierarchy (>= 4.5:1 on paper canvas & band) */
+  /* Calibrated WCAG AA+ Ink Hierarchy (>= 5.3:1 on paper canvas, band & inset) */
   --ink-primary: #1A1816;
-  --ink-secondary: #4F4943;
-  --ink-muted: #665E57;
+  --ink-secondary: #4B453F;
+  --ink-muted: #5E564F;
 
   /* Single Warm Lacquer-Terracotta Domain Accent (<= 10% viewport) */
   --accent: #8C3D28;
@@ -232,6 +232,16 @@
 .group:focus-visible .media-card-cue {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+}
+
+.folio-card-arrow {
+  transform: translate3d(0, 0, 0);
+  transition: transform 240ms var(--ease-style), color 180ms var(--ease-style);
+}
+
+.group:hover .folio-card-arrow,
+.group:focus-visible .folio-card-arrow {
+  transform: translate3d(2px, -2px, 0);
 }
 
 @media (hover: none) {

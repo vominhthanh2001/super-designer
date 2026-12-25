@@ -1,54 +1,61 @@
 import React from 'react';
-import { Building2 } from 'lucide-react';
-import type { HubState } from '../types';
+import { ChevronDown, Type } from 'lucide-react';
 import { BrandLogo } from './ui/BrandLogo';
-import { Combobox, type ComboboxOption } from './ui/Combobox';
 
 interface TopBarProps {
-  hubOptions: ComboboxOption<string>[];
-  activeHubId: string;
-  onHubChange: (hubId: string) => void;
-  hubState: HubState;
-  onHubStateChange: (state: HubState) => void;
+  activeHomeName: string;
+  onOpenHomeSwitcher: () => void;
+  largeText: boolean;
+  onToggleLargeText: () => void;
 }
 
-const HUB_STATE_OPTIONS: ComboboxOption<HubState>[] = [
-  { value: 'stable', label: 'Ổn định', dotColor: '#20724B' },
-  { value: 'syncing', label: 'Đang đồng bộ', dotColor: '#25587B' },
-  { value: 'empty', label: 'Không có thiết bị', dotColor: '#A96B14' },
-  { value: 'offline', label: 'Mất mạng LAN', dotColor: '#B93232' },
-];
-
 export const TopBar: React.FC<TopBarProps> = ({
-  hubOptions,
-  activeHubId,
-  onHubChange,
-  hubState,
-  onHubStateChange,
+  activeHomeName,
+  onOpenHomeSwitcher,
+  largeText,
+  onToggleLargeText,
 }) => {
   return (
-    <header className="safe-pt z-30 shrink-0 border-b border-line bg-canvas px-3 pb-2.5">
+    <header className="safe-pt z-30 shrink-0 border-b border-line bg-canvas px-3 pb-2">
       <div className="flex items-center justify-between gap-2">
-        <BrandLogo />
-        <Combobox
-          options={HUB_STATE_OPTIONS}
-          value={hubState}
-          onChange={onHubStateChange}
-          ariaLabel="Trạng thái Hub điều khiển"
-          align="right"
-          menuMinWidthClass="min-w-[196px]"
-        />
-      </div>
+        <button
+          type="button"
+          onClick={onOpenHomeSwitcher}
+          aria-label={`Đang xem ${activeHomeName}, chạm để đổi nhà`}
+          className="inline-flex h-[48px] min-w-0 items-center gap-2.5 rounded-xl pr-2 text-left transition-colors duration-150 hover:bg-surface/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98]"
+        >
+          <BrandLogo compact />
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium leading-[1.35] text-ink-3">
+              Tổ Ấm OS
+            </p>
+            <div className="flex items-center gap-1">
+              <span className="truncate text-[15px] font-semibold leading-[1.35] tracking-[-0.015em] text-ink">
+                {activeHomeName}
+              </span>
+              <ChevronDown
+                strokeWidth={1.6}
+                className="h-4 w-4 shrink-0 text-ink-2"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+        </button>
 
-      <div className="mt-2">
-        <Combobox
-          options={hubOptions}
-          value={activeHubId}
-          onChange={onHubChange}
-          ariaLabel="Chọn căn hộ hoặc nhà điều khiển"
-          prefixIcon={<Building2 strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />}
-          fullWidth
-        />
+        <button
+          type="button"
+          onClick={onToggleLargeText}
+          aria-pressed={largeText}
+          aria-label={largeText ? 'Tắt chế độ chữ lớn' : 'Bật chế độ chữ lớn dễ đọc'}
+          className={`inline-flex h-[48px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-semibold leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
+            largeText
+              ? 'border-accent/40 bg-accent-soft text-accent-ink'
+              : 'border-line bg-elevated text-ink-2 hover:border-line-strong hover:text-ink'
+          }`}
+        >
+          <Type strokeWidth={1.6} className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Chữ lớn</span>
+        </button>
       </div>
     </header>
   );

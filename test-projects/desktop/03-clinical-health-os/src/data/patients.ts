@@ -1,8 +1,118 @@
-import { ClinicRoomSlot, PatientRecord } from '../types/clinical';
+import {
+  ClinicRoomSlot,
+  ClinicShift,
+  PatientRecord,
+  VitalAssessment,
+  VitalSigns,
+} from '../types/clinical';
+
+export const WAIT_SLA_MINUTES = 15;
+export const LAB_TAT_SLA_MINUTES = 20;
+
+export const SHIFT_CONFIG: Record<
+  ClinicShift,
+  {
+    label: string;
+    shortLabel: string;
+    rangeLabel: string;
+    hours: number[];
+    startHour: number;
+    endHour: number;
+    hourMarks: number[];
+    nowHour: number;
+    nowLabel: string;
+  }
+> = {
+  morning: {
+    label: 'Ca sáng · 07:30–12:00',
+    shortLabel: 'Ca sáng',
+    rangeLabel: '07:30–12:00',
+    hours: [7, 8, 9, 10, 11],
+    startHour: 7.5,
+    endHour: 12.0,
+    hourMarks: [7.5, 8.5, 9.5, 10.5, 11.5],
+    nowHour: 9.7,
+    nowLabel: '09:42',
+  },
+  afternoon: {
+    label: 'Ca chiều · 13:30–17:30',
+    shortLabel: 'Ca chiều',
+    rangeLabel: '13:30–17:30',
+    hours: [13, 14, 15, 16, 17],
+    startHour: 13.5,
+    endHour: 17.5,
+    hourMarks: [13.5, 14.5, 15.5, 16.5],
+    nowHour: 14.8,
+    nowLabel: '14:48',
+  },
+};
+
+export const DEPARTMENT_PRESETS = [
+  { department: 'Nội tổng quát · P.101', room: 'P.101', doctor: 'BS.CKI Nguyễn Thảo Vy' },
+  { department: 'Nội tiết · P.102', room: 'P.102', doctor: 'BS.CKII Lê Hữu Phước' },
+  { department: 'Tiêu hóa · P.103', room: 'P.103', doctor: 'BS.CKI Đỗ Quang Vinh' },
+  { department: 'Tim mạch · P.104', room: 'P.104', doctor: 'BS.CKII Trần Minh Khôi' },
+  { department: 'Nhi khoa · P.105', room: 'P.105', doctor: 'BS.CKI Trương Ngọc Diệp' },
+  { department: 'Chấn thương chỉnh hình · P.106', room: 'P.106', doctor: 'BS.CKI Nguyễn Văn Hùng' },
+  { department: 'Sản phụ khoa · P.201', room: 'P.201', doctor: 'BS.CKI Huỳnh Mỹ Linh' },
+  { department: 'Tai Mũi Họng · P.203', room: 'P.203', doctor: 'BS.CKI Phan Quốc Huy' },
+];
+
+export function assessVitals(v: VitalSigns): VitalAssessment {
+  const criticalFlags: string[] = [];
+  const warnFlags: string[] = [];
+
+  if (v.spo2 < 95) {
+    criticalFlags.push(`SpO2 thấp (${v.spo2}%)`);
+  }
+  if (v.bpSystolic >= 160 || v.bpDiastolic >= 100) {
+    criticalFlags.push(`Huyết áp tăng cao (${v.bpSystolic}/${v.bpDiastolic} mmHg)`);
+  } else if (v.bpSystolic >= 140 || v.bpDiastolic >= 90) {
+    warnFlags.push(`Huyết áp hơi cao (${v.bpSystolic}/${v.bpDiastolic})`);
+  } else if (v.bpSystolic < 90) {
+    criticalFlags.push(`Tụt huyết áp (${v.bpSystolic}/${v.bpDiastolic})`);
+  }
+
+  if (v.tempC >= 38.5) {
+    warnFlags.push(`Sốt cao (${v.tempC.toFixed(1)}°C)`);
+  } else if (v.tempC >= 37.8) {
+    warnFlags.push(`Sốt nhẹ (${v.tempC.toFixed(1)}°C)`);
+  }
+
+  if (v.heartRate > 110 || v.heartRate < 50) {
+    warnFlags.push(`Mạch bất thường (${v.heartRate} l/p)`);
+  } else if (v.heartRate > 100) {
+    warnFlags.push(`Mạch nhanh (${v.heartRate} l/p)`);
+  }
+
+  const allFlags = [...criticalFlags, ...warnFlags];
+
+  if (criticalFlags.length > 0) {
+    return {
+      severity: 'critical',
+      headline: `Cảnh báo sinh hiệu: ${allFlags.join(' · ')} — ưu tiên xử trí ngay`,
+      flags: allFlags,
+    };
+  }
+  if (warnFlags.length > 0) {
+    return {
+      severity: 'warn',
+      headline: `Cần theo dõi sát: ${warnFlags.join(' · ')}`,
+      flags: warnFlags,
+    };
+  }
+  return {
+    severity: 'ok',
+    headline: 'Sinh hiệu trong ngưỡng ổn định — tiếp tục theo dõi thường quy',
+    flags: [],
+  };
+}
 
 export const INITIAL_PATIENTS: PatientRecord[] = [
+  // ===================== CA SÁNG (07:30 – 12:00) =====================
   {
     id: 'AT-26041',
+    shift: 'morning',
     fullName: 'Nguyễn Thị Hồng Nhung — Công ty TNHH Dược phẩm Tân Bình',
     age: 58,
     gender: 'Nữ',
@@ -59,6 +169,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26042',
+    shift: 'morning',
     fullName: 'Trần Hoàng Minh Quân',
     age: 34,
     gender: 'Nam',
@@ -114,6 +225,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26043',
+    shift: 'morning',
     fullName: 'Phạm Thị Kim Phượng Ngọc Lan — Quỹ BHYT Quận 3',
     age: 67,
     gender: 'Nữ',
@@ -155,6 +267,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26044',
+    shift: 'morning',
     fullName: 'Đặng Nguyễn Bảo Trâm',
     age: 29,
     gender: 'Nữ',
@@ -164,7 +277,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     department: 'Sản phụ khoa · P.201',
     room: 'P.201',
     doctor: 'BS.CKI Huỳnh Mỹ Linh',
-    chiefComplaint: 'Khám thai tuần 24, test dung nạp đường huyết',
+    chiefComplaint: 'Khám thai tuần 24, nghiệm pháp dung nạp đường huyết',
     preliminaryDiagnosis: 'Thai 24 tuần 2 ngày — Ổn định',
     arrivalTime: '08:12',
     arrivalHour: 8,
@@ -196,6 +309,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26045',
+    shift: 'morning',
     fullName: 'Võ Thành Công',
     age: 46,
     gender: 'Nam',
@@ -214,7 +328,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     vitals: { spo2: 98, bpSystolic: 124, bpDiastolic: 78, heartRate: 74, tempC: 36.5 },
     allergies: [],
     hasAvatar: true,
-    triageNote: 'Đã đăng ký test hơi thở C13 lúc 08:50.',
+    triageNote: 'Đã đăng ký xét nghiệm hơi thở C13 lúc 08:50.',
     labOrders: [
       {
         id: 'XN-9054',
@@ -235,6 +349,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26046',
+    shift: 'morning',
     fullName: 'Lý Huỳnh Anh Thư',
     age: 8,
     gender: 'Nữ',
@@ -261,6 +376,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26047',
+    shift: 'morning',
     fullName: 'Huỳnh Tấn Đạt — Gói tầm soát Ung thư Doanh nghiệp',
     age: 52,
     gender: 'Nam',
@@ -302,6 +418,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26048',
+    shift: 'morning',
     fullName: 'Bùi Thị Xuân Mai',
     age: 41,
     gender: 'Nữ',
@@ -341,6 +458,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26049',
+    shift: 'morning',
     fullName: 'Ngô Văn Khánh',
     age: 72,
     gender: 'Nam',
@@ -382,6 +500,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26050',
+    shift: 'morning',
     fullName: 'Đoàn Thị Cẩm Tú',
     age: 31,
     gender: 'Nữ',
@@ -406,6 +525,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26051',
+    shift: 'morning',
     fullName: 'Lương Gia Huy',
     age: 24,
     gender: 'Nam',
@@ -445,6 +565,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26052',
+    shift: 'morning',
     fullName: 'Tạ Ngọc Phương Uyên — Hồ sơ khám định kỳ Quý I',
     age: 37,
     gender: 'Nữ',
@@ -484,6 +605,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26053',
+    shift: 'morning',
     fullName: 'Phan Đình Trọng',
     age: 61,
     gender: 'Nam',
@@ -525,6 +647,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26054',
+    shift: 'morning',
     fullName: 'Cao Mỹ Duyên',
     age: 45,
     gender: 'Nữ',
@@ -564,6 +687,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
   },
   {
     id: 'AT-26055',
+    shift: 'morning',
     fullName: 'Dương Minh Triết',
     age: 19,
     gender: 'Nam',
@@ -601,16 +725,283 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     ],
     history: [],
   },
+
+  // ===================== CA CHIỀU (13:30 – 17:30) =====================
+  {
+    id: 'AT-26061',
+    shift: 'afternoon',
+    fullName: 'Trịnh Quốc Hưng',
+    age: 63,
+    gender: 'Nam',
+    phone: '0908 771 305',
+    bhytCode: 'HT3790877130502',
+    bloodType: 'A+',
+    department: 'Tim mạch · P.104',
+    room: 'P.104',
+    doctor: 'BS.CKII Trần Minh Khôi',
+    chiefComplaint: 'Hồi hộp đánh trống ngực từng cơn, huyết áp tăng 164/98',
+    preliminaryDiagnosis: 'Rung nhĩ cơn đáp ứng thất nhanh — Theo dõi sát tại P.104',
+    arrivalTime: '13:38',
+    arrivalHour: 13,
+    waitMinutes: 5,
+    status: 'critical',
+    vitals: { spo2: 94, bpSystolic: 164, bpDiastolic: 98, heartRate: 118, tempC: 36.7 },
+    allergies: [],
+    hasAvatar: true,
+    triageNote: 'Đang theo dõi monitor ECG liên tục tại giường lưu P.104.',
+    labOrders: [
+      {
+        id: 'XN-9101',
+        patientId: 'AT-26061',
+        patientName: 'Trịnh Quốc Hưng',
+        testName: 'Điện giải đồ & D-Dimer định lượng',
+        panel: 'Sinh hóa',
+        orderedAt: '13:44',
+        resultValue: 'D-Dimer 680 · K+ 3.4',
+        unit: 'ng/mL',
+        referenceRange: '< 500 ng/mL · 3.5–5.1',
+        status: 'critical_flag',
+        turnaroundMin: 19,
+        technician: 'KTV. Lê Quốc Bảo',
+      },
+    ],
+    history: [
+      { date: '11/12/2025', facility: 'AnTâm Q3', summary: 'Tăng huyết áp mạn, tuân thủ thuốc chưa đều.' },
+    ],
+  },
+  {
+    id: 'AT-26062',
+    shift: 'afternoon',
+    fullName: 'Lâm Thị Minh Nguyệt — Hội viên Chăm sóc Gia đình Q3',
+    age: 49,
+    gender: 'Nữ',
+    phone: '0914 205 883',
+    bhytCode: 'DN4791420588317',
+    bloodType: 'O+',
+    department: 'Nội tiết · P.102',
+    room: 'P.102',
+    doctor: 'BS.CKII Lê Hữu Phước',
+    chiefComplaint: 'Kiểm tra đường huyết sau ăn 2 giờ & mỡ máu',
+    preliminaryDiagnosis: 'Tiền đái tháo đường — Chỉnh chế độ ăn và vận động',
+    arrivalTime: '13:52',
+    arrivalHour: 13,
+    waitMinutes: 12,
+    status: 'waiting_lab',
+    vitals: { spo2: 99, bpSystolic: 122, bpDiastolic: 78, heartRate: 74, tempC: 36.6 },
+    allergies: [],
+    hasAvatar: false,
+    triageNote: 'Chờ ký duyệt kết quả đường huyết sau ăn.',
+    labOrders: [
+      {
+        id: 'XN-9104',
+        patientId: 'AT-26062',
+        patientName: 'Lâm Thị Minh Nguyệt — Hội viên Chăm sóc Gia đình Q3',
+        testName: 'Glucose sau ăn 2h & Microalbumin niệu',
+        panel: 'Sinh hóa',
+        orderedAt: '14:00',
+        resultValue: '8.9 · 24 mg/L',
+        unit: 'mmol/L',
+        referenceRange: '< 7.8 mmol/L · < 20',
+        status: 'pending_review',
+        turnaroundMin: 16,
+        technician: 'KTV. Nguyễn Trọng Tín',
+      },
+    ],
+    history: [],
+  },
+  {
+    id: 'AT-26063',
+    shift: 'afternoon',
+    fullName: 'Vũ Hoàng Nam',
+    age: 28,
+    gender: 'Nam',
+    phone: '0976 318 440',
+    bhytCode: 'DN4797631844012',
+    bloodType: 'B+',
+    department: 'Nội tổng quát · P.101',
+    room: 'P.101',
+    doctor: 'BS.CKI Nguyễn Thảo Vy',
+    chiefComplaint: 'Đau đầu vùng chẩm, mất ngủ kéo dài 2 tuần',
+    preliminaryDiagnosis: 'Đau đầu căng cơ / Rối loạn giấc ngủ do căng thẳng',
+    arrivalTime: '14:10',
+    arrivalHour: 14,
+    waitMinutes: 14,
+    status: 'in_exam',
+    vitals: { spo2: 99, bpSystolic: 118, bpDiastolic: 76, heartRate: 78, tempC: 36.6 },
+    allergies: [],
+    hasAvatar: true,
+    triageNote: 'Đang khám tư vấn tại P.101.',
+    labOrders: [],
+    history: [],
+  },
+  {
+    id: 'AT-26064',
+    shift: 'afternoon',
+    fullName: 'Châu Ngọc Bảo Hân',
+    age: 6,
+    gender: 'Nữ',
+    phone: '0933 891 204',
+    bhytCode: 'TE1793389120408',
+    bloodType: 'A+',
+    department: 'Nhi khoa · P.105',
+    room: 'P.105',
+    doctor: 'BS.CKI Trương Ngọc Diệp',
+    chiefComplaint: 'Sốt 38.4°C, chảy mũi trong, ăn kém từ trưa',
+    preliminaryDiagnosis: 'Viêm hô hấp trên cấp do siêu vi',
+    arrivalTime: '14:22',
+    arrivalHour: 14,
+    waitMinutes: 16,
+    status: 'waiting',
+    vitals: { spo2: 98, bpSystolic: 96, bpDiastolic: 60, heartRate: 104, tempC: 38.4 },
+    allergies: [],
+    hasAvatar: false,
+    triageNote: 'Đã cho bé uống hạ sốt Paracetamol 250mg lúc 14:25.',
+    labOrders: [
+      {
+        id: 'XN-9108',
+        patientId: 'AT-26064',
+        patientName: 'Châu Ngọc Bảo Hân',
+        testName: 'Xét nghiệm nhanh Cúm A/B dịch tỵ hầu',
+        panel: 'Miễn dịch',
+        orderedAt: '14:26',
+        resultValue: 'Âm tính',
+        unit: 'Định tính',
+        referenceRange: 'Âm tính',
+        status: 'pending_review',
+        turnaroundMin: 13,
+        technician: 'KTV. Võ Ngọc Hân',
+      },
+    ],
+    history: [],
+  },
+  {
+    id: 'AT-26065',
+    shift: 'afternoon',
+    fullName: 'Nguyễn Hữu Tín',
+    age: 39,
+    gender: 'Nam',
+    phone: '0909 558 119',
+    bhytCode: 'DN4790955811904',
+    bloodType: 'O+',
+    department: 'Tiêu hóa · P.103',
+    room: 'P.103',
+    doctor: 'BS.CKI Đỗ Quang Vinh',
+    chiefComplaint: 'Đầy hơi, đau âm ỉ hạ sườn phải sau bữa trưa',
+    preliminaryDiagnosis: 'Theo dõi sỏi túi mật / Rối loạn vận động đường mật',
+    arrivalTime: '14:35',
+    arrivalHour: 14,
+    waitMinutes: 19,
+    status: 'waiting',
+    vitals: { spo2: 98, bpSystolic: 126, bpDiastolic: 80, heartRate: 80, tempC: 36.8 },
+    allergies: [],
+    hasAvatar: true,
+    triageNote: 'Đặt hẹn siêu âm bụng tổng quát ngay sau khám lâm sàng.',
+    labOrders: [],
+    history: [],
+  },
+  {
+    id: 'AT-26066',
+    shift: 'afternoon',
+    fullName: 'Mai Thị Thanh Thảo',
+    age: 33,
+    gender: 'Nữ',
+    phone: '0984 117 650',
+    bhytCode: 'DN4798411765001',
+    bloodType: 'AB+',
+    department: 'Sản phụ khoa · P.201',
+    room: 'P.201',
+    doctor: 'BS.CKI Huỳnh Mỹ Linh',
+    chiefComplaint: 'Tái khám thai tuần 32, kiểm tra chỉ số ối & Doppler',
+    preliminaryDiagnosis: 'Thai 32 tuần phát triển tương xứng — Ổn định',
+    arrivalTime: '15:05',
+    arrivalHour: 15,
+    waitMinutes: 11,
+    status: 'waiting',
+    vitals: { spo2: 99, bpSystolic: 112, bpDiastolic: 70, heartRate: 86, tempC: 36.6 },
+    allergies: [],
+    hasAvatar: false,
+    triageNote: 'Siêu âm Doppler màu động mạch rốn theo lịch hẹn.',
+    labOrders: [],
+    history: [
+      { date: '08/02/2026', facility: 'AnTâm Q3', summary: 'Thai 28 tuần, tiêm ngừa uốn ván mũi 2.' },
+    ],
+  },
+  {
+    id: 'AT-26067',
+    shift: 'afternoon',
+    fullName: 'Đinh Văn Sơn',
+    age: 55,
+    gender: 'Nam',
+    phone: '0903 940 271',
+    bhytCode: 'GD4790394027105',
+    bloodType: 'O-',
+    department: 'Chấn thương chỉnh hình · P.106',
+    room: 'P.106',
+    doctor: 'BS.CKI Nguyễn Văn Hùng',
+    chiefComplaint: 'Đau thắt lưng lan xuống đùi phải khi ngồi lâu',
+    preliminaryDiagnosis: 'Thoát vị đĩa đệm L4–L5 mức độ nhẹ — Ổn định',
+    arrivalTime: '15:40',
+    arrivalHour: 15,
+    waitMinutes: 0,
+    status: 'stable',
+    vitals: { spo2: 98, bpSystolic: 128, bpDiastolic: 82, heartRate: 74, tempC: 36.5 },
+    allergies: [],
+    hasAvatar: true,
+    triageNote: 'Đã đọc phim X-quang cột sống thắt lưng, hướng dẫn vật lý trị liệu.',
+    labOrders: [
+      {
+        id: 'XN-9112',
+        patientId: 'AT-26067',
+        patientName: 'Đinh Văn Sơn',
+        testName: 'X-quang cột sống thắt lưng thẳng – nghiêng',
+        panel: 'Chẩn đoán hình ảnh',
+        orderedAt: '15:46',
+        resultValue: 'Hẹp nhẹ khe khớp L4–L5',
+        unit: 'DR',
+        referenceRange: 'Không trượt đốt sống',
+        status: 'approved',
+        turnaroundMin: 12,
+        technician: 'KTV. Trần Thanh Tùng',
+      },
+    ],
+    history: [],
+  },
+  {
+    id: 'AT-26068',
+    shift: 'afternoon',
+    fullName: 'Hồ Ngọc Khánh Linh',
+    age: 26,
+    gender: 'Nữ',
+    phone: '0941 620 938',
+    bhytCode: 'DN4794162093813',
+    bloodType: 'A+',
+    department: 'Tai Mũi Họng · P.203',
+    room: 'P.203',
+    doctor: 'BS.CKI Phan Quốc Huy',
+    chiefComplaint: 'Ù tai phải nhẹ sau chuyến bay, không chóng mặt',
+    preliminaryDiagnosis: 'Rối loạn thông khí vòi nhĩ mức độ nhẹ',
+    arrivalTime: '16:15',
+    arrivalHour: 16,
+    waitMinutes: 9,
+    status: 'waiting',
+    vitals: { spo2: 99, bpSystolic: 110, bpDiastolic: 68, heartRate: 72, tempC: 36.6 },
+    allergies: [],
+    hasAvatar: false,
+    triageNote: 'Hẹn nội soi màng nhĩ kiểm tra.',
+    labOrders: [],
+    history: [],
+  },
 ];
 
 export const CLINIC_ROOMS: ClinicRoomSlot[] = [
+  // Ca sáng
   {
-    id: 'room-104',
+    id: 'room-104-m',
+    shift: 'morning',
     roomCode: 'P.104',
     roomName: 'Tim mạch & Cấp cứu phân luồng',
     doctor: 'BS.CKII Trần Minh Khôi',
     specialty: 'Tim mạch',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 14,
     capacity: 16,
     activePatientId: 'AT-26041',
@@ -622,12 +1013,12 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     ],
   },
   {
-    id: 'room-101',
+    id: 'room-101-m',
+    shift: 'morning',
     roomCode: 'P.101',
     roomName: 'Nội tổng quát',
     doctor: 'BS.CKI Nguyễn Thảo Vy',
     specialty: 'Nội tổng quát',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 12,
     capacity: 18,
     activePatientId: 'AT-26042',
@@ -639,12 +1030,12 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     ],
   },
   {
-    id: 'room-102',
+    id: 'room-102-m',
+    shift: 'morning',
     roomCode: 'P.102',
     roomName: 'Nội tiết & Chuyển hóa',
     doctor: 'BS.CKII Lê Hữu Phước',
     specialty: 'Nội tiết',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 11,
     capacity: 14,
     activePatientId: 'AT-26043',
@@ -655,12 +1046,12 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     ],
   },
   {
-    id: 'room-103',
+    id: 'room-103-m',
+    shift: 'morning',
     roomCode: 'P.103',
     roomName: 'Tiêu hóa & Gan mật',
     doctor: 'BS.CKI Đỗ Quang Vinh',
     specialty: 'Tiêu hóa',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 9,
     capacity: 15,
     activePatientId: 'AT-26045',
@@ -671,12 +1062,12 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     ],
   },
   {
-    id: 'room-201',
+    id: 'room-201-m',
+    shift: 'morning',
     roomCode: 'P.201',
     roomName: 'Sản phụ khoa & Siêu âm 4D',
     doctor: 'BS.CKI Huỳnh Mỹ Linh',
     specialty: 'Sản phụ khoa',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 10,
     capacity: 12,
     activePatientId: 'AT-26044',
@@ -686,12 +1077,12 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     ],
   },
   {
-    id: 'room-203',
+    id: 'room-203-m',
+    shift: 'morning',
     roomCode: 'P.203',
     roomName: 'Tai Mũi Họng & Nội soi',
     doctor: 'BS.CKI Phan Quốc Huy',
     specialty: 'Tai Mũi Họng',
-    shift: 'Ca sáng (07:30–12:00)',
     bookedCount: 8,
     capacity: 14,
     activePatientId: 'AT-26050',
@@ -699,6 +1090,98 @@ export const CLINIC_ROOMS: ClinicRoomSlot[] = [
     blocks: [
       { startHour: 9.4, endHour: 10.1, patientId: 'AT-26050', patientName: 'Đoàn Thị Cẩm Tú', type: 'exam' },
       { startHour: 11.0, endHour: 11.8, patientId: 'AT-26055', patientName: 'Dương Minh Triết', type: 'exam' },
+    ],
+  },
+
+  // Ca chiều
+  {
+    id: 'room-104-a',
+    shift: 'afternoon',
+    roomCode: 'P.104',
+    roomName: 'Tim mạch & Cấp cứu phân luồng',
+    doctor: 'BS.CKII Trần Minh Khôi',
+    specialty: 'Tim mạch',
+    bookedCount: 10,
+    capacity: 14,
+    activePatientId: 'AT-26061',
+    status: 'busy',
+    blocks: [
+      { startHour: 13.6, endHour: 14.4, patientId: 'AT-26061', patientName: 'Trịnh Quốc Hưng', type: 'priority' },
+    ],
+  },
+  {
+    id: 'room-101-a',
+    shift: 'afternoon',
+    roomCode: 'P.101',
+    roomName: 'Nội tổng quát',
+    doctor: 'BS.CKI Nguyễn Thảo Vy',
+    specialty: 'Nội tổng quát',
+    bookedCount: 9,
+    capacity: 16,
+    activePatientId: 'AT-26063',
+    status: 'active',
+    blocks: [
+      { startHour: 14.1, endHour: 14.9, patientId: 'AT-26063', patientName: 'Vũ Hoàng Nam', type: 'exam' },
+    ],
+  },
+  {
+    id: 'room-102-a',
+    shift: 'afternoon',
+    roomCode: 'P.102',
+    roomName: 'Nội tiết & Chuyển hóa',
+    doctor: 'BS.CKII Lê Hữu Phước',
+    specialty: 'Nội tiết',
+    bookedCount: 8,
+    capacity: 12,
+    activePatientId: 'AT-26062',
+    status: 'active',
+    blocks: [
+      { startHour: 13.9, endHour: 14.6, patientId: 'AT-26062', patientName: 'Lâm Thị Minh Nguyệt', type: 'lab_review' },
+    ],
+  },
+  {
+    id: 'room-103-a',
+    shift: 'afternoon',
+    roomCode: 'P.103',
+    roomName: 'Tiêu hóa & Gan mật',
+    doctor: 'BS.CKI Đỗ Quang Vinh',
+    specialty: 'Tiêu hóa',
+    bookedCount: 7,
+    capacity: 14,
+    activePatientId: 'AT-26065',
+    status: 'ready',
+    blocks: [
+      { startHour: 14.5, endHour: 15.3, patientId: 'AT-26065', patientName: 'Nguyễn Hữu Tín', type: 'exam' },
+    ],
+  },
+  {
+    id: 'room-201-a',
+    shift: 'afternoon',
+    roomCode: 'P.201',
+    roomName: 'Sản phụ khoa & Siêu âm 4D',
+    doctor: 'BS.CKI Huỳnh Mỹ Linh',
+    specialty: 'Sản phụ khoa',
+    bookedCount: 9,
+    capacity: 12,
+    activePatientId: 'AT-26066',
+    status: 'active',
+    blocks: [
+      { startHour: 15.1, endHour: 16.0, patientId: 'AT-26066', patientName: 'Mai Thị Thanh Thảo', type: 'exam' },
+    ],
+  },
+  {
+    id: 'room-203-a',
+    shift: 'afternoon',
+    roomCode: 'P.203',
+    roomName: 'Tai Mũi Họng & Nội soi',
+    doctor: 'BS.CKI Phan Quốc Huy',
+    specialty: 'Tai Mũi Họng',
+    bookedCount: 6,
+    capacity: 12,
+    activePatientId: 'AT-26068',
+    status: 'ready',
+    blocks: [
+      { startHour: 16.2, endHour: 16.9, patientId: 'AT-26068', patientName: 'Hồ Ngọc Khánh Linh', type: 'exam' },
     ],
   },
 ];

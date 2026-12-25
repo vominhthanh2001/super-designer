@@ -12,10 +12,10 @@ interface HypnogramCanvasProps {
 }
 
 const TRACK_ORDER: SleepStage[] = ['awake', 'rem', 'light', 'deep'];
-const CANVAS_HEIGHT = 172;
-const PAD_LEFT = 58;
-const PAD_RIGHT = 32; // >= 28px so rightmost wake-time label never clips
-const PAD_TOP = 16;
+const CANVAS_HEIGHT = 164;
+const PAD_LEFT = 64;
+const PAD_RIGHT = 28;
+const PAD_TOP = 14;
 const PAD_BOTTOM = 26;
 
 function drawRoundedBar(
@@ -96,25 +96,23 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
     const yCenterForStage = (stage: SleepStage) =>
       PAD_TOP + STAGE_META[stage].rowIndex * rowStep + rowStep / 2;
 
-    // Horizontal 1px stage tracks & crisp left labels
+    // Soft reference highlight along the Deep Sleep track (the restorative zone)
+    const deepY = yCenterForStage('deep');
+    ctx.fillStyle = 'rgba(76, 124, 168, 0.08)';
+    drawRoundedBar(ctx, PAD_LEFT, deepY - 12, plotW, 24, 8);
+
+    // Plain Vietnamese stage labels (zero gridline clutter)
     ctx.font = '500 11px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
 
     TRACK_ORDER.forEach((stage, idx) => {
       const cy = PAD_TOP + idx * rowStep + rowStep / 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(PAD_LEFT, Math.round(cy) + 0.5);
-      ctx.lineTo(PAD_LEFT + plotW, Math.round(cy) + 0.5);
-      ctx.stroke();
-
-      ctx.fillStyle = '#9CA6B5';
-      ctx.fillText(STAGE_META[stage].label, 2, cy);
+      ctx.fillStyle = stage === 'deep' ? '#BDC4D0' : '#9CA6B5';
+      ctx.fillText(STAGE_META[stage].label, 0, cy);
     });
 
-    // Vertical subtle transition connectors between consecutive segments
+    // Subtle transition connectors between segments
     ctx.lineWidth = 1;
     for (let i = 0; i < night.hypnogram.length - 1; i++) {
       const a = night.hypnogram[i];
@@ -122,7 +120,7 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
       const tx = Math.round(xForMin(a.endMin)) + 0.5;
       const ya = yCenterForStage(a.stage);
       const yb = yCenterForStage(b.stage);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
       ctx.beginPath();
       ctx.moveTo(tx, ya);
       ctx.lineTo(tx, yb);
@@ -138,13 +136,13 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
       const isActive = activeSegment === seg;
 
       ctx.fillStyle = STAGE_META[seg.stage].color;
-      ctx.globalAlpha = scrubMin === null ? 0.92 : isActive ? 1 : 0.45;
+      ctx.globalAlpha = scrubMin === null ? 0.92 : isActive ? 1 : 0.42;
       drawRoundedBar(ctx, x1, cy - barH / 2, w, barH, 4);
     });
     ctx.globalAlpha = 1;
 
-    // Time ticks along bottom axis (4 evenly spaced ticks, wake label guaranteed unclipped)
-    const tickFractions = [0, 0.33, 0.66, 1];
+    // Clean start / mid / wake time ticks
+    const tickFractions = [0, 0.5, 1];
     ctx.font = '500 11px "JetBrains Mono", monospace';
     ctx.fillStyle = '#9CA6B5';
     ctx.textBaseline = 'top';
@@ -158,20 +156,20 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
           : idx === tickFractions.length - 1
             ? night.waketimeLabel
             : formatClockFromOffset(night.startClockMin, min);
-      ctx.textAlign = idx === 0 ? 'left' : idx === tickFractions.length - 1 ? 'center' : 'center';
-      ctx.fillText(label, tx, CANVAS_HEIGHT - PAD_BOTTOM + 9);
+      ctx.textAlign = idx === 0 ? 'left' : idx === tickFractions.length - 1 ? 'right' : 'center';
+      ctx.fillText(label, tx, CANVAS_HEIGHT - PAD_BOTTOM + 8);
     });
 
-    // Interactive scrub vertical crosshair & optical focus dot
+    // Interactive scrub crosshair
     if (scrubMin !== null && activeSegment) {
       const sx = Math.round(xForMin(scrubMin)) + 0.5;
       const sy = yCenterForStage(activeSegment.stage);
 
-      ctx.strokeStyle = 'rgba(242, 244, 247, 0.45)';
+      ctx.strokeStyle = 'rgba(242, 244, 247, 0.42)';
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.moveTo(sx, PAD_TOP - 4);
+      ctx.moveTo(sx, PAD_TOP - 2);
       ctx.lineTo(sx, CANVAS_HEIGHT - PAD_BOTTOM + 2);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -202,8 +200,8 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
   );
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2 min-h-[24px]">
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 min-h-[22px]">
         <div className="flex items-center gap-2 min-w-0">
           {activeSegment && scrubMin !== null ? (
             <>
@@ -221,7 +219,7 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
             </>
           ) : (
             <span className="text-[12px] leading-[1.4] text-ink-3">
-              Chạm biểu đồ để xem từng mốc giờ
+              Chạm vào biểu đồ để xem từng giờ
             </span>
           )}
         </div>
@@ -229,8 +227,8 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
         <span className="font-mono text-[12px] tabular-nums text-ink-2 shrink-0">
           {activeSegment
             ? privacyLocked
-              ? '•• bpm · HRV ••'
-              : `${activeSegment.hr} bpm · HRV ${activeSegment.hrv}`
+              ? 'Tim •• nhịp/p'
+              : `Tim ${activeSegment.hr} nhịp/p`
             : `${night.bedtimeLabel} → ${night.waketimeLabel}`}
         </span>
       </div>
@@ -239,7 +237,7 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Biểu đồ giai đoạn giấc ngủ từ ${night.bedtimeLabel} đến ${night.waketimeLabel}`}
+          aria-label={`Diễn biến giấc ngủ từ ${night.bedtimeLabel} đến ${night.waketimeLabel}`}
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture?.(e.pointerId);

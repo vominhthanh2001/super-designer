@@ -7,7 +7,7 @@ interface BrandLogoProps {
 
 /**
  * Bespoke geometric SVG emblem synced verbatim with index.html favicon.
- * Terminal-precision ledger reticle + vault core + brass growth vector.
+ * Precision vault brackets + balanced three-column capital bars + brass core node.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className = '' }) => {
   return (
@@ -21,34 +21,27 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect x="0.5" y="0.5" width="27" height="27" rx="4" fill="#101318" stroke="rgba(255,255,255,0.12)" />
+        <rect x="0.5" y="0.5" width="27" height="27" rx="5" fill="#101318" stroke="#2A303B" />
         <path
-          d="M5 9V5H10M23 9V5H18M5 19V23H10M23 19V23H18"
+          d="M6 9.5V6H10.5M22 9.5V6H17.5M6 18.5V22H10.5M22 18.5V22H17.5"
           stroke="#F2F4F7"
           strokeWidth="1.5"
           strokeLinecap="square"
           strokeLinejoin="miter"
         />
-        <rect x="9.5" y="9.5" width="9" height="9" stroke="#9AA5B4" strokeWidth="1.35" />
         <path
-          d="M9.5 15.5L13 12.5L15.5 14.5L18.5 11"
+          d="M9.5 18V13.5M14 18V10.5M18.5 18V12"
           stroke="#D4A359"
-          strokeWidth="1.5"
+          strokeWidth="1.65"
           strokeLinecap="square"
-          strokeLinejoin="miter"
         />
-        <rect x="17.5" y="9.5" width="2.5" height="2.5" fill="#D4A359" />
+        <rect x="13" y="7.5" width="2" height="2" fill="#D4A359" />
       </svg>
 
       {!compact && (
-        <div className="flex items-baseline gap-2 leading-[1.3]">
-          <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-ink-primary leading-[1.3]">
-            Vốn Lõi
-          </span>
-          <span className="hidden xl:inline-block font-mono text-[11px] font-medium tracking-[0.06em] uppercase text-ink-muted border-l border-line pl-2 leading-[1.3]">
-            CORELEDGER
-          </span>
-        </div>
+        <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-ink-primary leading-[1.35]">
+          Vốn Lõi
+        </span>
       )}
     </div>
   );

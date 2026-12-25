@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenReservation,
 }) => {
   const [isStuck, setIsStuck] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>('thuc-don');
+  const [activeSection, setActiveSection] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -40,7 +40,19 @@ export const Header: React.FC<HeaderProps> = ({
       const y = window.scrollY;
       setIsStuck(y > 12);
 
-      let current = 'thuc-don';
+      if (y < 140) {
+        setActiveSection('');
+        return;
+      }
+
+      const nearBottom =
+        window.innerHeight + y >= document.documentElement.scrollHeight - 28;
+      if (nearBottom) {
+        setActiveSection('dat-ban');
+        return;
+      }
+
+      let current = '';
       for (const item of NAV_ITEMS) {
         const el = document.getElementById(item.id);
         if (el && el.getBoundingClientRect().top <= 148) {
@@ -85,6 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
               <a
                 key={item.id}
                 href={`#${item.id}`}
+                aria-current={active ? 'location' : undefined}
                 className={[
                   'relative h-9 inline-flex items-center text-sm font-medium leading-[1.42] transition-colors duration-150 focus-editorial rounded-[4px]',
                   active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary',
@@ -138,7 +151,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Clean mobile navigation disclosure panel */}
+      {/* Mobile navigation disclosure: direct 1-tap season buttons (no nested combobox) */}
       <div
         className="collapsible-body lg:hidden bg-paper-elevated"
         data-open={mobileMenuOpen ? 'true' : 'false'}
@@ -153,19 +166,36 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <div className="px-5 py-4 space-y-4 border-b border-hairline">
             <div className="md:hidden">
-              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted">
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
                 Thực đơn theo mùa
               </p>
-              <Combobox
-                value={season}
-                onChange={(next) => {
-                  onSeasonChange(next);
-                  setMobileMenuOpen(false);
-                }}
-                options={SEASON_OPTIONS}
-                ariaLabel="Chọn thực đơn theo mùa"
-                className="w-full"
-              />
+              <div className="grid grid-cols-1 gap-2">
+                {SEASON_OPTIONS.map((opt) => {
+                  const active = opt.value === season;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        onSeasonChange(opt.value);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={[
+                        'min-h-[44px] w-full px-3.5 py-2 rounded-[6px] border text-left flex items-center justify-between gap-3 transition-colors duration-150 focus-editorial',
+                        active
+                          ? 'border-[#8C3D28]/35 bg-[#8C3D28]/[0.07] text-ink-primary'
+                          : 'border-hairline bg-paper-canvas text-ink-secondary',
+                      ].join(' ')}
+                    >
+                      <span className="text-sm font-medium leading-[1.42]">{opt.label}</span>
+                      <span className="font-mono text-xs text-ink-muted tabular-nums leading-[1.42]">
+                        {opt.meta}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <nav aria-label="Điều hướng di động" className="grid grid-cols-2 gap-2">

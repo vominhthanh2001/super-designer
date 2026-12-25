@@ -30,7 +30,7 @@ export const CoverSpread: React.FC<CoverSpreadProps> = ({
             key={issue.id}
             direction="from-left"
             immediate
-            className="lg:col-span-5 flex flex-col justify-between lg:pt-2"
+            className="lg:col-span-5 flex flex-col justify-between lg:pt-1"
           >
             <div>
               <p className="folio-label text-laterite font-medium">
@@ -44,47 +44,58 @@ export const CoverSpread: React.FC<CoverSpreadProps> = ({
                 {issue.title}
               </h1>
 
-              <p className="mt-6 text-base leading-[1.68] text-ink-secondary max-w-[46ch]">
+              <p className="mt-5 text-base leading-[1.68] text-ink-secondary max-w-[46ch]">
                 {issue.standfirst}
               </p>
 
+              {/* Human-tangible sensory anchor strip */}
+              <p className="mt-5 border-l-2 border-laterite pl-3.5 py-0.5 text-sm leading-[1.58] text-ink-primary">
+                {issue.sensoryPromise}
+              </p>
+
               {issue.id !== 'so-14' && onReturnToCurrentIssue && (
-                <div className="mt-5 border-l-2 border-laterite pl-3.5 py-1">
-                  <p className="text-xs leading-[1.55] text-ink-secondary">
+                <div className="mt-5 border border-hairline bg-paper-folio px-4 py-3">
+                  <p className="text-xs leading-[1.58] text-ink-secondary">
                     {issue.featuredChapterNote}
                   </p>
                   <button
                     type="button"
                     onClick={onReturnToCurrentIssue}
-                    className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium leading-[1.4] text-laterite hover:text-laterite-hover transition-colors duration-150"
+                    className="mt-2 inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 text-xs font-medium leading-[1.4] text-laterite hover:text-laterite-hover transition-colors duration-150"
                   >
-                    <span>Mở ấn bản chính Số 14</span>
+                    <span>Trở về toàn văn Số 14</span>
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 </div>
               )}
 
               {/* Quiet anchor navigation actions */}
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <a
                   href={`#${issue.featuredChapterId}`}
                   className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-2 border-b border-ink-primary pb-0.5 text-sm font-medium leading-[1.4] text-ink-primary hover:border-laterite hover:text-laterite transition-colors duration-150"
                 >
-                  <span>Đọc tiểu luận</span>
+                  <span>{issue.featuredChapterLabel}</span>
                   <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </a>
+                <a
+                  href="#bo-anh"
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-sm font-medium leading-[1.4] text-ink-secondary hover:text-ink-primary transition-colors duration-150"
+                >
+                  <span>Bộ ảnh công trình</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 </a>
                 <a
                   href="#ho-so-vat-lieu"
                   className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-sm font-medium leading-[1.4] text-ink-secondary hover:text-ink-primary transition-colors duration-150"
                 >
                   <span>Hồ sơ vật liệu</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 </a>
               </div>
             </div>
 
             {/* Archival issue colophon ledger */}
-            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline pt-6 text-xs">
+            <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline pt-6 text-xs">
               <div>
                 <dt className="folio-label text-ink-muted">Biên khảo</dt>
                 <dd className="mt-1 text-sm leading-[1.45] text-ink-primary">
@@ -112,21 +123,22 @@ export const CoverSpread: React.FC<CoverSpreadProps> = ({
             </dl>
           </RevealRegion>
 
-          {/* Right featured architectural plate (7/12) */}
+          {/* Right featured architectural plate (7/12) matched to active issue */}
           <RevealRegion
+            key={`plate-${issue.id}`}
             direction="curtain"
             immediate
-            delayMs={70}
+            delayMs={60}
             className="lg:col-span-7"
           >
             <InteractiveMediaCard
               src={coverPlate.src}
               alt={coverPlate.alt}
-              aspect={coverPlate.aspect}
+              aspect="3/2"
               plateNumber={coverPlate.number}
               title={coverPlate.title}
-              subtitle={coverPlate.subtitle}
-              coordinates={coverPlate.coordinates}
+              sensoryCue={coverPlate.sensoryCue}
+              locationShort={coverPlate.locationShort}
               onInspect={() => onInspectPlate(coverPlate)}
               priority
             />

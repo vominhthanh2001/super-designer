@@ -37,14 +37,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
         <rect x="17.5" y="16.5" width="3" height="3" fill="#C97A2B" />
       </svg>
       {!compact && (
-        <div className="flex items-baseline gap-1.5 leading-none">
-          <span className="font-sans font-bold text-[15px] tracking-[-0.02em] text-ink leading-[1.35]">
-            Lộ Trình
-          </span>
-          <span className="font-mono text-[11px] font-semibold tracking-[0.06em] uppercase text-ink-muted leading-[1.35]">
-            V1
-          </span>
-        </div>
+        <span className="font-sans font-bold text-[16px] tracking-[-0.02em] text-ink leading-[1.35]">
+          Lộ Trình
+        </span>
       )}
     </div>
   );

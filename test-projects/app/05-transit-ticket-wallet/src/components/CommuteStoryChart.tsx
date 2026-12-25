@@ -1,0 +1,202 @@
+import React, { useMemo, useState } from 'react';
+import {
+  formatVndPlain,
+  TransitMode,
+  WEEKLY_COMMUTE_SERIES,
+} from '../data/transitData';
+
+interface CommuteStoryChartProps {
+  filter: 'all' | TransitMode;
+}
+
+export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) => {
+  const [selectedIdx, setSelectedIdx] = useState(WEEKLY_COMMUTE_SERIES.length - 1);
+
+  const chartModel = useMemo(() => {
+    const points = WEEKLY_COMMUTE_SERIES.map((bucket) => {
+      if (filter === 'metro') {
+        return {
+          id: bucket.id,
+          label: bucket.label,
+          periodTitle: bucket.periodTitle,
+          value: bucket.metroTrips,
+          unit: 'chuyến',
+          spend: bucket.metroSpendVnd,
+          note: bucket.highlightNote,
+        };
+      }
+      if (filter === 'flight') {
+        return {
+          id: bucket.id,
+          label: bucket.label,
+          periodTitle: bucket.periodTitle,
+          value: bucket.flightTrips,
+          unit: 'chuyến bay',
+          spend: bucket.flightSpendVnd,
+          note:
+            bucket.flightTrips > 0
+              ? bucket.highlightNote
+              : 'Không phát sinh chuyến bay trong tuần này',
+        };
+      }
+      if (filter === 'rail') {
+        return {
+          id: bucket.id,
+          label: bucket.label,
+          periodTitle: bucket.periodTitle,
+          value: bucket.railTrips,
+          unit: 'chuyến tàu',
+          spend: bucket.railSpendVnd,
+          note:
+            bucket.railTrips > 0
+              ? bucket.highlightNote
+              : 'Không phát sinh chuyến tàu hỏa trong tuần này',
+        };
+      }
+      const totalTrips = bucket.metroTrips + bucket.flightTrips + bucket.railTrips;
+      const totalSpend = bucket.metroSpendVnd + bucket.flightSpendVnd + bucket.railSpendVnd;
+      return {
+        id: bucket.id,
+        label: bucket.label,
+        periodTitle: bucket.periodTitle,
+        value: totalTrips,
+        unit: 'lượt đi',
+        spend: totalSpend,
+        note: bucket.highlightNote,
+      };
+    });
+
+    const maxVal = Math.max(2, ...points.map((p) => p.value));
+    const avgVal =
+      points.reduce((sum, p) => sum + p.value, 0) / Math.max(1, points.length);
+
+    let headline = 'Tuần này bạn đi Metro nhiều hơn mức quen thuộc';
+    let subline = 'Tiết kiệm khoảng 320.000₫ so với di chuyển bằng xe công nghệ';
+    let refLabel = `Mức quen thuộc · ${avgVal.toFixed(1)} lượt/tuần`;
+
+    if (filter === 'metro') {
+      headline = 'Bạn đi Metro đều đặn hơn mỗi tuần (8 lượt tuần này)';
+      subline = 'Chi phí trung bình chỉ khoảng 10.500₫ mỗi lượt';
+      refLabel = `Trung bình · ${avgVal.toFixed(1)} lượt/tuần`;
+    } else if (filter === 'flight') {
+      headline = '2 chuyến bay công tác trong 6 tuần qua';
+      subline = 'Tất cả đều đã có mã biên lai và hóa đơn rõ ràng';
+      refLabel = 'Nhịp công tác · 1 chuyến/2 tuần';
+    } else if (filter === 'rail') {
+      headline = '2 chuyến tàu hỏa đường dài gần đây';
+      subline = 'Tổng chi phí 305.000₫ cho 205 km đường sắt';
+      refLabel = 'Nhịp đi tàu · 1 chuyến/3 tuần';
+    }
+
+    const refValue =
+      filter === 'flight' ? 0.5 : filter === 'rail' ? 0.5 : avgVal;
+
+    return { points, maxVal, refValue, headline, subline, refLabel };
+  }, [filter]);
+
+  const activePoint = chartModel.points[selectedIdx] ?? chartModel.points[chartModel.points.length - 1];
+  const refBottomPct = Math.min(92, Math.max(12, Math.round((chartModel.refValue / chartModel.maxVal) * 100)));
+
+  return (
+    <section
+      aria-label="Tổng quan thói quen đi lại"
+      className="rounded-[16px] border border-line-strong bg-card p-4 space-y-3 shadow-card"
+    >
+      {/* Story-first declarative takeaway headline */}
+      <div className="space-y-1">
+        <h2 className="text-[15px] font-bold text-ink leading-[1.38] tracking-[-0.01em]">
+          {chartModel.headline}
+        </h2>
+        <p className="text-[12.5px] text-ink-muted leading-[1.45]">
+          {chartModel.subline}
+        </p>
+      </div>
+
+      {/* Zero-gridline bar chart with 1 accurately-scaled reference line & tap-to-inspect */}
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-end">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-ink tabular-nums leading-[1.35]">
+            <span className="w-3.5 border-t border-dashed border-accent" aria-hidden="true" />
+            <span>{chartModel.refLabel}</span>
+          </span>
+        </div>
+
+        {/* Dedicated shared plot area: bar height % and reference bottom % share the exact same 0..maxVal scale */}
+        <div className="relative h-[96px] flex items-end justify-between gap-2 px-1">
+          <div
+            className="absolute inset-x-0 pointer-events-none z-20"
+            style={{ bottom: `${refBottomPct}%` }}
+            aria-hidden="true"
+          >
+            <span className="block w-full border-t-[1.5px] border-dashed border-accent" />
+          </div>
+
+          {chartModel.points.map((pt, idx) => {
+            const isSelected = idx === selectedIdx;
+            const heightPct =
+              pt.value === 0
+                ? 6
+                : Math.max(14, Math.round((pt.value / chartModel.maxVal) * 100));
+            return (
+              <button
+                key={pt.id}
+                type="button"
+                onClick={() => setSelectedIdx(idx)}
+                aria-pressed={isSelected}
+                aria-label={`${pt.periodTitle}: ${pt.value} ${pt.unit}, ${formatVndPlain(pt.spend)}`}
+                className="relative z-10 flex-1 h-full flex items-end justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[6px]"
+              >
+                <span
+                  className={[
+                    'w-full max-w-[34px] rounded-t-[7px] transition-[background-color,opacity,transform] duration-150',
+                    isSelected
+                      ? 'bg-graphite'
+                      : pt.value >= chartModel.refValue
+                      ? 'bg-accent/85 group-hover:bg-accent'
+                      : 'bg-line-strong group-hover:bg-ink/40',
+                  ].join(' ')}
+                  style={{ height: `${heightPct}%` }}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Aligned week X-axis labels */}
+        <div className="grid grid-cols-6 gap-2 px-1 text-center">
+          {chartModel.points.map((pt, idx) => {
+            const isSelected = idx === selectedIdx;
+            return (
+              <span
+                key={pt.id}
+                className={`text-[11px] leading-[1.35] whitespace-nowrap tabular-nums ${
+                  isSelected ? 'font-bold text-ink' : 'font-medium text-ink-muted'
+                }`}
+              >
+                {pt.label}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tap-to-inspect exact human readout (zero hover-only trap on mobile) */}
+      <div className="rounded-[10px] bg-subtle/80 border border-line px-3 py-2.5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[12.5px] font-semibold text-ink leading-[1.4]">
+            {activePoint.periodTitle} ·{' '}
+            <span className="font-mono tabular-nums">
+              {activePoint.value} {activePoint.unit}
+            </span>
+          </div>
+          <p className="text-[12px] text-ink-muted leading-[1.45] mt-0.5">
+            {activePoint.note}
+          </p>
+        </div>
+        <span className="font-mono text-[13px] font-bold text-accent-ink tabular-nums shrink-0 leading-[1.4]">
+          {formatVndPlain(activePoint.spend)}
+        </span>
+      </div>
+    </section>
+  );
+};

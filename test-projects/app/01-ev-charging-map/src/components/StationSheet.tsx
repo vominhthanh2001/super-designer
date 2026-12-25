@@ -4,17 +4,20 @@ import {
   CheckCircle2,
   KeyRound,
   Lock,
+  Navigation,
   PlugZap,
   ShieldCheck,
   Zap,
 } from 'lucide-react';
 import {
+  formatAvailabilityCue,
   formatVnd,
+  VEHICLE_PROFILE,
   type EvStation,
   type StationConnector,
-  type SystemState,
 } from '../data/evData';
 import { Button, type ButtonActionState } from './ui/Button';
+import { Collapsible } from './ui/Collapsible';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { StatusBadge } from './ui/StatusBadge';
@@ -22,7 +25,7 @@ import { useRetainedValue } from './ui/useRetainedValue';
 
 interface StationSheetProps {
   station: EvStation | null;
-  systemState: SystemState;
+  isOffline: boolean;
   guestLocked: boolean;
   onClose: () => void;
   onStartSession: (station: EvStation, connector: StationConnector, manualCode?: string) => void;
@@ -32,14 +35,14 @@ interface StationSheetProps {
 type HandshakeStage = 'idle' | 'connecting' | 'safety' | 'energizing' | 'stalled';
 
 const HANDSHAKE_STEPS: { key: 'connecting' | 'safety' | 'energizing'; label: string }[] = [
-  { key: 'connecting', label: 'Kết nối cổng sạc' },
+  { key: 'connecting', label: 'Kết nối với trụ sạc' },
   { key: 'safety', label: 'Kiểm tra khóa an toàn' },
-  { key: 'energizing', label: 'Đang cấp dòng 118kW' },
+  { key: 'energizing', label: 'Bắt đầu nạp điện cho xe' },
 ];
 
 export function StationSheet({
   station,
-  systemState,
+  isOffline,
   guestLocked,
   onClose,
   onStartSession,
@@ -52,6 +55,7 @@ export function StationSheet({
   const [manualCode, setManualCode] = useState('');
   const [manualError, setManualError] = useState('');
   const [manualSubmitState, setManualSubmitState] = useState<ButtonActionState>('idle');
+  const [routeState, setRouteState] = useState<ButtonActionState>('idle');
 
   const timersRef = useRef<number[]>([]);
 
@@ -71,6 +75,7 @@ export function StationSheet({
       setManualCode('');
       setManualError('');
       setManualSubmitState('idle');
+      setRouteState('idle');
     }
     return () => clearTimers();
   }, [station]);
@@ -102,21 +107,21 @@ export function StationSheet({
     setShowManualFallback(false);
     setManualError('');
 
-    if (systemState === 'offline') {
-      const t1 = window.setTimeout(() => setStage('safety'), 800);
+    if (isOffline) {
+      const t1 = window.setTimeout(() => setStage('safety'), 750);
       const t2 = window.setTimeout(() => {
         setStage('stalled');
         setShowManualFallback(true);
-      }, 1800);
+      }, 1750);
       timersRef.current = [t1, t2];
       return;
     }
 
-    const t1 = window.setTimeout(() => setStage('safety'), 750);
-    const t2 = window.setTimeout(() => setStage('energizing'), 1550);
+    const t1 = window.setTimeout(() => setStage('safety'), 700);
+    const t2 = window.setTimeout(() => setStage('energizing'), 1450);
     const tDone = window.setTimeout(() => {
       onStartSession(displayStation, activeConnector);
-    }, 2350);
+    }, 2200);
     timersRef.current = [t1, t2, tDone];
   };
 
@@ -125,7 +130,8 @@ export function StationSheet({
     if (trimmed.length < 4) {
       setManualError('Nhập tối thiểu 4 ký tự mã in trên trụ.');
       setManualSubmitState('error');
-      window.setTimeout(() => setManualSubmitState('idle'), 1400);
+      const tErr = window.setTimeout(() => setManualSubmitState('idle'), 1400);
+      timersRef.current.push(tErr);
       return;
     }
     setManualError('');
@@ -136,15 +142,18 @@ export function StationSheet({
         if (activeConnector) {
           onStartSession(displayStation, activeConnector, trimmed);
         }
-      }, 500);
+      }, 480);
       timersRef.current.push(t2);
-    }, 550);
+    }, 520);
     timersRef.current.push(t1);
   };
 
-  const energizedLabel = activeConnector
-    ? `Đang cấp dòng ${Math.min(activeConnector.powerKw, 118)}kW`
-    : 'Đang cấp dòng 118kW';
+  const handleRouteGuide = () => {
+    if (routeState !== 'idle') return;
+    setRouteState('success');
+    const t = window.setTimeout(() => setRouteState('idle'), 1400);
+    timersRef.current.push(t);
+  };
 
   return (
     <OverlaySurface
@@ -155,7 +164,7 @@ export function StationSheet({
       }}
       variant="bottom-sheet"
       title={displayStation.name}
-      subtitle={displayStation.address}
+      subtitle={`${displayStation.address} · Đi ${displayStation.driveMinutes} phút`}
       footer={
         <div className="space-y-2">
           {guestLocked ? (
@@ -168,7 +177,7 @@ export function StationSheet({
                 onOpenSecurityTab();
               }}
             >
-              Mở khóa trụ trong Xe của tôi
+              Mở khóa sạc trong Xe của tôi
             </Button>
           ) : (
             <Button
@@ -180,51 +189,43 @@ export function StationSheet({
               onClick={startHandshake}
             >
               {stage === 'connecting'
-                ? 'Kết nối cổng sạc...'
+                ? 'Đang kết nối với trụ...'
                 : stage === 'safety'
                   ? 'Kiểm tra khóa an toàn...'
                   : stage === 'energizing'
-                    ? energizedLabel
+                    ? 'Đang bắt đầu sạc...'
                     : activeConnector?.status === 'available'
-                      ? `Bắt đầu sạc · ${formatVnd(activeConnector.pricePerKwh)}/kWh`
-                      : 'Cổng đang bận — chọn cổng khác'}
+                      ? `Bắt đầu sạc · ${activeConnector.bayName}`
+                      : 'Trụ đang có xe — chọn trụ khác'}
             </Button>
           )}
         </div>
       }
     >
       <div className="space-y-4">
-        {/* Top meta strip: status + station code copyable */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
-          <div className="flex items-center gap-2">
-            <StatusBadge
-              tone={portTone}
-              label={`${displayStation.availablePorts}/${displayStation.totalPorts} cổng trống`}
-            />
-            <span className="text-[12.5px] font-mono tabular-nums text-ink-muted">
-              {displayStation.distanceKm.toFixed(1)} km
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[12px] text-ink-subtle">Mã trạm:</span>
-            <CopyableValue value={displayStation.code} label="mã trạm" />
-          </div>
-        </div>
-
-        {/* Tariff & parking quiet info */}
-        <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
-          <div className="pl-3 border-l-2 border-accent-line">
-            <div className="text-ink-subtle leading-[1.35]">Đơn giá nhanh</div>
-            <div className="font-mono font-semibold text-ink tabular-nums leading-[1.4] mt-0.5">
-              {formatVnd(displayStation.pricePerKwh)}/kWh
+        {/* Top human verdict strip + 1-tap directions cue */}
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <StatusBadge tone={portTone} label={formatAvailabilityCue(displayStation)} />
+              <span className="text-[12.5px] font-medium text-ink-muted leading-[1.4] tabular-nums">
+                {displayStation.speedSummary}
+              </span>
             </div>
-          </div>
-          <div className="pl-3 border-l border-line">
-            <div className="text-ink-subtle leading-[1.35]">Bãi đỗ xe</div>
-            <div className="font-medium text-ink leading-[1.4] mt-0.5">
+            <p className="text-[12.5px] text-ink-muted leading-[1.4]">
               {displayStation.parkingNote}
-            </div>
+            </p>
           </div>
+
+          <Button
+            variant="secondary"
+            actionState={routeState}
+            icon={<Navigation className="w-4 h-4" strokeWidth={1.5} />}
+            onClick={handleRouteGuide}
+            className="shrink-0 px-3"
+          >
+            {routeState === 'success' ? 'Đã ghim đường' : 'Chỉ đường'}
+          </Button>
         </div>
 
         {/* Guest / Face ID Role-Lock warning */}
@@ -232,26 +233,26 @@ export function StationSheet({
           <div className="rounded-xl border border-status-warn/30 bg-status-warn-bg px-3 py-2.5 flex items-start gap-2.5">
             <Lock className="w-4 h-4 shrink-0 text-status-warn mt-0.5" strokeWidth={1.6} />
             <div className="text-[12.5px] leading-[1.45] text-ink">
-              <div className="font-semibold text-status-warn">Chế độ khách đang khóa trụ</div>
+              <div className="font-semibold text-status-warn">Chế độ người mượn xe đang khóa sạc</div>
               <p className="text-ink-muted mt-0.5">
-                Xác thực Face ID / Mã PIN chủ xe trước khi cấp dòng.
+                Xác thực Face ID hoặc mã PIN chủ xe trước khi mở trụ.
               </p>
             </div>
           </div>
         )}
 
-        {/* Connector selector */}
+        {/* Everyday human connector selector */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-[12.5px] font-semibold uppercase tracking-[0.04em] text-ink-subtle leading-[1.4]">
-              Chọn cổng sạc
+            <h3 className="text-[13px] font-semibold text-ink leading-[1.4]">
+              Chọn trụ đang trống
             </h3>
-            <span className="text-[12px] text-ink-muted tabular-nums">
-              {displayStation.connectors.length} đầu nối
+            <span className="text-[12px] text-ink-muted leading-[1.4] tabular-nums">
+              {displayStation.availablePorts}/{displayStation.totalPorts} trụ trống
             </span>
           </div>
 
-          <div className="space-y-2" role="radiogroup" aria-label="Danh sách cổng sạc">
+          <div className="space-y-2" role="radiogroup" aria-label="Danh sách trụ sạc">
             {displayStation.connectors.map((conn) => {
               const isSelected = conn.id === activeConnector?.id;
               const isAvail = conn.status === 'available';
@@ -264,7 +265,7 @@ export function StationSheet({
                   disabled={isBusy}
                   onClick={() => setSelectedConnectorId(conn.id)}
                   className={[
-                    'w-full min-h-[52px] px-3 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2',
+                    'w-full min-h-[56px] px-3 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2',
                     'transition-[transform,background-color,border-color] duration-150 active:scale-[0.99]',
                     isSelected
                       ? 'bg-accent-soft/70 border-accent text-ink'
@@ -275,13 +276,14 @@ export function StationSheet({
                     <PlugZap
                       className={`w-4 h-4 shrink-0 ${isSelected ? 'text-accent' : 'text-ink-subtle'}`}
                       strokeWidth={1.5}
+                      aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold leading-[1.4] text-ink">
-                        {conn.label}
+                      <div className="text-[14px] font-semibold leading-[1.38] text-ink">
+                        {conn.bayName} · {conn.humanSpeedLabel}
                       </div>
-                      <div className="text-[12px] font-mono tabular-nums text-ink-muted leading-[1.4]">
-                        {formatVnd(conn.pricePerKwh)}/kWh
+                      <div className="text-[12.5px] font-mono tabular-nums text-ink-muted leading-[1.4]">
+                        {formatVnd(conn.pricePerKwh)}/số điện
                       </div>
                     </div>
                   </div>
@@ -300,13 +302,11 @@ export function StationSheet({
         {stage !== 'idle' && (
           <div className="rounded-xl border border-line-strong bg-canvas p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12.5px] font-semibold text-ink leading-[1.4] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-accent" strokeWidth={1.5} />
-                Đồng bộ phần cứng trụ sạc
+              <span className="text-[13px] font-semibold text-ink leading-[1.4] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                Khởi động trụ sạc
               </span>
-              {stage === 'stalled' && (
-                <StatusBadge tone="warn" label="Phản hồi chậm" />
-              )}
+              {stage === 'stalled' && <StatusBadge tone="warn" label="Mạng yếu" />}
             </div>
 
             <ol className="ml-2 pl-3 border-l border-line space-y-2">
@@ -319,36 +319,30 @@ export function StationSheet({
                       : 2;
                 const done = index < order;
                 const current = index === order;
-                const text =
-                  step.key === 'energizing' ? energizedLabel : step.label;
                 return (
-                  <li
-                    key={step.key}
-                    className="flex items-center gap-2 text-[13px] leading-[1.4]"
-                  >
+                  <li key={step.key} className="flex items-center gap-2 text-[13px] leading-[1.4]">
                     {done ? (
                       <CheckCircle2
                         className="w-4 h-4 shrink-0 text-accent"
                         strokeWidth={1.75}
+                        aria-hidden="true"
                       />
                     ) : current && stage === 'stalled' ? (
                       <AlertTriangle
                         className="w-4 h-4 shrink-0 text-status-warn"
                         strokeWidth={1.75}
+                        aria-hidden="true"
                       />
                     ) : (
                       <span
                         className={`w-2 h-2 mx-1 rounded-full shrink-0 ${
                           current ? 'bg-accent' : 'bg-line-strong'
                         }`}
+                        aria-hidden="true"
                       />
                     )}
-                    <span
-                      className={
-                        done || current ? 'font-medium text-ink' : 'text-ink-subtle'
-                      }
-                    >
-                      {text}
+                    <span className={done || current ? 'font-medium text-ink' : 'text-ink-subtle'}>
+                      {step.label}
                     </span>
                   </li>
                 );
@@ -357,16 +351,49 @@ export function StationSheet({
           </div>
         )}
 
+        {/* Progressive disclosure: technical specs & copyable station code */}
+        <div className="border-t border-line pt-1">
+          <Collapsible
+            indent
+            trigger={
+              <span className="text-[13px] font-medium text-ink-muted leading-[1.4]">
+                Tiện ích & thông số kỹ thuật trụ
+              </span>
+            }
+          >
+            <div className="space-y-1.5 text-[12.5px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Mã trạm</span>
+                <CopyableValue value={displayStation.code} label="mã trạm" />
+              </div>
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="text-ink-muted">Tiện ích</span>
+                <span className="text-ink font-medium text-right">{displayStation.amenityNote}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="text-ink-muted">Chuẩn đầu cắm</span>
+                <span className="font-mono tabular-nums text-ink">
+                  {activeConnector?.standard ?? 'CCS2'} · tối đa {activeConnector?.powerKw ?? displayStation.maxPowerKw} kW
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="text-ink-muted">Tương thích</span>
+                <span className="text-accent font-medium">Hợp {VEHICLE_PROFILE.model}</span>
+              </div>
+            </div>
+          </Collapsible>
+        </div>
+
         {/* 1.8s fallback or manual pillar code option */}
-        <div className="pt-1">
+        <div>
           {!showManualFallback ? (
             <button
               type="button"
               onClick={() => setShowManualFallback(true)}
               className="min-h-[44px] py-1 inline-flex items-center gap-1.5 text-[13px] font-medium leading-[1.4] text-ink-muted hover:text-accent transition-colors duration-150"
             >
-              <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Nhập mã trụ thủ công
+              <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Nhập mã in trên trụ
             </button>
           ) : (
             <div className="rounded-xl border border-line-strong bg-canvas p-3 space-y-2.5">
@@ -375,9 +402,9 @@ export function StationSheet({
                   htmlFor="manual-pillar-code"
                   className="text-[13px] font-semibold text-ink leading-[1.4]"
                 >
-                  Nhập mã trụ thủ công
+                  Nhập mã in trên trụ
                 </label>
-                <span className="text-[11.5px] font-mono text-ink-subtle">
+                <span className="text-[12px] font-mono text-ink-subtle">
                   VD: {displayStation.code}
                 </span>
               </div>

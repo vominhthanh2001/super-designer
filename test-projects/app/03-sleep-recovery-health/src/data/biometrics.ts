@@ -1,8 +1,10 @@
 export type SleepStage = 'awake' | 'rem' | 'light' | 'deep';
 
-export type SyncState = 'synced' | 'syncing' | 'unworn' | 'ble_error';
+export type SyncState = 'synced' | 'syncing' | 'unworn' | 'disconnected';
 
 export type NavTab = 'today' | 'sleep' | 'heart' | 'profile';
+
+export type HumanTone = 'sage' | 'accent' | 'neutral';
 
 export interface HypnogramSegment {
   /** Minutes elapsed from night start */
@@ -16,9 +18,10 @@ export interface HypnogramSegment {
 export interface StageBreakdown {
   stage: SleepStage;
   label: string;
+  roleHint: string;
   minutes: number;
   percent: number;
-  targetHint: string;
+  statusNote: string;
 }
 
 export interface SleepInsight {
@@ -29,21 +32,42 @@ export interface SleepInsight {
   guidance: string;
 }
 
+export interface PlainMetricDetail {
+  id: string;
+  humanLabel: string;
+  technicalTag: string;
+  valueText: string;
+  comparisonText: string;
+  inRange: boolean;
+  whyItMatters: string;
+}
+
 export interface NightRecord {
   id: string;
   selectorLabel: string;
+  shortPillLabel: string;
   shortDate: string;
   dateFull: string;
   readinessScore: number;
-  readinessStatus: string;
-  readinessTone: 'accent' | 'sage' | 'danger';
+  /** Position along personal range track: 0..100 (normal band is 58..88) */
+  baselinePositionPct: number;
+  readinessBadge: string;
+  readinessTone: HumanTone;
+  verdictHeadline: string;
+  dailyGuidance: string;
+  baselineCaption: string;
+  sleepTakeaway: string;
+  sleepQualityHeadline: string;
   sleepDurationMin: number;
+  sleepDurationVerdict: string;
   timeInBedMin: number;
   bedtimeLabel: string;
   waketimeLabel: string;
   /** Clock minute offset from 00:00 (e.g., 22:45 = 1365) */
   startClockMin: number;
   efficiencyPct: number;
+  heartCalmLabel: string;
+  relaxLevelLabel: string;
   hrvMs: number;
   hrvDeltaMs: number;
   rhrBpm: number;
@@ -54,6 +78,7 @@ export interface NightRecord {
   stages: StageBreakdown[];
   hypnogram: HypnogramSegment[];
   insights: SleepInsight[];
+  metricDetails: PlainMetricDetail[];
   defaultNote: string;
 }
 
@@ -75,19 +100,21 @@ export interface HeartTrendPoint {
   hrvMs: number;
   rhrBpm: number;
   baselineHrv: number;
+  baselineRhr: number;
 }
 
-export interface BiometricAnomaly {
+export interface HeartHighlight {
   id: string;
   code: string;
   title: string;
-  timestamp: string;
-  severity: 'ok' | 'warn' | 'bad';
+  whenLabel: string;
+  tone: HumanTone;
   statusLabel: string;
-  deltaLabel: string;
+  plainSummary: string;
   metricSummary: string;
-  context: string;
-  recommendation: string;
+  baselineComparison: string;
+  whyItHappened: string;
+  nextStep: string;
 }
 
 export interface HabitItem {
@@ -101,10 +128,18 @@ export const STAGE_META: Record<
   SleepStage,
   { label: string; color: string; rowIndex: number }
 > = {
-  awake: { label: 'Thức', color: '#D9A45B', rowIndex: 0 },
-  rem: { label: 'REM', color: '#58B894', rowIndex: 1 },
-  light: { label: 'Ngủ nông', color: '#7E8DA2', rowIndex: 2 },
+  awake: { label: 'Tỉnh giấc', color: '#D9A45B', rowIndex: 0 },
+  rem: { label: 'Ngủ mơ', color: '#58B894', rowIndex: 1 },
+  light: { label: 'Ngủ nhẹ', color: '#7E8DA2', rowIndex: 2 },
   deep: { label: 'Ngủ sâu', color: '#4C7CA8', rowIndex: 3 },
+};
+
+export const PERSONAL_BASELINES = {
+  sleepTargetMin: 450, // 7g 30p
+  rhrLow: 52,
+  rhrHigh: 57,
+  hrvLow: 58,
+  hrvHigh: 69,
 };
 
 export function formatDuration(totalMin: number): string {
@@ -115,14 +150,14 @@ export function formatDuration(totalMin: number): string {
   return `${h}g ${String(m).padStart(2, '0')}p`;
 }
 
-export function formatSignedMin(deltaMin: number): string {
-  if (deltaMin === 0) return '0p';
-  const sign = deltaMin > 0 ? '+' : '-';
-  return `${sign}${formatDuration(Math.abs(deltaMin))}`;
+export function formatDeltaHuman(deltaMin: number): string {
+  if (deltaMin === 0) return 'Đúng mục tiêu';
+  if (deltaMin > 0) return `Dư ${formatDuration(deltaMin)}`;
+  return `Thiếu ${formatDuration(Math.abs(deltaMin))}`;
 }
 
 export function formatClockFromOffset(startClockMin: number, offsetMin: number): string {
-  const wrapped = ((startClockMin + offsetMin) % 1440 + 1440) % 1440;
+  const wrapped = (((startClockMin + offsetMin) % 1440) + 1440) % 1440;
   const h = Math.floor(wrapped / 60);
   const m = wrapped % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
@@ -131,20 +166,20 @@ export function formatClockFromOffset(startClockMin: number, offsetMin: number):
 export const DEFAULT_HABITS: HabitItem[] = [
   {
     id: 'no-caffeine',
-    label: 'Không caffeine sau 14:00',
-    detail: 'Giảm thời gian trễ vào giấc 16 phút',
+    label: 'Ngừng cà phê sau 14:00',
+    detail: 'Dễ chìm vào giấc hơn buổi tối',
     defaultDone: true,
   },
   {
     id: 'stretch-15',
-    label: 'Giãn cơ 15 phút',
-    detail: 'Hạ nhịp nghỉ đầu giấc xuống 54 bpm',
+    label: 'Giãn cơ nhẹ 15 phút',
+    detail: 'Giúp cơ thể thả lỏng trước khi ngủ',
     defaultDone: true,
   },
   {
     id: 'cool-room',
-    label: 'Phòng ngủ 22°C',
-    detail: 'Tăng tỷ lệ ngủ sâu chu kỳ 1–2',
+    label: 'Giữ phòng mát khoảng 22°C',
+    detail: 'Ngủ sâu lâu hơn trong nửa đầu đêm',
     defaultDone: false,
   },
 ];
@@ -153,17 +188,27 @@ export const NIGHT_RECORDS: NightRecord[] = [
   {
     id: '2026-12-24',
     selectorLabel: 'Đêm qua · 24/12',
+    shortPillLabel: 'Đêm qua',
     shortDate: '24/12',
-    dateFull: 'Thứ Năm, 24/12/2026',
+    dateFull: 'Thứ Năm, 24/12',
     readinessScore: 86,
-    readinessStatus: 'Ổn định',
-    readinessTone: 'accent',
+    baselinePositionPct: 68,
+    readinessBadge: 'Trong vùng ổn định',
+    readinessTone: 'sage',
+    verdictHeadline: 'Sáng nay cơ thể đủ sức',
+    dailyGuidance: 'Phù hợp làm việc tập trung và vận động nhẹ nhàng.',
+    baselineCaption: 'Nằm gọn trong vùng ổn định quen thuộc của bạn',
+    sleepTakeaway: 'Ngủ sâu tốt, ít thức giấc giữa đêm',
+    sleepQualityHeadline: 'Ngủ sâu đủ để phục hồi sức lực',
     sleepDurationMin: 462,
+    sleepDurationVerdict: 'Đủ giấc',
     timeInBedMin: 465,
     bedtimeLabel: '22:45',
     waketimeLabel: '06:30',
     startClockMin: 22 * 60 + 45,
     efficiencyPct: 94,
+    heartCalmLabel: 'Êm dịu',
+    relaxLevelLabel: 'Thoải mái',
     hrvMs: 68,
     hrvDeltaMs: 6,
     rhrBpm: 54,
@@ -172,10 +217,10 @@ export const NIGHT_RECORDS: NightRecord[] = [
     spo2Pct: 98,
     respiratoryRate: 13.8,
     stages: [
-      { stage: 'deep', label: 'Ngủ sâu', minutes: 114, percent: 25, targetHint: 'Chuẩn 20–25%' },
-      { stage: 'rem', label: 'REM', minutes: 108, percent: 23, targetHint: 'Chuẩn 20–25%' },
-      { stage: 'light', label: 'Ngủ nông', minutes: 222, percent: 48, targetHint: 'Ổn định' },
-      { stage: 'awake', label: 'Thức', minutes: 18, percent: 4, targetHint: 'Thấp < 6%' },
+      { stage: 'deep', label: 'Ngủ sâu', roleHint: 'Hồi sức cơ thể', minutes: 114, percent: 25, statusNote: 'Rất tốt' },
+      { stage: 'rem', label: 'Ngủ mơ', roleHint: 'Tốt cho trí nhớ', minutes: 108, percent: 23, statusNote: 'Cân đối' },
+      { stage: 'light', label: 'Ngủ nhẹ', roleHint: 'Nghỉ ngơi đều', minutes: 222, percent: 48, statusNote: 'Bình thường' },
+      { stage: 'awake', label: 'Tỉnh giấc', roleHint: 'Rất ngắn', minutes: 18, percent: 4, statusNote: 'Ít bị ngắt' },
     ],
     hypnogram: [
       { startMin: 0, endMin: 12, stage: 'awake', hr: 63, hrv: 48 },
@@ -198,43 +243,91 @@ export const NIGHT_RECORDS: NightRecord[] = [
     ],
     insights: [
       {
-        id: 'circadian',
-        title: 'Nhịp sinh học ổn định',
-        metric: 'Lệch +12p',
-        summary: 'Giờ lên giường 22:45 khớp sát cửa sổ tiết melatonin cá nhân.',
-        guidance: 'Duy trì khung 22:30–23:00 để giữ HRV trung bình trên 65 ms.',
+        id: 'bedtime-rhythm',
+        title: 'Đi ngủ sát giờ quen thuộc',
+        metric: '22:45',
+        summary: 'Bạn lên giường gần đúng khung giờ thường ngày nên chìm vào giấc khá nhanh.',
+        guidance: 'Giữ thói quen ngủ khoảng 22:30–23:00 giúp sáng hôm sau dậy nhẹ đầu hơn.',
       },
       {
         id: 'deep-window',
-        title: 'Phục hồi cơ bắp chu kỳ đầu',
-        metric: '1g 54p sâu',
-        summary: '80% giấc ngủ sâu hoàn thành trước 02:30, nhịp tim chạm đáy sớm lúc 01:55.',
-        guidance: 'Đủ nền phục hồi cho buổi chạy nhịp độ vừa trong ngày.',
+        title: 'Ngủ sâu trọn nửa đầu đêm',
+        metric: '1g 54p',
+        summary: 'Phần lớn giấc ngủ sâu diễn ra trước 02:30, giúp cơ bắp và tinh thần được thả lỏng.',
+        guidance: 'Hôm nay đủ sức cho một buổi chạy bộ nhẹ hoặc tập sức bền vừa phải.',
       },
       {
-        id: 'micro-arousal',
-        title: 'Thức giấc vi mô rất thấp',
-        metric: '18p · 4%',
-        summary: 'Chỉ ghi nhận một lần tỉnh ngắn 6 phút vào 02:53 rồi quay lại giấc nhanh.',
-        guidance: 'Không cần điều chỉnh nhiệt độ phòng ngủ hiện tại.',
+        id: 'quiet-night',
+        title: 'Gần như không tỉnh giữa đêm',
+        metric: '18p tỉnh',
+        summary: 'Bạn chỉ tỉnh nhẹ khoảng 6 phút lúc gần 3 giờ sáng rồi ngủ tiếp ngay.',
+        guidance: 'Nhiệt độ và không gian phòng hiện tại đang rất dễ chịu.',
       },
     ],
-    defaultNote: 'Đọc sách giấy 20 phút trước khi tắt đèn, dậy tỉnh táo không cần báo thức phụ.',
+    metricDetails: [
+      {
+        id: 'rhr',
+        humanLabel: 'Nhịp tim khi ngủ',
+        technicalTag: 'RHR',
+        valueText: '54 nhịp/phút',
+        comparisonText: 'Êm hơn thường lệ 2 nhịp',
+        inRange: true,
+        whyItMatters: 'Nhịp tim hạ thấp và đều khi ngủ cho thấy cơ thể thật sự được nghỉ ngơi, không phải gồng sức.',
+      },
+      {
+        id: 'hrv',
+        humanLabel: 'Độ thư giãn cơ thể',
+        technicalTag: 'HRV',
+        valueText: '68 ms',
+        comparisonText: 'Trong vùng tốt của bạn (58–69 ms)',
+        inRange: true,
+        whyItMatters: 'Khoảng cách giữa các nhịp tim linh hoạt hơn khi bạn bớt căng thẳng và hồi sức nhanh.',
+      },
+      {
+        id: 'efficiency',
+        humanLabel: 'Độ liền mạch giấc ngủ',
+        technicalTag: 'Hiệu suất',
+        valueText: '94%',
+        comparisonText: 'Ngủ thật 7g 42p trên 7g 45p nằm giường',
+        inRange: true,
+        whyItMatters: 'Tỷ lệ thời gian thật sự ngủ trên tổng lúc nằm — trên 85% nghĩa là bạn ít trằn trọc.',
+      },
+      {
+        id: 'breath-temp',
+        humanLabel: 'Hơi thở & thân nhiệt da',
+        technicalTag: 'Oxy 98%',
+        valueText: '13.8 lần/phút · -0.1°C',
+        comparisonText: 'Đều đặn suốt đêm',
+        inRange: true,
+        whyItMatters: 'Hơi thở đều và nhiệt độ ổn định giúp nhận biết sớm khi cơ thể sắp mệt hoặc cảm nhẹ.',
+      },
+    ],
+    defaultNote: 'Đọc sách giấy 20 phút trước khi tắt đèn, sáng dậy tỉnh táo không cần báo thức phụ.',
   },
   {
     id: '2026-12-23',
-    selectorLabel: '23/12 · Tối ưu',
+    selectorLabel: 'Thứ Tư · 23/12',
+    shortPillLabel: '23/12',
     shortDate: '23/12',
-    dateFull: 'Thứ Tư, 23/12/2026',
+    dateFull: 'Thứ Tư, 23/12',
     readinessScore: 91,
-    readinessStatus: 'Tối ưu',
+    baselinePositionPct: 88,
+    readinessBadge: 'Sung sức',
     readinessTone: 'sage',
+    verdictHeadline: 'Bạn tràn đầy năng lượng',
+    dailyGuidance: 'Cơ thể hồi phục rất tốt — phù hợp cho buổi tập mạnh hoặc việc cần tập trung sâu.',
+    baselineCaption: 'Cao hơn mức trung bình hằng ngày của bạn',
+    sleepTakeaway: 'Ngủ liền mạch suốt 8 tiếng, không tỉnh giữa đêm',
+    sleepQualityHeadline: 'Giấc ngủ trọn vẹn nhất tuần qua',
     sleepDurationMin: 488,
+    sleepDurationVerdict: 'Rất đủ giấc',
     timeInBedMin: 495,
     bedtimeLabel: '22:30',
     waketimeLabel: '06:45',
     startClockMin: 22 * 60 + 30,
     efficiencyPct: 96,
+    heartCalmLabel: 'Rất êm',
+    relaxLevelLabel: 'Thư thái',
     hrvMs: 74,
     hrvDeltaMs: 12,
     rhrBpm: 52,
@@ -243,10 +336,10 @@ export const NIGHT_RECORDS: NightRecord[] = [
     spo2Pct: 99,
     respiratoryRate: 13.4,
     stages: [
-      { stage: 'deep', label: 'Ngủ sâu', minutes: 126, percent: 26, targetHint: 'Vượt chuẩn' },
-      { stage: 'rem', label: 'REM', minutes: 118, percent: 24, targetHint: 'Chuẩn 20–25%' },
-      { stage: 'light', label: 'Ngủ nông', minutes: 229, percent: 47, targetHint: 'Ổn định' },
-      { stage: 'awake', label: 'Thức', minutes: 15, percent: 3, targetHint: 'Rất thấp' },
+      { stage: 'deep', label: 'Ngủ sâu', roleHint: 'Hồi sức cơ thể', minutes: 126, percent: 26, statusNote: 'Dồi dào' },
+      { stage: 'rem', label: 'Ngủ mơ', roleHint: 'Tốt cho trí nhớ', minutes: 118, percent: 24, statusNote: 'Cân đối' },
+      { stage: 'light', label: 'Ngủ nhẹ', roleHint: 'Nghỉ ngơi đều', minutes: 229, percent: 47, statusNote: 'Bình thường' },
+      { stage: 'awake', label: 'Tỉnh giấc', roleHint: 'Hầu như không', minutes: 15, percent: 3, statusNote: 'Liền mạch' },
     ],
     hypnogram: [
       { startMin: 0, endMin: 9, stage: 'awake', hr: 60, hrv: 54 },
@@ -268,36 +361,84 @@ export const NIGHT_RECORDS: NightRecord[] = [
     ],
     insights: [
       {
-        id: 'peak-hrv',
-        title: 'Biến thiên HRV đạt đỉnh tuần',
-        metric: '74 ms · +12',
-        summary: 'Hệ phó giao cảm chiếm ưu thế liên tục suốt 5 chu kỳ ngủ hoàn chỉnh.',
-        guidance: 'Phù hợp cho bài tập cường độ cao hoặc lịch làm việc đòi hỏi tập trung sâu.',
+        id: 'peak-relax',
+        title: 'Cơ thể thả lỏng tốt nhất tuần',
+        metric: 'Rất êm',
+        summary: 'Nhịp tim hạ sớm ngay sau khi ngủ và giữ trạng thái êm dịu suốt cả đêm.',
+        guidance: 'Ngày lý tưởng để tập luyện sung sức hoặc xử lý việc quan trọng.',
       },
       {
-        id: 'early-nadir',
-        title: 'Đáy nhịp tim đạt sớm',
-        metric: '52 bpm lúc 01:10',
-        summary: 'Bữa tối kết thúc sớm trước 19:15 giúp tim hạ tải ngay trong chu kỳ 1.',
-        guidance: 'Giữ khoảng cách tối thiểu 3 giờ giữa bữa tối và giờ đi ngủ.',
+        id: 'early-dinner',
+        title: 'Ăn tối sớm giúp tim nghỉ nhanh',
+        metric: '52 nhịp/p',
+        summary: 'Bữa tối xong sớm trước 19:15 giúp dạ dày nhẹ nhàng trước khi lên giường.',
+        guidance: 'Nên ăn tối xong cách giờ đi ngủ ít nhất 3 tiếng.',
       },
     ],
-    defaultNote: 'Ăn tối sớm lúc 19:00, đi bộ nhẹ 20 phút, ngủ liền mạch đến sáng.',
+    metricDetails: [
+      {
+        id: 'rhr',
+        humanLabel: 'Nhịp tim khi ngủ',
+        technicalTag: 'RHR',
+        valueText: '52 nhịp/phút',
+        comparisonText: 'Êm hơn thường lệ 4 nhịp',
+        inRange: true,
+        whyItMatters: 'Nhịp tim thấp hơn mức quen cho thấy tim được nghỉ ngơi sâu và hồi sức rất nhanh.',
+      },
+      {
+        id: 'hrv',
+        humanLabel: 'Độ thư giãn cơ thể',
+        technicalTag: 'HRV',
+        valueText: '74 ms',
+        comparisonText: 'Cao hơn vùng quen (+12 ms)',
+        inRange: true,
+        whyItMatters: 'Mức thư giãn cao phản ánh cơ thể sẵn sàng tiếp nhận vận động hoặc áp lực công việc.',
+      },
+      {
+        id: 'efficiency',
+        humanLabel: 'Độ liền mạch giấc ngủ',
+        technicalTag: 'Hiệu suất',
+        valueText: '96%',
+        comparisonText: 'Ngủ thật 8g 08p, gần như không tỉnh',
+        inRange: true,
+        whyItMatters: 'Giấc ngủ liền mạch giúp bạn thức dậy sảng khoái dù không cần ngủ nướng thêm.',
+      },
+      {
+        id: 'breath-temp',
+        humanLabel: 'Hơi thở & thân nhiệt da',
+        technicalTag: 'Oxy 99%',
+        valueText: '13.4 lần/phút · 0.0°C',
+        comparisonText: 'Rất ổn định',
+        inRange: true,
+        whyItMatters: 'Nhịp thở chậm đều và nhiệt độ cân bằng là dấu hiệu sức khỏe nền vững vàng.',
+      },
+    ],
+    defaultNote: 'Ăn tối sớm lúc 19:00, đi bộ nhẹ 20 phút, ngủ một mạch tới sáng.',
   },
   {
     id: '2026-12-22',
-    selectorLabel: '22/12 · Thiếu ngủ',
+    selectorLabel: 'Thứ Ba · 22/12',
+    shortPillLabel: '22/12',
     shortDate: '22/12',
-    dateFull: 'Thứ Ba, 22/12/2026',
+    dateFull: 'Thứ Ba, 22/12',
     readinessScore: 64,
-    readinessStatus: 'Cần phục hồi',
-    readinessTone: 'danger',
+    baselinePositionPct: 28,
+    readinessBadge: 'Nên nghỉ thêm',
+    readinessTone: 'accent',
+    verdictHeadline: 'Hôm nay nên đi chậm lại',
+    dailyGuidance: 'Đêm qua ngủ ít hơn thường lệ — ưu tiên việc nhẹ và lên giường sớm tối nay.',
+    baselineCaption: 'Thấp hơn một chút so với vùng ổn định của bạn',
+    sleepTakeaway: 'Ngủ muộn và tỉnh giữa chừng một lần',
+    sleepQualityHeadline: 'Giấc ngủ ngắn, thiếu khoảng ngủ sâu',
     sleepDurationMin: 354,
+    sleepDurationVerdict: 'Hơi thiếu ngủ',
     timeInBedMin: 375,
     bedtimeLabel: '00:15',
     waketimeLabel: '06:30',
     startClockMin: 15,
     efficiencyPct: 86,
+    heartCalmLabel: 'Hơi nhanh',
+    relaxLevelLabel: 'Hơi căng',
     hrvMs: 51,
     hrvDeltaMs: -11,
     rhrBpm: 61,
@@ -306,10 +447,10 @@ export const NIGHT_RECORDS: NightRecord[] = [
     spo2Pct: 97,
     respiratoryRate: 15.1,
     stages: [
-      { stage: 'deep', label: 'Ngủ sâu', minutes: 66, percent: 19, targetHint: 'Thiếu nhẹ' },
-      { stage: 'rem', label: 'REM', minutes: 64, percent: 18, targetHint: 'Thiếu nhẹ' },
-      { stage: 'light', label: 'Ngủ nông', minutes: 194, percent: 55, targetHint: 'Tăng nhẹ' },
-      { stage: 'awake', label: 'Thức', minutes: 30, percent: 8, targetHint: 'Ngắt quãng' },
+      { stage: 'deep', label: 'Ngủ sâu', roleHint: 'Hồi sức cơ thể', minutes: 66, percent: 19, statusNote: 'Hơi ít' },
+      { stage: 'rem', label: 'Ngủ mơ', roleHint: 'Tốt cho trí nhớ', minutes: 64, percent: 18, statusNote: 'Hơi ít' },
+      { stage: 'light', label: 'Ngủ nhẹ', roleHint: 'Nghỉ ngơi đều', minutes: 194, percent: 55, statusNote: 'Nhiều hơn thường' },
+      { stage: 'awake', label: 'Tỉnh giấc', roleHint: 'Ngắt quãng nhẹ', minutes: 30, percent: 8, statusNote: 'Trằn trọc' },
     ],
     hypnogram: [
       { startMin: 0, endMin: 18, stage: 'awake', hr: 69, hrv: 41 },
@@ -328,20 +469,58 @@ export const NIGHT_RECORDS: NightRecord[] = [
     insights: [
       {
         id: 'late-onset',
-        title: 'Đi ngủ trễ 90 phút',
-        metric: 'Nợ ngủ -1g 36p',
-        summary: 'Vào giấc lúc 00:15 làm cắt ngắn chu kỳ REM cuối sáng và kéo nhiệt độ nền tăng +0.4°C.',
-        guidance: 'Ưu tiên ngủ bù sớm hơn 45 phút tối nay, tránh bài tập cường độ cao.',
+        title: 'Đi ngủ trễ hơn thường lệ 1g 30p',
+        metric: '00:15',
+        summary: 'Lên giường sau nửa đêm làm rút ngắn khoảng ngủ sâu và khiến cơ thể hơi ấm hơn.',
+        guidance: 'Tối nay thử tắt màn hình trước 22:00 để ngủ bù sớm khoảng 45 phút nhé.',
       },
       {
-        id: 'rhr-elevated',
-        title: 'Nhịp nghỉ tăng +5 bpm',
-        metric: '61 bpm · HRV 51 ms',
-        summary: 'Tim duy trì mức cao suốt nửa đầu đêm do hoàn thành báo cáo khuya.',
-        guidance: 'Bổ sung nước điện giải và hạn chế màn hình xanh sau 21:30.',
+        id: 'heart-working',
+        title: 'Tim đập hơi nhanh nửa đầu đêm',
+        metric: '61 nhịp/p',
+        summary: 'Làm việc khuya và uống trà buổi chiều khiến cơ thể mất nhiều thời gian để dịu lại.',
+        guidance: 'Uống đủ nước trong ngày và chọn đi bộ nhẹ thay vì tập nặng.',
       },
     ],
-    defaultNote: 'Hoàn tất bản phát hành muộn, uống trà đen lúc 16:30 nên khó vào giấc.',
+    metricDetails: [
+      {
+        id: 'rhr',
+        humanLabel: 'Nhịp tim khi ngủ',
+        technicalTag: 'RHR',
+        valueText: '61 nhịp/phút',
+        comparisonText: 'Nhanh hơn thường lệ 5 nhịp',
+        inRange: false,
+        whyItMatters: 'Khi ngủ muộn hoặc căng thẳng cuối ngày, tim cần làm việc nhiều hơn vào đầu giấc — hoàn toàn bình thường nếu chỉ diễn ra 1 đêm.',
+      },
+      {
+        id: 'hrv',
+        humanLabel: 'Độ thư giãn cơ thể',
+        technicalTag: 'HRV',
+        valueText: '51 ms',
+        comparisonText: 'Thấp hơn vùng quen một chút',
+        inRange: false,
+        whyItMatters: 'Mức này chỉ nhắc bạn rằng cơ thể đang cần nghỉ ngơi thêm để hồi lại năng lượng.',
+      },
+      {
+        id: 'efficiency',
+        humanLabel: 'Độ liền mạch giấc ngủ',
+        technicalTag: 'Hiệu suất',
+        valueText: '86%',
+        comparisonText: 'Ngủ thật 5g 54p, trằn trọc đầu giấc',
+        inRange: true,
+        whyItMatters: 'Bạn vẫn ngủ tương đối sâu sau khi vào giấc, chỉ cần thêm tổng thời lượng ngủ.',
+      },
+      {
+        id: 'breath-temp',
+        humanLabel: 'Hơi thở & thân nhiệt da',
+        technicalTag: 'Oxy 97%',
+        valueText: '15.1 lần/phút · +0.4°C',
+        comparisonText: 'Ấm nhẹ hơn mức thường ngày',
+        inRange: false,
+        whyItMatters: 'Thân nhiệt hơi nhích lên hay gặp sau đêm thức khuya — nếu ngủ bù đủ sẽ tự hạ lại.',
+      },
+    ],
+    defaultNote: 'Hoàn tất việc muộn, uống trà đen lúc 16:30 nên khó chìm vào giấc.',
   },
 ];
 
@@ -356,89 +535,94 @@ export const SEVEN_DAY_SLEEP: SevenDaySleepPoint[] = [
 ];
 
 export const HEART_TREND_7D: HeartTrendPoint[] = [
-  { label: '18/12', fullDate: 'Thứ Hai, 18/12', hrvMs: 63, rhrBpm: 56, baselineHrv: 62 },
-  { label: '19/12', fullDate: 'Thứ Ba, 19/12', hrvMs: 59, rhrBpm: 57, baselineHrv: 62 },
-  { label: '20/12', fullDate: 'Thứ Tư, 20/12', hrvMs: 67, rhrBpm: 55, baselineHrv: 62 },
-  { label: '21/12', fullDate: 'Thứ Năm, 21/12', hrvMs: 65, rhrBpm: 55, baselineHrv: 62 },
-  { label: '22/12', fullDate: 'Thứ Sáu, 22/12', hrvMs: 51, rhrBpm: 61, baselineHrv: 62 },
-  { label: '23/12', fullDate: 'Thứ Bảy, 23/12', hrvMs: 74, rhrBpm: 52, baselineHrv: 62 },
-  { label: '24/12', fullDate: 'Chủ Nhật, 24/12', hrvMs: 68, rhrBpm: 54, baselineHrv: 62 },
+  { label: '18/12', fullDate: 'Thứ Hai, 18/12', hrvMs: 63, rhrBpm: 56, baselineHrv: 62, baselineRhr: 55 },
+  { label: '19/12', fullDate: 'Thứ Ba, 19/12', hrvMs: 59, rhrBpm: 57, baselineHrv: 62, baselineRhr: 55 },
+  { label: '20/12', fullDate: 'Thứ Tư, 20/12', hrvMs: 67, rhrBpm: 55, baselineHrv: 62, baselineRhr: 55 },
+  { label: '21/12', fullDate: 'Thứ Năm, 21/12', hrvMs: 65, rhrBpm: 55, baselineHrv: 62, baselineRhr: 55 },
+  { label: '22/12', fullDate: 'Thứ Sáu, 22/12', hrvMs: 51, rhrBpm: 61, baselineHrv: 62, baselineRhr: 55 },
+  { label: '23/12', fullDate: 'Thứ Bảy, 23/12', hrvMs: 74, rhrBpm: 52, baselineHrv: 62, baselineRhr: 55 },
+  { label: '24/12', fullDate: 'Chủ Nhật, 24/12', hrvMs: 68, rhrBpm: 54, baselineHrv: 62, baselineRhr: 55 },
 ];
 
 export const HEART_TREND_30D: HeartTrendPoint[] = [
-  { label: '25/11', fullDate: '25/11/2026', hrvMs: 58, rhrBpm: 58, baselineHrv: 61 },
-  { label: '28/11', fullDate: '28/11/2026', hrvMs: 61, rhrBpm: 57, baselineHrv: 61 },
-  { label: '01/12', fullDate: '01/12/2026', hrvMs: 64, rhrBpm: 56, baselineHrv: 61 },
-  { label: '04/12', fullDate: '04/12/2026', hrvMs: 60, rhrBpm: 57, baselineHrv: 61 },
-  { label: '07/12', fullDate: '07/12/2026', hrvMs: 66, rhrBpm: 55, baselineHrv: 62 },
-  { label: '10/12', fullDate: '10/12/2026', hrvMs: 63, rhrBpm: 56, baselineHrv: 62 },
-  { label: '13/12', fullDate: '13/12/2026', hrvMs: 69, rhrBpm: 54, baselineHrv: 62 },
-  { label: '16/12', fullDate: '16/12/2026', hrvMs: 62, rhrBpm: 56, baselineHrv: 62 },
-  { label: '19/12', fullDate: '19/12/2026', hrvMs: 59, rhrBpm: 57, baselineHrv: 62 },
-  { label: '22/12', fullDate: '22/12/2026', hrvMs: 51, rhrBpm: 61, baselineHrv: 62 },
-  { label: '23/12', fullDate: '23/12/2026', hrvMs: 74, rhrBpm: 52, baselineHrv: 62 },
-  { label: '24/12', fullDate: '24/12/2026', hrvMs: 68, rhrBpm: 54, baselineHrv: 62 },
+  { label: '25/11', fullDate: '25/11/2026', hrvMs: 58, rhrBpm: 58, baselineHrv: 61, baselineRhr: 56 },
+  { label: '28/11', fullDate: '28/11/2026', hrvMs: 61, rhrBpm: 57, baselineHrv: 61, baselineRhr: 56 },
+  { label: '01/12', fullDate: '01/12/2026', hrvMs: 64, rhrBpm: 56, baselineHrv: 61, baselineRhr: 56 },
+  { label: '04/12', fullDate: '04/12/2026', hrvMs: 60, rhrBpm: 57, baselineHrv: 61, baselineRhr: 56 },
+  { label: '07/12', fullDate: '07/12/2026', hrvMs: 66, rhrBpm: 55, baselineHrv: 62, baselineRhr: 55 },
+  { label: '10/12', fullDate: '10/12/2026', hrvMs: 63, rhrBpm: 56, baselineHrv: 62, baselineRhr: 55 },
+  { label: '13/12', fullDate: '13/12/2026', hrvMs: 69, rhrBpm: 54, baselineHrv: 62, baselineRhr: 55 },
+  { label: '16/12', fullDate: '16/12/2026', hrvMs: 62, rhrBpm: 56, baselineHrv: 62, baselineRhr: 55 },
+  { label: '19/12', fullDate: '19/12/2026', hrvMs: 59, rhrBpm: 57, baselineHrv: 62, baselineRhr: 55 },
+  { label: '22/12', fullDate: '22/12/2026', hrvMs: 51, rhrBpm: 61, baselineHrv: 62, baselineRhr: 55 },
+  { label: '23/12', fullDate: '23/12/2026', hrvMs: 74, rhrBpm: 52, baselineHrv: 62, baselineRhr: 55 },
+  { label: '24/12', fullDate: '24/12/2026', hrvMs: 68, rhrBpm: 54, baselineHrv: 62, baselineRhr: 55 },
 ];
 
-export const BIOMETRIC_ANOMALIES: BiometricAnomaly[] = [
+export const HEART_HIGHLIGHTS: HeartHighlight[] = [
   {
-    id: 'anm-1',
-    code: 'BIO-2412-0155',
-    title: 'Đáy nhịp nghỉ ổn định sớm trong chu kỳ 2',
-    timestamp: '24/12 · 01:55',
-    severity: 'ok',
-    statusLabel: 'Ổn định',
-    deltaLabel: '-2 bpm',
-    metricSummary: '54 bpm · HRV 75 ms',
-    context: 'Nhịp tim đạt điểm thấp nhất sau 3 giờ 10 phút ngủ, cho thấy phục hồi phó giao cảm tốt.',
-    recommendation: 'Tiếp tục duy trì khung ăn tối trước 19:30 và thói quen giãn cơ nhẹ.',
+    id: 'hl-1',
+    code: 'NS-2412-0155',
+    title: 'Tim hạ nhịp sớm, ngủ rất êm',
+    whenLabel: 'Đêm qua · 01:55',
+    tone: 'sage',
+    statusLabel: 'Rất êm',
+    plainSummary: 'Nhịp tim hạ sớm sau khi vào giấc giúp sáng nay thức dậy nhẹ đầu.',
+    metricSummary: '54 nhịp/phút · Thư giãn 75 ms',
+    baselineComparison: 'Êm hơn thường lệ 2 nhịp/phút',
+    whyItHappened: 'Bạn ăn tối sớm và đi ngủ đúng giờ nên cơ thể nhanh chóng bước vào chế độ nghỉ sâu.',
+    nextStep: 'Tiếp tục giữ thói quen ăn tối trước 19:30 và giãn cơ nhẹ nhé.',
   },
   {
-    id: 'anm-2',
-    code: 'BIO-2212-0048',
-    title: 'Nhịp nghỉ tăng bất thường kèm căng thẳng giao cảm cuối ngày',
-    timestamp: '22/12 · 00:48',
-    severity: 'bad',
-    statusLabel: 'Cảnh báo',
-    deltaLabel: '+5 bpm',
-    metricSummary: '61 bpm · HRV 51 ms',
-    context: 'Biến thiên HRV giảm 11 ms so với nền 30 ngày (62 ms), thân nhiệt da tăng +0.4°C sau 00:15.',
-    recommendation: 'Giảm khối lượng vận động cường độ cao trong 24 giờ và đi ngủ trước 23:00.',
+    id: 'hl-2',
+    code: 'NS-2212-0048',
+    title: 'Đêm ngủ muộn, tim đập hơi nhanh',
+    whenLabel: '22/12 · 00:48',
+    tone: 'accent',
+    statusLabel: 'Cần nghỉ thêm',
+    plainSummary: 'Tim cần thêm thời gian để dịu xuống sau một buổi tối làm việc khuya.',
+    metricSummary: '61 nhịp/phút · Thư giãn 51 ms',
+    baselineComparison: 'Nhanh hơn thường lệ 5 nhịp/phút',
+    whyItHappened: 'Thức quá nửa đêm và uống trà chiều khiến cơ thể vẫn còn giữ nhịp tỉnh táo khi mới nằm.',
+    nextStep: 'Không đáng lo — chỉ cần ngủ sớm hơn 45 phút vào tối hôm sau là tim dịu lại ngay.',
   },
   {
-    id: 'anm-3',
-    code: 'BIO-2012-0412',
-    title: 'Chu kỳ thở đều & SpO2 duy trì ngưỡng tối ưu',
-    timestamp: '20/12 · 04:12',
-    severity: 'ok',
-    statusLabel: 'Ổn định',
-    deltaLabel: '0.0°C',
-    metricSummary: '13.6 nhịp/p · SpO2 99%',
-    context: 'Không ghi nhận dao động oxy máu hoặc gián đoạn hô hấp trong pha REM dài.',
-    recommendation: 'Hồ sơ hô hấp bình thường, không cần can thiệp lâm sàng.',
+    id: 'hl-3',
+    code: 'NS-2012-0412',
+    title: 'Hơi thở đều đặn suốt cả đêm',
+    whenLabel: '20/12 · 04:12',
+    tone: 'sage',
+    statusLabel: 'Bình thường',
+    plainSummary: 'Nhịp thở nhẹ nhàng và oxy trong máu giữ ổn định liên tục.',
+    metricSummary: '13.6 lần/phút · Oxy 99%',
+    baselineComparison: 'Đúng trong vùng ổn định của bạn',
+    whyItHappened: 'Đường thở thông thoáng và phòng ngủ đủ mát giúp bạn hít thở đều suốt giấc mơ.',
+    nextStep: 'Mọi thứ đều tốt, bạn không cần thay đổi gì.',
   },
   {
-    id: 'anm-4',
-    code: 'BIO-1912-0220',
-    title: 'Dao động HRV nhẹ sau buổi chạy biến tốc chiều muộn',
-    timestamp: '19/12 · 02:20',
-    severity: 'warn',
-    statusLabel: 'Theo dõi',
-    deltaLabel: '-3 ms',
-    metricSummary: '59 ms · 57 bpm',
-    context: 'Phục hồi hệ thần kinh tự chủ chậm hơn 45 phút so với nền trung bình khi tập sau 18:30.',
-    recommendation: 'Dịch lịch tập cường độ cao lên trước 17:30 hoặc thêm 10 phút thở chậm sau tập.',
+    id: 'hl-4',
+    code: 'NS-1912-0220',
+    title: 'Cơ thể hồi chậm sau buổi chạy tối',
+    whenLabel: '19/12 · 02:20',
+    tone: 'neutral',
+    statusLabel: 'Hơi mệt nhẹ',
+    plainSummary: 'Tập thể dục sát giờ ngủ làm cơ thể mất thêm khoảng 45 phút để hạ nhiệt.',
+    metricSummary: '57 nhịp/phút · Thư giãn 59 ms',
+    baselineComparison: 'Sát rìa dưới vùng quen thuộc',
+    whyItHappened: 'Vận động cường độ cao sau 18:30 vẫn giữ nhịp tim hơi cao trong giờ đầu đi ngủ.',
+    nextStep: 'Thử dời giờ chạy lên trước 17:30 hoặc hít thở chậm 10 phút sau khi tập.',
   },
 ];
 
 export const DEVICE_PROFILE = {
   userName: 'Trần Minh Khôi',
-  memberTag: 'Nam · 32 tuổi · Mục tiêu 7g 30p',
+  memberTag: 'Mục tiêu ngủ 7g 30p · Ngủ khoảng 22:45',
   clinicianName: 'BS. Nguyễn Hoàng Bảo Châu — Phòng khám Giấc ngủ ĐH Y Dược',
-  deviceName: 'Nhịp Sâu Band S2',
+  deviceName: 'Vòng tay Nhịp Sâu S2',
   batteryPct: 74,
-  firmware: 'FW 3.4.2',
-  lastSyncLabel: '06:34 hôm nay',
+  batteryDaysLabel: 'Còn khoảng 5 ngày',
+  firmware: 'Phiên bản 3.4.2',
+  lastSyncLabel: 'Cập nhật lúc 06:34 sáng nay',
   serialNumber: 'NS-S2-8841-VN',
   healthExportId: 'HLTH-2412-907K',
 };

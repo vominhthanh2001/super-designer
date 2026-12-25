@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EVN_TIER_META, formatVnd } from '../data/smartHomeData';
 import type { HourlyEnergyPoint } from '../types';
 
@@ -7,25 +7,46 @@ interface EnergyChartCanvasProps {
   liveKw: number;
 }
 
-const PAD_LEFT = 34;
-const PAD_RIGHT = 32; // >= 28px contract to protect 23:00 label and right edge
-const PAD_TOP = 18;
-const PAD_BOTTOM = 28;
+const PAD_LEFT = 12;
+const PAD_RIGHT = 30;
+const PAD_TOP = 26;
+const PAD_BOTTOM = 26;
 
-export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, liveKw }) => {
+export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
+  data,
+  liveKw,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedHour, setSelectedHour] = useState<number>(19);
-  const [size, setSize] = useState({ width: 340, height: 196 });
+  const [size, setSize] = useState({ width: 340, height: 184 });
 
-  // Merge current live load lightly into the current active peak slot (20:00)
-  const mergedData = React.useMemo(() => {
-    return data.map((pt) =>
-      pt.hour === 20
-        ? { ...pt, kwh: Number(Math.max(0.15, liveKw).toFixed(2)) }
-        : pt
-    );
+  // Merge live load smoothly into the active evening hour (20:00)
+  const mergedData = useMemo(() => {
+    return data.map((pt) => {
+      const kwh =
+        pt.hour === 20 ? Number(Math.max(0.15, liveKw).toFixed(2)) : pt.kwh;
+      return {
+        ...pt,
+        kwh,
+        costVnd: Math.round(kwh * pt.rateVnd),
+      };
+    });
   }, [data, liveKw]);
+
+  const { avgCostVnd, peakPoint, takeawayHeadline } = useMemo(() => {
+    const total = mergedData.reduce((acc, p) => acc + p.costVnd, 0);
+    const avg = mergedData.length > 0 ? total / mergedData.length : 0;
+    const peak = mergedData.reduce(
+      (best, cur) => (cur.costVnd > best.costVnd ? cur : best),
+      mergedData[0]
+    );
+    const headline =
+      peak && peak.costVnd >= 5000
+        ? `Tốn tiền nhất lúc ${peak.hour}h–${peak.hour + 1}h vì trùng giờ điện đắt`
+        : `Tiền điện cả ngày nhẹ đều, cao nhất lúc ${peak?.hour ?? 19}h`;
+    return { avgCostVnd: avg, peakPoint: peak, takeawayHeadline: headline };
+  }, [mergedData]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -33,7 +54,7 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, live
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
       if (rect && rect.width > 0) {
-        setSize({ width: Math.floor(rect.width), height: 196 });
+        setSize({ width: Math.floor(rect.width), height: 184 });
       }
     });
     observer.observe(node);
@@ -57,65 +78,52 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, live
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
-    const plotH = Math.max(60, height - PAD_TOP - PAD_BOTTOM);
-    const maxKwh = Math.max(1.8, ...mergedData.map((d) => d.kwh)) * 1.12;
-    const maxRate = 5000;
+    const plotW = Math.max(120, width - PAD_LEFT - PAD_RIGHT);
+    const plotH = Math.max(70, height - PAD_TOP - PAD_BOTTOM);
+    const maxCost =
+      Math.max(2500, ...mergedData.map((d) => d.costVnd), avgCostVnd * 1.4) *
+      1.15;
 
-    // Horizontal calibrated grid rules + Y-axis labels
-    const ticks = [0, maxKwh * 0.5, maxKwh];
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
-    ctx.textBaseline = 'middle';
-
-    ticks.forEach((val, idx) => {
-      const y = PAD_TOP + plotH - (val / maxKwh) * plotH;
-      ctx.strokeStyle = idx === 0 ? 'rgba(18,26,29,0.16)' : 'rgba(18,26,29,0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(PAD_LEFT, Math.round(y) + 0.5);
-      ctx.lineTo(PAD_LEFT + plotW, Math.round(y) + 0.5);
-      ctx.stroke();
-
-      ctx.fillStyle = '#4F6167';
-      ctx.textAlign = 'right';
-      ctx.fillText(val.toFixed(1), PAD_LEFT - 6, y);
-    });
+    // Clean baseline only (zero horizontal gridline clutter)
+    const baseY = Math.round(PAD_TOP + plotH) + 0.5;
+    ctx.strokeStyle = 'rgba(27, 25, 23, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD_LEFT, baseY);
+    ctx.lineTo(PAD_LEFT + plotW, baseY);
+    ctx.stroke();
 
     const stepX = plotW / mergedData.length;
-    const barW = Math.max(5, Math.min(11, stepX * 0.62));
+    const barW = Math.max(6, Math.min(11, stepX * 0.64));
 
-    // Selected column highlight band
+    // Selected column gentle highlight band
     if (selectedHour >= 0 && selectedHour < mergedData.length) {
-      const selCenter = PAD_LEFT + selectedHour * stepX + stepX / 2;
-      ctx.fillStyle = 'rgba(37, 88, 123, 0.08)';
+      ctx.fillStyle = 'rgba(30, 94, 82, 0.08)';
       ctx.fillRect(
         PAD_LEFT + selectedHour * stepX,
         PAD_TOP,
         stepX,
         plotH
       );
-
-      ctx.strokeStyle = 'rgba(37, 88, 123, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(Math.round(selCenter) + 0.5, PAD_TOP);
-      ctx.lineTo(Math.round(selCenter) + 0.5, PAD_TOP + plotH);
-      ctx.stroke();
-      ctx.setLineDash([]);
     }
 
-    // Bars by EVN tariff tier
+    // Bars (single human metric: VND cost per hour)
     mergedData.forEach((pt, idx) => {
       const cx = PAD_LEFT + idx * stepX + stepX / 2;
-      const barH = Math.max(2, (pt.kwh / maxKwh) * plotH);
+      const barH = Math.max(3, (pt.costVnd / maxCost) * plotH);
       const x = cx - barW / 2;
       const y = PAD_TOP + plotH - barH;
       const isSelected = idx === selectedHour;
 
-      ctx.fillStyle = EVN_TIER_META[pt.tier].color;
-      ctx.globalAlpha = isSelected ? 1 : 0.82;
-      const r = Math.min(3, barW / 2, barH / 2);
+      ctx.fillStyle =
+        pt.tier === 'peak'
+          ? EVN_TIER_META.peak.color
+          : pt.tier === 'offpeak'
+            ? EVN_TIER_META.offpeak.color
+            : EVN_TIER_META.normal.color;
+      ctx.globalAlpha = isSelected ? 1 : 0.72;
+
+      const r = Math.min(3.5, barW / 2, barH / 2);
       ctx.beginPath();
       ctx.moveTo(x, y + barH);
       ctx.lineTo(x, y + r);
@@ -126,46 +134,53 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, live
       ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1;
+
+      if (isSelected) {
+        ctx.fillStyle = '#1B1917';
+        ctx.beginPath();
+        ctx.arc(cx, Math.max(PAD_TOP + 3, y - 6), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
-    // Tariff rate stepped curve overlay
-    ctx.strokeStyle = '#131B1E';
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = 'round';
+    // Single Reference Anchor: Average Hourly Cost Line (1-second high vs normal judgment)
+    const avgY =
+      Math.round(PAD_TOP + plotH - (avgCostVnd / maxCost) * plotH) + 0.5;
+    ctx.strokeStyle = 'rgba(27, 25, 23, 0.52)';
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([4, 4]);
     ctx.beginPath();
-    mergedData.forEach((pt, idx) => {
-      const cx = PAD_LEFT + idx * stepX + stepX / 2;
-      const y = PAD_TOP + plotH - (pt.rateVnd / maxRate) * (plotH * 0.92);
-      if (idx === 0) ctx.moveTo(cx, y);
-      else ctx.lineTo(cx, y);
-    });
+    ctx.moveTo(PAD_LEFT, avgY);
+    ctx.lineTo(PAD_LEFT + plotW, avgY);
     ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Active inspection point dot on tariff curve
-    const activePt = mergedData[selectedHour];
-    if (activePt) {
-      const cx = PAD_LEFT + selectedHour * stepX + stepX / 2;
-      const cy = PAD_TOP + plotH - (activePt.rateVnd / maxRate) * (plotH * 0.92);
-      ctx.fillStyle = '#FAFBFB';
-      ctx.strokeStyle = '#131B1E';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
+    // Calm inline label sitting cleanly above the single reference line
+    ctx.font = '600 10.5px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = '#4A453E';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(
+      `Trung bình ~${formatVnd(avgCostVnd)}/giờ`,
+      PAD_LEFT + 2,
+      Math.max(14, avgY - 4)
+    );
 
-    // X-axis labels (00:00, 06:00, 12:00, 18:00, 23:00 — safely inside padRight)
+    // Clean human X-axis hour markers
     const xTicks = [0, 6, 12, 18, 23];
-    ctx.fillStyle = '#4F6167';
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#635C53';
+    ctx.font = '500 10.5px "IBM Plex Mono", monospace';
     ctx.textBaseline = 'top';
     xTicks.forEach((hr) => {
       const cx = PAD_LEFT + hr * stepX + stepX / 2;
-      ctx.textAlign = hr === 0 ? 'left' : hr === 23 ? 'center' : 'center';
-      ctx.fillText(`${String(hr).padStart(2, '0')}:00`, hr === 0 ? PAD_LEFT : cx, PAD_TOP + plotH + 8);
+      ctx.textAlign = hr === 0 ? 'left' : 'center';
+      ctx.fillText(
+        `${hr}h`,
+        hr === 0 ? PAD_LEFT : cx,
+        PAD_TOP + plotH + 8
+      );
     });
-  }, [mergedData, selectedHour, size]);
+  }, [mergedData, avgCostVnd, selectedHour, size]);
 
   const pickHourFromClientX = useCallback(
     (clientX: number) => {
@@ -173,7 +188,7 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, live
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
       const relX = clientX - rect.left - PAD_LEFT;
-      const plotW = Math.max(80, rect.width - PAD_LEFT - PAD_RIGHT);
+      const plotW = Math.max(120, rect.width - PAD_LEFT - PAD_RIGHT);
       const ratio = Math.max(0, Math.min(0.999, relX / plotW));
       const idx = Math.floor(ratio * mergedData.length);
       setSelectedHour(idx);
@@ -181,73 +196,88 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({ data, live
     [mergedData.length]
   );
 
-  const inspected = mergedData[selectedHour] ?? mergedData[0];
-  const inspectedCost = inspected.kwh * inspected.rateVnd;
+  const inspected = mergedData[selectedHour] ?? peakPoint ?? mergedData[0];
+  const nextHourLabel = `${String((inspected.hour + 1) % 24).padStart(2, '0')}:00`;
 
   return (
-    <div className="rounded-2xl border border-line bg-elevated p-3.5 space-y-2.5">
-      {/* Inline calibrated inspector readout (never covers canvas) */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[12px] font-medium leading-[1.4] text-ink-2">
-            Biểu đồ 24 giờ &amp; bậc giá EVN
-          </p>
-          <p className="font-mono text-[15px] font-semibold leading-[1.35] tabular-nums text-ink">
-            {inspected.label} · {inspected.kwh.toFixed(2)} kWh
-          </p>
-        </div>
-        <div className="text-right">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium leading-[1.4] bg-surface text-ink"
-          >
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: EVN_TIER_META[inspected.tier].color }}
-              aria-hidden="true"
-            />
-            {EVN_TIER_META[inspected.tier].label}
-          </span>
-          <p className="mt-0.5 font-mono text-[12px] font-semibold tabular-nums text-accent">
-            {formatVnd(inspectedCost)}
-          </p>
-        </div>
+    <section
+      aria-label="Tiền điện theo từng giờ hôm nay"
+      className="space-y-3 rounded-2xl border border-line bg-elevated p-4"
+    >
+      {/* Declarative Takeaway Headline */}
+      <div className="space-y-1">
+        <h2 className="t-card-title text-[15px] font-semibold leading-[1.38] text-ink">
+          {takeawayHeadline}
+        </h2>
+        <p className="t-meta text-[12.5px] leading-[1.4] text-ink-2">
+          Chạm vào cột để xem tiền điện từng khung giờ
+        </p>
       </div>
 
-      {/* HiDPI Interactive Canvas */}
+      {/* Inline Tapped-Hour Readout (Zero Overlapping Tooltips) */}
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-surface/80 px-3 py-2">
+        <div>
+          <p className="font-mono text-[12px] font-medium leading-[1.4] tabular-nums text-ink-2">
+            {inspected.label} – {nextHourLabel}
+          </p>
+          <p className="font-mono text-[15px] font-semibold leading-[1.35] tabular-nums text-ink">
+            Khoảng {formatVnd(inspected.costVnd)}
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold leading-[1.4] ${
+            inspected.tier === 'peak'
+              ? 'bg-status-warn-bg text-status-warn-ink'
+              : 'bg-elevated text-ink-2 border border-line'
+          }`}
+        >
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: EVN_TIER_META[inspected.tier].color }}
+            aria-hidden="true"
+          />
+          {EVN_TIER_META[inspected.tier].label}
+        </span>
+      </div>
+
+      {/* HiDPI Single-Reference Interactive Chart */}
       <div ref={containerRef} className="w-full select-none">
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Biểu đồ điện năng 24 giờ, khung ${inspected.label} tiêu thụ ${inspected.kwh.toFixed(2)} kWh`}
+          aria-label={`Biểu đồ tiền điện theo giờ, khung ${inspected.label} khoảng ${formatVnd(inspected.costVnd)}`}
           onPointerDown={(e) => pickHourFromClientX(e.clientX)}
           onPointerMove={(e) => {
             if (e.pointerType === 'mouse' || e.buttons === 1) {
               pickHourFromClientX(e.clientX);
             }
           }}
-          className="block w-full cursor-crosshair touch-pan-y"
+          className="block w-full cursor-pointer touch-pan-y"
         />
       </div>
 
-      {/* Quiet Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] leading-[1.4] text-ink-2">
-        <div className="flex items-center gap-3">
-          {(['offpeak', 'normal', 'peak'] as const).map((tierKey) => (
-            <span key={tierKey} className="inline-flex items-center gap-1.5">
-              <span
-                className="h-2 w-2 rounded-sm"
-                style={{ backgroundColor: EVN_TIER_META[tierKey].color }}
-                aria-hidden="true"
-              />
-              {EVN_TIER_META[tierKey].label}
-            </span>
-          ))}
+      {/* Quiet 2-Cue Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[12px] leading-[1.4] text-ink-2">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-sm"
+              style={{ backgroundColor: EVN_TIER_META.normal.color }}
+              aria-hidden="true"
+            />
+            Giờ thường
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-sm"
+              style={{ backgroundColor: EVN_TIER_META.peak.color }}
+              aria-hidden="true"
+            />
+            Giờ điện đắt
+          </span>
         </div>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
-          <span className="h-[2px] w-3 bg-ink" aria-hidden="true" />
-          Đơn giá
-        </span>
+        <span className="text-[11.5px] text-ink-3">Đường đứt: Trung bình</span>
       </div>
-    </div>
+    </section>
   );
 };

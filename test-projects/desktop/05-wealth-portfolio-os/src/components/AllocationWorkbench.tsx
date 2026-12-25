@@ -30,7 +30,6 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
 
   const totalTargetPct = Object.values(draftTargets).reduce((s, v) => s + v, 0);
   const isTargetBalanced = totalTargetPct === 100;
-
   const hasChanges = groups.some((g) => draftTargets[g.id] !== g.targetPct);
 
   const handleSaveTargets = () => {
@@ -53,15 +52,15 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Left 8 columns: Target vs Actual Rebalancing Matrix */}
+      {/* Left 8 columns: Human-First Allocation & Rebalancing Planner */}
       <section className="lg:col-span-8 rounded-[10px] bg-surface border border-line specular-top p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
           <div>
             <h2 className="font-display text-sm sm:text-[15px] font-semibold leading-[1.35] text-ink-primary">
-              Ma trận Tái cân bằng Danh mục
+              Kế hoạch phân bổ & tái cân bằng quỹ
             </h2>
             <p className="text-xs leading-[1.4] text-ink-muted mt-0.5">
-              So sánh tỷ trọng thực tế và mục tiêu trên tổng {formatVnd(totalNetWorthVnd)}
+              Tổng danh mục {formatVnd(totalNetWorthVnd)} · Mục tiêu 100%
             </p>
           </div>
 
@@ -73,7 +72,7 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                   : 'bg-status-warn-bg text-status-warn border-status-warn-border'
               }`}
             >
-              Tổng mục tiêu: {totalTargetPct}%
+              Tổng: {totalTargetPct}%
             </span>
             {hasChanges && (
               <Button
@@ -92,10 +91,10 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
               disabled={isReadOnly || !isTargetBalanced || !hasChanges}
               title={
                 isReadOnly
-                  ? 'Chỉ dành cho chủ sở hữu'
+                  ? 'Đang bật chế độ chỉ xem'
                   : !isTargetBalanced
-                    ? 'Tổng mục tiêu phải bằng 100%'
-                    : 'Lưu tỷ trọng mục tiêu'
+                    ? 'Tổng tỷ lệ phải đúng 100%'
+                    : 'Lưu tỷ lệ mục tiêu'
               }
               icon={
                 isReadOnly ? (
@@ -118,21 +117,22 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
             const targetPct = draftTargets[group.id] ?? group.targetPct;
             const targetVnd = (totalNetWorthVnd * targetPct) / 100;
             const rebalanceDelta = targetVnd - subtotal;
+            const isBalanced = Math.abs(rebalanceDelta) < 15_000_000;
 
             return (
               <div key={group.id} className="py-4 first:pt-1 last:pb-1">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 rounded-[2px] shrink-0"
                         style={{ backgroundColor: group.barColor }}
                         aria-hidden="true"
                       />
-                      <span className="font-mono text-[11px] text-ink-muted">{group.shortCode}</span>
                       <h3 className="text-sm font-semibold text-ink-primary leading-[1.35]">
                         {group.name}
                       </h3>
+                      <span className="text-xs text-ink-muted">· {group.roleTag}</span>
                     </div>
                     <p className="mt-1 ml-1 pl-3 border-l border-line text-xs leading-[1.45] text-ink-muted">
                       {group.mandateNote}
@@ -149,9 +149,9 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                   </div>
                 </div>
 
-                {/* Visual bar + interactive target slider */}
+                {/* Proportional Bar + Target Slider + Plain Human Guidance */}
                 <div className="mt-3 ml-1 pl-3 border-l border-line grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
-                  <div className="sm:col-span-6 space-y-1.5">
+                  <div className="sm:col-span-5 space-y-1.5">
                     <div className="h-2 w-full rounded-[3px] bg-canvas overflow-hidden relative">
                       <div
                         className="h-full rounded-[3px]"
@@ -168,7 +168,7 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                     </div>
                     <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
                       <span>0%</span>
-                      <span>Điều chỉnh mục tiêu</span>
+                      <span>Mục tiêu {targetPct}%</span>
                       <span>60%</span>
                     </div>
                   </div>
@@ -195,19 +195,22 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                     </span>
                   </div>
 
-                  <div className="sm:col-span-3 text-right font-mono tabular-nums text-xs">
-                    <span className="text-ink-muted block text-[11px]">Lệnh đề xuất</span>
+                  <div className="sm:col-span-4 text-right text-xs">
+                    <span className="text-ink-muted block text-[11px]">Gợi ý hành động</span>
                     <span
-                      className={
-                        Math.abs(rebalanceDelta) < 10_000_000
+                      className={`font-mono tabular-nums ${
+                        isBalanced
                           ? 'text-ink-secondary'
                           : rebalanceDelta > 0
                             ? 'text-status-ok font-semibold'
                             : 'text-status-warn font-semibold'
-                      }
+                      }`}
                     >
-                      {rebalanceDelta > 0 ? 'Mua thêm ' : 'Hạ bớt '}
-                      {formatVndCompact(Math.abs(rebalanceDelta))}
+                      {isBalanced
+                        ? 'Đang sát mục tiêu'
+                        : rebalanceDelta > 0
+                          ? `Góp thêm ${formatVndCompact(rebalanceDelta)}`
+                          : `Giảm bớt ${formatVndCompact(Math.abs(rebalanceDelta))}`}
                     </span>
                   </div>
                 </div>
@@ -217,14 +220,14 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
         </div>
       </section>
 
-      {/* Right 4 columns: Custody & Yield Directory */}
+      {/* Right 4 columns: Accounts & Expected Annual Yield (quiet hover-revealed copy) */}
       <aside className="lg:col-span-4 rounded-[10px] bg-surface border border-line specular-top p-4 sm:p-5 space-y-4">
         <div className="border-b border-line pb-3">
           <h2 className="font-display text-sm sm:text-[15px] font-semibold leading-[1.35] text-ink-primary">
-            Danh bạ Lưu ký & Lợi suất
+            Tài khoản & lợi suất kỳ vọng
           </h2>
           <p className="text-xs leading-[1.4] text-ink-muted mt-0.5">
-            Lãi suất kỳ vọng theo năm · Đáo hạn thanh khoản
+            Lợi suất năm · Kỳ hạn thanh khoản
           </p>
         </div>
 
@@ -233,24 +236,25 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
             <div key={group.id} className="space-y-2">
               <div className="flex items-center justify-between text-xs font-medium text-ink-primary">
                 <span>{group.name}</span>
-                <span className="font-mono text-[11px] text-ink-muted">{group.shortCode}</span>
+                <span className="text-[11px] text-ink-muted">{group.roleTag}</span>
               </div>
               <div className="ml-1.5 pl-3 border-l border-line space-y-2.5">
                 {group.subAccounts.map((acc) => (
-                  <div key={acc.id} className="space-y-1 text-xs">
+                  <div key={acc.id} className="group space-y-1 text-xs">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-ink-secondary truncate">{acc.institution}</span>
+                      <span className="text-ink-secondary font-medium truncate">{acc.institution}</span>
                       <span className="font-mono tabular-nums text-status-ok shrink-0">
                         {formatPct(acc.yieldAnnualPct)}/năm
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
                       <CopyableValue
-                        value={acc.swiftOrCustody}
-                        label={`mã lưu ký ${acc.swiftOrCustody}`}
+                        value={acc.accountCode}
+                        label={`số tài khoản ${acc.name}`}
+                        revealOnHover
                         className="text-[11px] text-ink-muted"
                       />
-                      <span className="font-mono">{acc.liquidityLabel}</span>
+                      <span className="shrink-0">{acc.liquidityLabel}</span>
                     </div>
                   </div>
                 ))}

@@ -19,20 +19,19 @@ export function Footer() {
             >
               <BrandLogo />
             </a>
-            <p className="text-sm leading-[1.65] text-ink-secondary max-w-[40ch]">
-              Phòng thu Mastering Analog và xưởng chế tác mạch đèn điện tử Lớp A tại Đà Nẵng &amp; Hà Nội.
+            <p className="text-sm leading-[1.65] text-ink-secondary max-w-[42ch]">
+              Phòng thu âm, Mastering Analog và xưởng chế tác tiền khuếch đại đèn Lớp A dành cho nghệ sĩ, ca sĩ và nhà sản xuất tại Đà Nẵng &amp; Hà Nội.
             </p>
-            <div className="space-y-1 pt-1 font-mono text-xs text-ink-muted">
-              <p>{STUDIO_CONTACT.hours}</p>
-              <p>Phòng nghe Hà Nội: {STUDIO_CONTACT.hanoiBranch}</p>
-            </div>
+            <p className="pt-1 font-mono text-xs text-ink-muted">
+              Giờ tiếp nghệ sĩ: {STUDIO_CONTACT.hours}
+            </p>
           </div>
 
-          {/* Right 6 cols (offset 7): Strictly 4 scoped CopyableValue targets */}
+          {/* Right 6 cols (offset 7): Strictly 4 genuine paste-worthy contact/address targets */}
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Điện thoại phòng thu
+                Điện thoại đặt lịch
               </p>
               <CopyableValue
                 value={STUDIO_CONTACT.phone}
@@ -47,29 +46,28 @@ export function Footer() {
               </p>
               <CopyableValue
                 value={STUDIO_CONTACT.email}
-                label="email đặt lịch"
+                label="email gửi bản phối"
                 mono
               />
             </div>
 
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Phòng tiêu âm R-02
+                Đà Nẵng · Phòng R-02
               </p>
               <CopyableValue
-                value={STUDIO_CONTACT.address}
-                label="địa chỉ phòng thu"
+                value={STUDIO_CONTACT.danangAddress}
+                label="địa chỉ phòng thu Đà Nẵng"
               />
             </div>
 
             <div className="border-l border-[rgba(255,255,255,0.1)] pl-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-                Mã tham chiếu đặt lịch
+                Hà Nội · Phòng B
               </p>
               <CopyableValue
-                value={STUDIO_CONTACT.bookingCode}
-                label="mã tham chiếu phòng thu"
-                mono
+                value={STUDIO_CONTACT.hanoiAddress}
+                label="địa chỉ phòng thu Hà Nội"
               />
             </div>
           </div>

@@ -9,6 +9,7 @@
   --dur-micro: 140ms;
   --dur-page: 130ms;
   --dur-modal: 260ms;
+  --dur-sheet: 280ms;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -39,7 +40,7 @@
 }
 
 .safe-top-pad {
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding-top: max(10px, env(safe-area-inset-top));
 }
 
 .safe-bottom-pad {
@@ -70,6 +71,15 @@
   transition:
     transform var(--dur-modal) var(--ease-style),
     opacity var(--dur-modal) var(--ease-style);
+}
+
+/* Overdamped 3-detent map peek sheet transition (GPU transform only) */
+.detent-sheet {
+  transition: transform var(--dur-sheet) var(--ease-style);
+}
+
+.detent-sheet-dragging {
+  transition: none;
 }
 
 .optical-popover {

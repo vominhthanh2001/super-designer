@@ -33,6 +33,10 @@ export interface CopyableValueProps {
   label?: string;
   className?: string;
   mono?: boolean;
+  /** Quietly hide the copy icon until parent `.group` is hovered or button receives keyboard focus. */
+  revealOnHover?: boolean;
+  /** Place copy icon before text when right-aligned so trailing digits align flush right. */
+  iconPosition?: 'right' | 'left';
 }
 
 /**
@@ -45,6 +49,8 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
   label,
   className = '',
   mono = true,
+  revealOnHover = false,
+  iconPosition = 'right',
 }) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -64,8 +70,18 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
     timerRef.current = window.setTimeout(() => setCopied(false), 1200);
   };
 
+  const visibilityClass = copied
+    ? 'opacity-100'
+    : revealOnHover
+      ? 'opacity-0 group-hover:opacity-65 hover:!opacity-100 focus-visible:opacity-100'
+      : 'opacity-55 hover:opacity-100 focus-visible:opacity-100';
+
   return (
-    <span className={`inline-flex items-center gap-1.5 max-w-full ${className}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 max-w-full ${
+        iconPosition === 'left' ? 'flex-row-reverse' : ''
+      } ${className}`}
+    >
       <span className={`${mono ? 'font-mono tabular-nums' : ''} truncate`}>
         {displayValue ?? value}
       </span>
@@ -74,7 +90,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
         onClick={handleCopy}
         aria-label={label ? `Sao chép ${label}` : `Sao chép ${value}`}
         title={label ? `Sao chép ${label}` : 'Sao chép'}
-        className="inline-flex h-6 w-6 items-center justify-center shrink-0 text-ink-muted opacity-65 hover:opacity-100 hover:text-ink-primary transition-opacity duration-150 focus-visible:opacity-100"
+        className={`inline-flex h-6 w-6 items-center justify-center shrink-0 text-ink-muted hover:text-ink-primary transition-opacity duration-150 ${visibilityClass}`}
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-status-ok" strokeWidth={1.7} aria-hidden="true" />

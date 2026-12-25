@@ -11,40 +11,40 @@
   --dur-page: 130ms;
   --dur-modal: 220ms;
 
-  /* Cool mineral-stone OKLCH-calibrated Material 3 tonal surfaces */
-  --bg-studio: #E5EAE8;
-  --bg-canvas: #F3F5F4;
-  --bg-surface: #E8EDEB;
-  --bg-surface-high: #DCE3E0;
-  --bg-elevated: #FAFBFB;
+  /* Warm daylight-paper OKLCH-calibrated residential surfaces (60%) */
+  --bg-studio: #E7E2D8;
+  --bg-canvas: #F7F4EE;
+  --bg-surface: #EFEBE2;
+  --bg-surface-high: #E4DFD4;
+  --bg-elevated: #FCFBF8;
 
-  /* WCAG AA ink hierarchy */
-  --ink-1: #131B1E;
-  --ink-2: #3A494E;
-  --ink-3: #4F6167;
+  /* High-contrast warm charcoal ink hierarchy (30% — WCAG AAA/AA for all ages) */
+  --ink-1: #1B1917;
+  --ink-2: #4A453E;
+  --ink-3: #635C53;
 
-  /* Single calm architectural cobalt-slate accent */
-  --accent: #25587B;
-  --accent-hover: #1D4866;
-  --accent-soft: #DAE6EF;
-  --accent-ink: #173D57;
+  /* Single domain-authentic warm pine-teal accent (<= 10%) */
+  --accent: #1E5E52;
+  --accent-hover: #174B41;
+  --accent-soft: #DFEEEA;
+  --accent-ink: #134239;
 
-  /* Hairline structural borders */
-  --line: rgba(18, 26, 29, 0.10);
-  --line-strong: rgba(18, 26, 29, 0.18);
+  /* Hairline warm architectural borders */
+  --line: rgba(27, 25, 23, 0.11);
+  --line-strong: rgba(27, 25, 23, 0.21);
 
-  /* Operate-mode semantic status tones (WCAG AA) */
-  --ok-bg: #DFEDE6;
-  --ok-ink: #195136;
-  --ok-dot: #20724B;
+  /* Calibrated semantic status tones (strictly for alerts, peak tariff & safety lock) */
+  --ok-bg: #E0EFE7;
+  --ok-ink: #164C32;
+  --ok-dot: #1E6B47;
 
-  --warn-bg: #F3E9D8;
-  --warn-ink: #6D450B;
-  --warn-dot: #A96B14;
+  --warn-bg: #F6EBDC;
+  --warn-ink: #6A4109;
+  --warn-dot: #B46914;
 
-  --bad-bg: #F4E0E0;
-  --bad-ink: #7F2121;
-  --bad-dot: #B93232;
+  --bad-bg: #F5E2E0;
+  --bad-ink: #7D221D;
+  --bad-dot: #B5352E;
 }
 
 @layer base {
@@ -68,6 +68,23 @@
   }
 }
 
+/* Elder-friendly large-text mode: cleanly scales readable copy without breaking layout */
+#phone-shell[data-text-scale='large'] .t-verdict {
+  font-size: 19px;
+}
+
+#phone-shell[data-text-scale='large'] .t-card-title {
+  font-size: 15.5px;
+}
+
+#phone-shell[data-text-scale='large'] .t-meta {
+  font-size: 13.5px;
+}
+
+#phone-shell[data-text-scale='large'] .t-kpi {
+  font-size: 27px;
+}
+
 /* Safe-area helpers */
 .safe-pt {
   padding-top: max(8px, env(safe-area-inset-top));
@@ -81,7 +98,7 @@
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
 
-/* Operational Instrument functional transitions (quiet opacity settle + toast entry) */
+/* Quiet Operational Instrument functional transitions */
 @keyframes inst-from-bottom {
   from {
     opacity: 0;
@@ -135,13 +152,13 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(250, 251, 251, 0.65) 50%,
+    rgba(252, 251, 248, 0.72) 50%,
     transparent 100%
   );
   animation: skeleton-sweep 1.35s var(--ease-style) infinite;
 }
 
-/* Single unified GPU transition helpers (avoids duplicate transition-* utility overrides) */
+/* Single unified GPU transition helpers */
 .overlay-scrim {
   transition: opacity var(--dur-modal) var(--ease-style);
 }
@@ -171,7 +188,7 @@
     opacity var(--dur-micro) var(--ease-style);
 }
 
-/* Tactile Material 3 slider (48px touch zone, crisp track & calibrated thumb) */
+/* Tactile slider (48px touch zone, high-contrast thumb for older hands) */
 .m3-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -187,7 +204,7 @@
 }
 
 .m3-slider::-webkit-slider-runnable-track {
-  height: 10px;
+  height: 12px;
   border-radius: 999px;
   background: var(--bg-surface-high);
   border: 1px solid var(--line);
@@ -196,29 +213,29 @@
 .m3-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   margin-top: -9px;
   border-radius: 999px;
   background: var(--accent);
   border: 3px solid var(--bg-elevated);
-  box-shadow: 0 2px 6px rgba(19, 27, 30, 0.25);
+  box-shadow: 0 2px 6px rgba(27, 25, 23, 0.25);
 }
 
 .m3-slider::-moz-range-track {
-  height: 10px;
+  height: 12px;
   border-radius: 999px;
   background: var(--bg-surface-high);
   border: 1px solid var(--line);
 }
 
 .m3-slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: var(--accent);
   border: 3px solid var(--bg-elevated);
-  box-shadow: 0 2px 6px rgba(19, 27, 30, 0.25);
+  box-shadow: 0 2px 6px rgba(27, 25, 23, 0.25);
 }
 
 .m3-slider:focus-visible {
@@ -235,8 +252,16 @@
   background: transparent;
 }
 .phone-scroll::-webkit-scrollbar-thumb {
-  background: rgba(18, 26, 29, 0.16);
+  background: rgba(27, 25, 23, 0.16);
   border-radius: 999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -254,3 +279,7 @@
     display: none;
   }
 }
+
+/* Hide desktop OS scrollbar tracks inside mobile shell feed */
+main.overflow-y-auto { scrollbar-width: none; -ms-overflow-style: none; }
+main.overflow-y-auto::-webkit-scrollbar { display: none; }

@@ -31,6 +31,9 @@ const SIZE_MAP = {
   xl: { drawer: 'sm:max-w-[620px]', modal: 'max-w-[820px]' },
 };
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   open,
   onClose,
@@ -72,6 +75,22 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -99,7 +118,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       : 'items-end sm:items-center justify-center sm:p-4';
 
   const panelGeometry = isDrawer
-    ? `w-full ${SIZE_MAP[size].drawer} h-[88dvh] sm:h-[100dvh] rounded-t-[14px] sm:rounded-none sm:border-l border-t sm:border-t-0`
+    ? `w-full ${SIZE_MAP[size].drawer} h-[88dvh] sm:h-full rounded-t-[14px] sm:rounded-none sm:border-l border-t sm:border-t-0`
     : isSheet
       ? `w-full ${SIZE_MAP[size].modal} max-h-[88dvh] rounded-t-[14px] border-t border-x`
       : `w-full ${SIZE_MAP[size].modal} max-h-[90dvh] rounded-t-[14px] sm:rounded-[12px] border`;

@@ -1,13 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { CLINIC_ROOMS, INITIAL_PATIENTS } from './data/patients';
+import { CLINIC_ROOMS, INITIAL_PATIENTS, SHIFT_CONFIG } from './data/patients';
 import {
   ActiveView,
+  ClinicShift,
   PatientRecord,
-  SystemSimState,
   ToastItem,
   TriageStatus,
   UserRole,
+  VitalSigns,
 } from './types/clinical';
 import { ClinicalRightRail } from './components/clinical/ClinicalRightRail';
 import { ClinicScheduleView } from './components/clinical/ClinicScheduleView';
@@ -18,7 +19,7 @@ import {
   OfflineErrorBanner,
   SkeletonWorkspace,
 } from './components/clinical/StateSurfaces';
-import { TableImportModal } from './components/clinical/TableImportModal';
+import { IntakeModalMode, TableImportModal } from './components/clinical/TableImportModal';
 import { TelemetryStrip } from './components/clinical/TelemetryStrip';
 import { TopBar } from './components/clinical/TopBar';
 import { DataTable } from './components/ui/DataTable';
@@ -32,25 +33,78 @@ const VIEW_TITLES: Record<ActiveView, string> = {
   schedule: 'Lịch vận hành Phòng khám',
 };
 
+function formatClockNow(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
 export const App: React.FC = () => {
   useSmoothScroll();
 
   const [patients, setPatients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
   const [activeView, setActiveView] = useState<ActiveView>('queue');
+  const [shift, setShift] = useState<ClinicShift>('morning');
   const [role, setRole] = useState<UserRole>('doctor');
-  const [simState, setSimState] = useState<SystemSimState>('live');
+
+  // Authentic browser online/offline connectivity listener (ZERO QA simulator dropdowns)
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>(() => SHIFT_CONFIG.morning.nowLabel);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | TriageStatus>('all');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [intakeMode, setIntakeMode] = useState<IntakeModalMode>('single');
 
-  // Local draft notes preserved even across simulated offline / error states
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  const refreshTimerRef = useRef<number | null>(null);
+  const queueSearchRef = useRef<HTMLInputElement>(null);
+  const labSearchRef = useRef<HTMLInputElement>(null);
+
   const readOnly = role === 'receptionist';
-  const isOffline = simState === 'offline';
+  const isOffline = !isOnline;
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      setLastSyncedAt(formatClockNow());
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
+
+  // Global Cmd/Ctrl + K quick search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (activeView === 'labs') {
+          labSearchRef.current?.focus();
+        } else {
+          if (activeView !== 'queue') setActiveView('queue');
+          window.requestAnimationFrame(() => queueSearchRef.current?.focus());
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeView]);
 
   const pushToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -64,14 +118,44 @@ export const App: React.FC = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const effectivePatients = useMemo(
-    () => (simState === 'empty' ? [] : patients),
-    [patients, simState]
+  // Authentic skeleton refresh when switching clinical shift or clicking manual refresh
+  const triggerShiftRefresh = useCallback((nextShift?: ClinicShift) => {
+    if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    setIsRefreshing(true);
+    refreshTimerRef.current = window.setTimeout(() => {
+      if (nextShift) {
+        setShift(nextShift);
+        setSelectedPatientId(null);
+        setStatusFilter('all');
+        setLastSyncedAt(SHIFT_CONFIG[nextShift].nowLabel);
+      } else {
+        setLastSyncedAt(formatClockNow());
+      }
+      setIsRefreshing(false);
+    }, 420);
+  }, []);
+
+  const handleShiftChange = useCallback(
+    (next: ClinicShift) => {
+      if (next === shift) return;
+      triggerShiftRefresh(next);
+    },
+    [shift, triggerShiftRefresh]
+  );
+
+  const shiftPatients = useMemo(
+    () => patients.filter((p) => p.shift === shift),
+    [patients, shift]
+  );
+
+  const shiftRooms = useMemo(
+    () => CLINIC_ROOMS.filter((r) => r.shift === shift),
+    [shift]
   );
 
   const filteredPatients = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return effectivePatients.filter((p) => {
+    return shiftPatients.filter((p) => {
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -82,7 +166,7 @@ export const App: React.FC = () => {
         p.doctor.toLowerCase().includes(q)
       );
     });
-  }, [effectivePatients, search, statusFilter]);
+  }, [shiftPatients, search, statusFilter]);
 
   const selectedPatient = useMemo(
     () => patients.find((p) => p.id === selectedPatientId) ?? null,
@@ -91,7 +175,7 @@ export const App: React.FC = () => {
 
   const pendingLabCount = useMemo(
     () =>
-      effectivePatients.reduce(
+      shiftPatients.reduce(
         (acc, p) =>
           acc +
           p.labOrders.filter(
@@ -99,7 +183,7 @@ export const App: React.FC = () => {
           ).length,
         0
       ),
-    [effectivePatients]
+    [shiftPatients]
   );
 
   const handleDraftChange = useCallback((patientId: string, note: string) => {
@@ -112,7 +196,7 @@ export const App: React.FC = () => {
       if (isOffline) {
         pushToast({
           tone: 'error',
-          message: 'Chưa thể đồng bộ ghi chú do mất kết nối. Nháp cục bộ vẫn được giữ nguyên.',
+          message: 'Chưa thể đồng bộ ghi chú do mất mạng. Nháp cục bộ vẫn được giữ nguyên.',
         });
         return false;
       }
@@ -127,6 +211,25 @@ export const App: React.FC = () => {
       return true;
     },
     [isOffline, pushToast, readOnly]
+  );
+
+  const handleUpdateVitals = useCallback(
+    (patientId: string, vitals: VitalSigns): boolean => {
+      if (readOnly || isOffline) return false;
+      setPatients((prev) =>
+        prev.map((p) => {
+          if (p.id !== patientId) return p;
+          const isCriticalVital = vitals.spo2 < 95 || vitals.bpSystolic >= 160;
+          return {
+            ...p,
+            vitals,
+            status: isCriticalVital ? 'critical' : p.status,
+          };
+        })
+      );
+      return true;
+    },
+    [isOffline, readOnly]
   );
 
   const handleCallIntoRoom = useCallback(
@@ -209,35 +312,43 @@ export const App: React.FC = () => {
       if (readOnly || records.length === 0) return;
       const snapshot = patients;
       setPatients((prev) => [...records, ...prev]);
-      if (simState === 'empty') setSimState('live');
       pushToast({
         tone: 'neutral',
-        message: `Đã nhập ${records.length} hồ sơ vào hàng đợi khám.`,
+        message:
+          records.length === 1
+            ? `Đã tiếp nhận ${records[0].id} (${records[0].fullName}) vào hàng đợi.`
+            : `Đã nhập ${records.length} hồ sơ vào hàng đợi khám.`,
         undoLabel: 'Hoàn tác',
         onUndo: () => setPatients(snapshot),
       });
     },
-    [patients, pushToast, readOnly, simState]
+    [patients, pushToast, readOnly]
   );
 
   const handleResetFilters = useCallback(() => {
     setSearch('');
     setStatusFilter('all');
-    if (simState === 'empty') setSimState('live');
-  }, [simState]);
+  }, []);
+
+  const handleRetryConnectivity = useCallback((): boolean => {
+    const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    setIsOnline(onlineNow);
+    if (onlineNow) setLastSyncedAt(formatClockNow());
+    return onlineNow;
+  }, []);
 
   return (
     <div id="workspace-top" className="min-h-[100svh] bg-canvas text-ink-primary flex flex-col">
       <TopBar
         activeView={activeView}
         onViewChange={setActiveView}
+        shift={shift}
+        onShiftChange={handleShiftChange}
         role={role}
         onRoleChange={setRole}
-        simState={simState}
-        onSimStateChange={setSimState}
-        queueCount={effectivePatients.length}
+        queueCount={shiftPatients.length}
         pendingLabCount={pendingLabCount}
-        roomCount={CLINIC_ROOMS.length}
+        roomCount={shiftRooms.length}
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 pt-4 sm:pt-5 pb-20 space-y-4">
@@ -248,7 +359,8 @@ export const App: React.FC = () => {
               {VIEW_TITLES[activeView]}
             </h1>
             <p className="mt-0.5 text-xs text-ink-muted leading-[1.45]">
-              Phòng khám Đa khoa &amp; Xét nghiệm An Tâm · Cơ sở Quận 3, TP.HCM
+              Phòng khám Đa khoa &amp; Xét nghiệm An Tâm · Cơ sở Quận 3, TP.HCM ·{' '}
+              {SHIFT_CONFIG[shift].label}
             </p>
           </div>
           {readOnly && (
@@ -262,24 +374,30 @@ export const App: React.FC = () => {
         {isOffline && (
           <OfflineErrorBanner
             draftCount={Object.keys(draftNotes).length}
-            onRetry={() => setSimState('live')}
+            onRetry={handleRetryConnectivity}
           />
         )}
 
-        {simState === 'loading' ? (
+        {isRefreshing ? (
           <SkeletonWorkspace />
         ) : (
           <>
             <TelemetryStrip
-              patients={effectivePatients}
+              patients={shiftPatients}
+              shift={shift}
+              activeView={activeView}
               activeStatusFilter={statusFilter}
+              lastSyncedAt={lastSyncedAt}
+              isRefreshing={isRefreshing}
               onQuickFilter={(next) => {
                 setStatusFilter(next);
                 if (activeView !== 'queue') setActiveView('queue');
               }}
+              onJumpToLabs={() => setActiveView('labs')}
+              onRefresh={() => triggerShiftRefresh()}
             />
 
-            <PageTransition stageKey={activeView}>
+            <PageTransition stageKey={`${activeView}-${shift}`}>
               {activeView === 'queue' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   <div className="lg:col-span-8">
@@ -290,11 +408,19 @@ export const App: React.FC = () => {
                         rows={filteredPatients}
                         search={search}
                         onSearchChange={setSearch}
+                        searchInputRef={queueSearchRef}
                         statusFilter={statusFilter}
                         onStatusFilterChange={setStatusFilter}
                         selectedPatientId={selectedPatientId}
                         onSelectPatient={(p) => setSelectedPatientId(p.id)}
-                        onOpenImport={() => setImportOpen(true)}
+                        onOpenIntake={() => {
+                          setIntakeMode('single');
+                          setIntakeOpen(true);
+                        }}
+                        onOpenImport={() => {
+                          setIntakeMode('batch');
+                          setIntakeOpen(true);
+                        }}
                         onBulkMarkStable={handleBulkMarkStable}
                         readOnly={readOnly || isOffline}
                       />
@@ -303,7 +429,9 @@ export const App: React.FC = () => {
 
                   <div className="lg:col-span-4">
                     <ClinicalRightRail
-                      patients={effectivePatients}
+                      patients={shiftPatients}
+                      rooms={shiftRooms}
+                      shift={shift}
                       onSelectPatient={(p) => setSelectedPatientId(p.id)}
                     />
                   </div>
@@ -311,13 +439,14 @@ export const App: React.FC = () => {
               )}
 
               {activeView === 'labs' &&
-                (effectivePatients.length === 0 ? (
+                (shiftPatients.length === 0 ? (
                   <EmptyStatePanel onReset={handleResetFilters} />
                 ) : (
                   <LabResultsView
-                    patients={effectivePatients}
+                    patients={shiftPatients}
                     readOnly={readOnly}
                     isOffline={isOffline}
+                    searchInputRef={labSearchRef}
                     onApproveLab={handleApproveLab}
                     onSelectPatient={(p) => setSelectedPatientId(p.id)}
                   />
@@ -325,7 +454,9 @@ export const App: React.FC = () => {
 
               {activeView === 'schedule' && (
                 <ClinicScheduleView
-                  patients={effectivePatients}
+                  patients={shiftPatients}
+                  rooms={shiftRooms}
+                  shift={shift}
                   onSelectPatient={(p) => setSelectedPatientId(p.id)}
                 />
               )}
@@ -342,14 +473,17 @@ export const App: React.FC = () => {
         draftNotes={draftNotes}
         onDraftNoteChange={handleDraftChange}
         onSaveNote={handleSaveNote}
+        onUpdateVitals={handleUpdateVitals}
         onCallIntoRoom={handleCallIntoRoom}
         onApproveLab={handleApproveLab}
         onDischargeOrTransfer={handleDischargeOrTransfer}
       />
 
       <TableImportModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
+        open={intakeOpen}
+        initialMode={intakeMode}
+        shift={shift}
+        onClose={() => setIntakeOpen(false)}
         onCommit={handleImportCommit}
         disabled={readOnly || isOffline}
       />

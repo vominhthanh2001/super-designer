@@ -1,16 +1,21 @@
 import React from 'react';
 import { Clock, Lock, Minus, Plus, X } from 'lucide-react';
 import {
-  getDeviceStateSummary,
+  BLENDED_RATE_VND,
+  formatApproxHourlyVnd,
+  formatVnd,
+  formatWatts,
+  getDeviceHumanStatus,
+  getDevicePresets,
   getDeviceWatts,
   ROOM_LABELS,
   TIMER_OPTIONS,
-  formatWatts,
 } from '../data/smartHomeData';
 import type { SmartDevice, TimerPreset } from '../types';
 import { DeviceIcon } from './DeviceIcon';
 import { MaterialSwitch } from './MaterialSwitch';
 import { Button } from './ui/Button';
+import { Collapsible } from './ui/Collapsible';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { useRetainedValue } from './ui/useRetainedValue';
@@ -26,20 +31,20 @@ interface DeviceControlSheetProps {
   onJumpToUnlock: () => void;
 }
 
-function getSliderTitle(kind: SmartDevice['kind']): string {
+function getControlHeading(kind: SmartDevice['kind']): string {
   switch (kind) {
     case 'ac':
-      return 'Nhiệt độ mục tiêu';
+      return 'Chọn độ mát';
     case 'light':
-      return 'Độ sáng đèn';
+      return 'Chọn độ sáng';
     case 'purifier':
-      return 'Tốc độ quạt lọc';
+      return 'Mức lọc không khí';
     case 'curtain':
-      return 'Độ mở rèm';
+      return 'Độ mở rèm cửa';
     case 'heater':
-      return 'Nhiệt độ nước nóng';
+      return 'Độ ấm nước tắm';
     case 'outlet':
-      return 'Mức công suất giới hạn';
+      return 'Mức công suất bếp';
   }
 }
 
@@ -60,8 +65,10 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
 
   const isLocked = Boolean(guestLocked && displayDevice.guestLockable);
   const watts = getDeviceWatts(displayDevice);
-  const summary = getDeviceStateSummary(displayDevice);
+  const humanStatus = getDeviceHumanStatus(displayDevice);
+  const presets = getDevicePresets(displayDevice.kind);
   const controlsDisabled = isLocked || !displayDevice.isOn;
+  const todayCostVnd = displayDevice.todayKwh * BLENDED_RATE_VND;
 
   const stepDown = () => {
     if (controlsDisabled) return;
@@ -89,15 +96,16 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           <div className="flex min-w-0 items-center gap-2.5 pt-1">
             <DeviceIcon
               kind={displayDevice.kind}
-              className={`h-5 w-5 shrink-0 ${displayDevice.isOn ? 'text-accent' : 'text-ink-2'}`}
+              className={`h-5 w-5 shrink-0 ${
+                displayDevice.isOn ? 'text-accent' : 'text-ink-2'
+              }`}
             />
             <div className="min-w-0">
-              <h2 className="text-[16px] font-semibold leading-[1.4] text-ink truncate">
+              <h2 className="text-[17px] font-semibold leading-[1.38] text-ink truncate">
                 {displayDevice.name}
               </h2>
-              <p className="text-[12px] leading-[1.4] text-ink-2">
-                {ROOM_LABELS[displayDevice.room]} ·{' '}
-                <span className="font-mono tabular-nums">{summary}</span>
+              <p className="t-meta text-[13px] leading-[1.4] text-ink-2">
+                {ROOM_LABELS[displayDevice.room]} · {humanStatus}
               </p>
             </div>
           </div>
@@ -111,17 +119,17 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           </button>
         </div>
 
-        {/* Permission / Role-Locked State Banner */}
+        {/* Child / Elder Safety Lock Banner */}
         {isLocked && (
-          <div className="rounded-2xl border border-status-warn-dot/30 bg-status-warn-bg p-3 flex items-center justify-between gap-2">
-            <div className="flex items-start gap-2 min-w-0">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-status-warn-dot/30 bg-status-warn-bg p-3">
+            <div className="flex min-w-0 items-start gap-2">
               <Lock
                 strokeWidth={1.5}
-                className="h-4 w-4 mt-0.5 shrink-0 text-status-warn-ink"
+                className="mt-0.5 h-4 w-4 shrink-0 text-status-warn-ink"
                 aria-hidden="true"
               />
-              <p className="text-[12.5px] font-medium leading-[1.4] text-status-warn-ink">
-                Đang khóa trẻ em / Khách cho thiết bị công suất lớn.
+              <p className="text-[13px] font-medium leading-[1.4] text-status-warn-ink">
+                Đang bật khóa an toàn để tránh bấm nhầm.
               </p>
             </div>
             <Button
@@ -138,17 +146,16 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           </div>
         )}
 
-        {/* Primary Power + Live Telemetry Row */}
-        <div className="flex items-center justify-between rounded-2xl border border-line bg-surface/70 px-3.5 py-2">
+        {/* Primary Power + Plain Money Cost Row */}
+        <div className="flex items-center justify-between rounded-2xl border border-line bg-surface/75 px-3.5 py-2.5">
           <div>
-            <p className="text-[12px] font-medium leading-[1.4] text-ink-2">
-              Nguồn &amp; công suất tức thời
+            <p className="text-[12.5px] font-medium leading-[1.4] text-ink-2">
+              {displayDevice.isOn ? 'Thiết bị đang bật' : 'Thiết bị đang tắt'}
             </p>
-            <p className="font-mono text-[18px] font-semibold leading-[1.3] tabular-nums text-ink">
-              {formatWatts(watts)}
-              <span className="ml-2 font-sans text-[12px] font-medium text-ink-2">
-                {displayDevice.isOn ? 'Đang hoạt động' : 'Đang tắt'}
-              </span>
+            <p className="mt-0.5 text-[15px] font-semibold leading-[1.35] tabular-nums text-ink">
+              {displayDevice.kind === 'curtain'
+                ? humanStatus
+                : formatApproxHourlyVnd(watts)}
             </p>
           </div>
           <MaterialSwitch
@@ -159,30 +166,60 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           />
         </div>
 
-        {/* Tactile Value Control Slider + Precision Step Buttons */}
-        <div className="space-y-1.5">
+        {/* 1-Tap Comfort Presets (Effortless for Older Adults) */}
+        <div className="space-y-2">
           <div className="flex items-baseline justify-between">
             <label
               htmlFor="device-control-slider"
-              className="text-[13px] font-medium leading-[1.4] text-ink-2"
+              className="text-[13.5px] font-semibold leading-[1.4] text-ink"
             >
-              {getSliderTitle(displayDevice.kind)}
+              {getControlHeading(displayDevice.kind)}
             </label>
-            <span className="font-mono text-[16px] font-semibold leading-[1.35] tabular-nums text-accent">
+            <span className="font-mono text-[17px] font-semibold leading-[1.35] tabular-nums text-accent">
               {displayDevice.value}
               {displayDevice.unit}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
+            {presets.map((preset) => {
+              const isSelected =
+                displayDevice.isOn && displayDevice.value === preset.value;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  disabled={controlsDisabled}
+                  onClick={() => onChangeValue(displayDevice.id, preset.value)}
+                  className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45 active:scale-[0.98] ${
+                    isSelected
+                      ? 'border-accent/45 bg-accent-soft text-accent-ink'
+                      : 'border-line bg-elevated text-ink hover:border-line-strong hover:bg-surface/60'
+                  }`}
+                >
+                  <span className="text-[12.5px] font-semibold leading-[1.38]">
+                    {preset.label}
+                  </span>
+                  {preset.sublabel && (
+                    <span className="font-mono text-[11.5px] leading-[1.35] tabular-nums text-ink-2">
+                      {preset.sublabel}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Large - / Slider / + Fine Adjustment */}
+          <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
               onClick={stepDown}
               disabled={controlsDisabled || displayDevice.value <= displayDevice.min}
-              aria-label="Giảm giá trị"
+              aria-label="Giảm bớt"
               className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-high disabled:opacity-45 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <Minus strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
+              <Minus strokeWidth={1.7} className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <input
@@ -201,28 +238,18 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
               type="button"
               onClick={stepUp}
               disabled={controlsDisabled || displayDevice.value >= displayDevice.max}
-              aria-label="Tăng giá trị"
+              aria-label="Tăng thêm"
               className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-high disabled:opacity-45 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <Plus strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
+              <Plus strokeWidth={1.7} className="h-4 w-4" aria-hidden="true" />
             </button>
-          </div>
-          <div className="flex justify-between px-14 font-mono text-[11px] tabular-nums text-ink-3">
-            <span>
-              {displayDevice.min}
-              {displayDevice.unit}
-            </span>
-            <span>
-              {displayDevice.max}
-              {displayDevice.unit}
-            </span>
           </div>
         </div>
 
-        {/* Timer Presets */}
+        {/* Auto-Off Timer Presets */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[13px] font-medium leading-[1.4] text-ink-2">
-            <Clock strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold leading-[1.4] text-ink">
+            <Clock strokeWidth={1.5} className="h-4 w-4 text-accent" aria-hidden="true" />
             <span>Hẹn giờ tự tắt</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -232,11 +259,10 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
                 <Button
                   key={preset.id}
                   variant="secondary"
-                  size="sm"
+                  size="xs"
                   active={selected}
                   disabled={isLocked || isOffline}
                   onClick={() => onChangeTimer(displayDevice.id, preset.id)}
-                  className="px-1.5 text-[12px]"
                 >
                   {preset.label}
                 </Button>
@@ -245,15 +271,33 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           </div>
         </div>
 
-        {/* Matter Device ID Metadata Row */}
-        <div className="flex items-center justify-between border-t border-line pt-2.5">
-          <div>
-            <p className="text-[12px] font-medium leading-[1.4] text-ink-2">Mã thiết bị Matter</p>
-            <p className="font-mono text-[11px] tabular-nums text-ink-3">
-              Hôm nay: {displayDevice.todayKwh.toFixed(1)} kWh
-            </p>
-          </div>
-          <CopyableValue value={displayDevice.matterId} label="Mã thiết bị Matter" />
+        {/* Progressive Disclosure: Technical & Electrical Details */}
+        <div className="border-t border-line pt-1">
+          <Collapsible
+            defaultOpen={false}
+            indent
+            title="Chi tiết tiền điện & kỹ thuật"
+            trailing={formatVnd(todayCostVnd)}
+          >
+            <div className="divide-y divide-line text-[13px]">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-ink-2">Tiền điện hôm nay</span>
+                <span className="font-mono font-semibold tabular-nums text-ink">
+                  {formatVnd(todayCostVnd)} ({displayDevice.todayKwh.toFixed(1)} kWh)
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-ink-2">Công suất đang chạy</span>
+                <span className="font-mono font-medium tabular-nums text-ink">
+                  {formatWatts(watts)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span className="text-ink-2">Mã thiết bị</span>
+                <CopyableValue value={displayDevice.matterId} label="Mã thiết bị" />
+              </div>
+            </div>
+          </Collapsible>
         </div>
       </div>
     </OverlaySurface>

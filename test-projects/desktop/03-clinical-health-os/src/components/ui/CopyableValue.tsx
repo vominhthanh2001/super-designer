@@ -34,6 +34,7 @@ interface CopyableValueProps {
   display?: string;
   mono?: boolean;
   label?: string;
+  revealOnGroupHover?: boolean;
   className?: string;
 }
 
@@ -42,6 +43,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
   display,
   mono = true,
   label = 'Sao chép giá trị',
+  revealOnGroupHover = false,
   className = '',
 }) => {
   const [copied, setCopied] = useState(false);
@@ -64,6 +66,12 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
     [value]
   );
 
+  const visibilityClass = copied
+    ? 'opacity-100'
+    : revealOnGroupHover
+      ? 'opacity-0 group-hover:opacity-65 hover:!opacity-100 focus-visible:opacity-100'
+      : 'opacity-55 hover:opacity-100 focus-visible:opacity-100';
+
   return (
     <span className={`inline-flex items-center gap-1 min-w-0 ${className}`}>
       <span className={`truncate ${mono ? 'tabular-mono' : ''}`}>{display ?? value}</span>
@@ -72,7 +80,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
         onClick={handleCopy}
         aria-label={label}
         title={label}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center bg-transparent text-ink-muted opacity-55 transition-opacity duration-150 hover:opacity-100 hover:text-ink-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center bg-transparent text-ink-muted transition-opacity duration-150 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35 ${visibilityClass}`}
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-clinical" strokeWidth={1.75} aria-hidden="true" />

@@ -17,7 +17,7 @@ interface HeaderProps {
 }
 
 const NAV_LINKS = [
-  { id: 'am-thanh', label: 'Âm thanh' },
+  { id: 'am-thanh', label: 'Âm sắc' },
   { id: 'thiet-bi', label: 'Thiết bị' },
   { id: 'chuoi-tin-hieu', label: 'Chuỗi tín hiệu' },
   { id: 'dat-lich', label: 'Đặt lịch' },
@@ -83,7 +83,7 @@ export function Header({
           <a
             href="#top"
             aria-label="Vang Âm Lab — Về đầu trang"
-            className="h-11 sm:h-9 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
+            className="min-h-[44px] h-11 sm:min-h-0 sm:h-9 inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
           >
             <BrandLogo />
           </a>
@@ -123,8 +123,8 @@ export function Header({
                 value={selectedFormat}
                 options={FORMAT_OPTIONS}
                 onChange={onFormatChange}
-                ariaLabel="Chọn định dạng Mastering"
-                prefixLabel="Định dạng"
+                ariaLabel="Chọn định dạng phát hành mục tiêu"
+                prefixLabel="Chuẩn xuất"
               />
             </div>
 
@@ -134,7 +134,7 @@ export function Header({
               onClick={onOpenBooking}
               className="hidden sm:inline-flex"
             >
-              Đặt lịch Mastering
+              Đặt lịch phòng thu
             </Button>
 
             <Button
@@ -166,21 +166,21 @@ export function Header({
       <OverlaySurface
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
-        title="Điều hướng & Định dạng"
-        subtitle="Vang Âm Lab · Phòng thu Mastering Analog"
+        title="Điều hướng & Chuẩn phát hành"
+        subtitle="Vang Âm Lab · Đà Nẵng & Hà Nội"
         placement="bottom-sheet"
         maxWidthClass="max-w-lg"
       >
         <div className="space-y-5">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2">
-              Định dạng Mastering mục tiêu
+              Định dạng phát hành mục tiêu
             </p>
             <Combobox
               value={selectedFormat}
               options={FORMAT_OPTIONS}
               onChange={onFormatChange}
-              ariaLabel="Chọn định dạng Mastering"
+              ariaLabel="Chọn định dạng phát hành mục tiêu"
               fullWidth
             />
           </div>
@@ -227,7 +227,7 @@ export function Header({
                 window.setTimeout(() => onOpenBooking(), 230);
               }}
             >
-              Đặt lịch Mastering
+              Đặt lịch phòng thu
             </Button>
           </div>
         </div>

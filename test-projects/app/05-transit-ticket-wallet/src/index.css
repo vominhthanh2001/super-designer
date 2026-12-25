@@ -165,6 +165,10 @@
     opacity 190ms var(--ease-mechanical);
 }
 
+.peek-sheet {
+  transition: transform 240ms var(--ease-mechanical);
+}
+
 .combobox-panel {
   transition:
     transform var(--dur-control) var(--ease-mechanical),
@@ -264,3 +268,7 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Hide desktop OS scrollbar tracks inside mobile shell feed */
+main.overflow-y-auto { scrollbar-width: none; -ms-overflow-style: none; }
+main.overflow-y-auto::-webkit-scrollbar { display: none; }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  formatDeltaHuman,
   formatDuration,
-  formatSignedMin,
+  PERSONAL_BASELINES,
   type SevenDaySleepPoint,
 } from '../../data/biometrics';
 
@@ -11,13 +12,13 @@ interface SleepDebtCanvasProps {
   privacyLocked: boolean;
 }
 
-const CANVAS_HEIGHT = 166;
-const PAD_LEFT = 36;
-const PAD_RIGHT = 32; // >= 28px right margin clearance
-const PAD_TOP = 16;
+const CANVAS_HEIGHT = 158;
+const PAD_LEFT = 42;
+const PAD_RIGHT = 14;
+const PAD_TOP = 18;
 const PAD_BOTTOM = 26;
-const MAX_MIN = 540; // 9h scale ceiling
-const MIN_MIN = 240; // 4h scale floor
+const MAX_MIN = 530;
+const MIN_MIN = 260;
 
 export function SleepDebtCanvas({
   points,
@@ -68,47 +69,45 @@ export function SleepDebtCanvas({
 
     const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
     const plotH = CANVAS_HEIGHT - PAD_TOP - PAD_BOTTOM;
+    const baseLineY = PAD_TOP + plotH;
+
     const yForMin = (min: number) => {
       const ratio = (min - MIN_MIN) / (MAX_MIN - MIN_MIN);
       return PAD_TOP + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
     };
 
-    // Subtle horizontal hour rules (5g, 7g30, 9g)
-    const ticks = [
-      { min: 300, label: '5g' },
-      { min: 450, label: '7g30', isTarget: true },
-      { min: 540, label: '9g' },
-    ];
+    // Single clear reference anchor: Personal sleep target (7g 30p) — zero gridline clutter
+    const targetY = Math.round(yForMin(PERSONAL_BASELINES.sleepTargetMin)) + 0.5;
+    ctx.strokeStyle = 'rgba(217, 164, 91, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(PAD_LEFT, targetY);
+    ctx.lineTo(PAD_LEFT + plotW, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     ctx.font = '500 11px "JetBrains Mono", monospace';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#D9A45B';
+    ctx.fillText('7g30', 0, targetY);
 
-    ticks.forEach((t) => {
-      const y = Math.round(yForMin(t.min)) + 0.5;
-      ctx.strokeStyle = t.isTarget
-        ? 'rgba(217, 164, 91, 0.42)'
-        : 'rgba(255, 255, 255, 0.07)';
-      ctx.lineWidth = 1;
-      if (t.isTarget) ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(PAD_LEFT, y);
-      ctx.lineTo(PAD_LEFT + plotW, y);
-      ctx.stroke();
-      ctx.setLineDash([]);
+    // Subtle baseline floor
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD_LEFT, Math.round(baseLineY) + 0.5);
+    ctx.lineTo(PAD_LEFT + plotW, Math.round(baseLineY) + 0.5);
+    ctx.stroke();
 
-      ctx.fillStyle = t.isTarget ? '#D9A45B' : '#9CA6B5';
-      ctx.fillText(t.label, 2, y);
-    });
-
-    // 7 rounded vertical bars
+    // 7 rounded vertical bars (calm consumer palette — zero harsh red alarm for 1 short night)
     const slotW = plotW / points.length;
-    const barW = Math.min(26, Math.max(14, slotW * 0.56));
-    const baseLineY = PAD_TOP + plotH;
+    const barW = Math.min(26, Math.max(14, slotW * 0.54));
 
     points.forEach((pt, idx) => {
       const cx = PAD_LEFT + idx * slotW + slotW / 2;
-      const topY = Math.min(yForMin(pt.durationMin), baseLineY - 8);
+      const topY = Math.min(yForMin(pt.durationMin), baseLineY - 10);
       const x = cx - barW / 2;
       const isSelected = idx === activeIdx;
 
@@ -116,13 +115,13 @@ export function SleepDebtCanvas({
         pt.debtDeltaMin >= 0
           ? '#58B894'
           : pt.debtDeltaMin <= -45
-            ? '#E26D6D'
+            ? '#C8855E'
             : '#D9A45B';
 
       ctx.fillStyle = fillColor;
-      ctx.globalAlpha = isSelected ? 1 : 0.58;
+      ctx.globalAlpha = isSelected ? 1 : 0.55;
 
-      const r = 5;
+      const r = 6;
       ctx.beginPath();
       ctx.moveTo(x + r, topY);
       ctx.lineTo(x + barW - r, topY);
@@ -136,20 +135,19 @@ export function SleepDebtCanvas({
 
       if (isSelected) {
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = 'rgba(242, 244, 247, 0.65)';
+        ctx.strokeStyle = 'rgba(242, 244, 247, 0.72)';
         ctx.lineWidth = 1.25;
         ctx.stroke();
       }
 
-      // Day short tick label
       ctx.globalAlpha = 1;
       ctx.font = isSelected
-        ? '600 11px "JetBrains Mono", monospace'
-        : '500 11px "JetBrains Mono", monospace';
+        ? '600 11px "Be Vietnam Pro", sans-serif'
+        : '500 11px "Be Vietnam Pro", sans-serif';
       ctx.fillStyle = isSelected ? '#F2F4F7' : '#9CA6B5';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(pt.dayShort, cx, baseLineY + 9);
+      ctx.fillText(pt.dayShort, cx, baseLineY + 8);
     });
   }, [width, points, activeIdx]);
 
@@ -172,20 +170,16 @@ export function SleepDebtCanvas({
         <span className="text-[12.5px] font-medium text-ink-2">
           {activePoint.dayShort} · {activePoint.dateLabel}
         </span>
-        <div className="flex items-center gap-2 font-mono text-[12.5px] tabular-nums">
-          <span className="text-ink font-medium">
+        <div className="flex items-center gap-2 text-[12.5px] tabular-nums">
+          <span className="font-mono text-ink font-medium">
             {privacyLocked ? '••g ••p' : formatDuration(activePoint.durationMin)}
           </span>
           <span
             className={
-              activePoint.debtDeltaMin >= 0
-                ? 'text-sage'
-                : activePoint.debtDeltaMin <= -45
-                  ? 'text-danger'
-                  : 'text-accent'
+              activePoint.debtDeltaMin >= 0 ? 'text-sage' : 'text-accent'
             }
           >
-            {privacyLocked ? '(••)' : `(${formatSignedMin(activePoint.debtDeltaMin)})`}
+            {privacyLocked ? '••' : formatDeltaHuman(activePoint.debtDeltaMin)}
           </span>
         </div>
       </div>
@@ -194,7 +188,7 @@ export function SleepDebtCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label="Biểu đồ thời lượng ngủ và nợ ngủ 7 ngày gần nhất"
+          aria-label="Biểu đồ thời lượng ngủ 7 ngày gần đây so với mục tiêu 7 giờ 30 phút"
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => handleSelect(e.clientX)}
           onPointerMove={(e) => {

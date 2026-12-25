@@ -53,7 +53,7 @@ export function OverlaySurface({
       setVisible(false);
       timer = window.setTimeout(() => {
         setMounted(false);
-        lastFocusedRef.current?.focus();
+        lastFocusedRef.current?.focus({ preventScroll: true });
       }, 260);
     }
     return () => {
@@ -98,7 +98,7 @@ export function OverlaySurface({
 
   useEffect(() => {
     if (visible && panelRef.current) {
-      panelRef.current.focus();
+      panelRef.current.focus({ preventScroll: true });
     }
   }, [visible]);
 
@@ -167,7 +167,7 @@ export function OverlaySurface({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-4 py-3.5">
           {children}
         </div>
 

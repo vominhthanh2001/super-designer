@@ -1,6 +1,12 @@
 import React from 'react';
 import { ArrowDownRight } from 'lucide-react';
-import { MEDIA_ASSETS, SeasonMenuData, formatVnd } from '../data/omakaseData';
+import {
+  MEDIA_ASSETS,
+  SeasonMenuData,
+  buildAvailabilityVerdict,
+  formatVnd,
+  getSlotsForDate,
+} from '../data/omakaseData';
 import { Button } from './ui/Button';
 import { PageTransition } from './ui/PageTransition';
 import { RevealRegion } from './ui/RevealRegion';
@@ -12,6 +18,9 @@ interface HeroSectionProps {
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ menu, onOpenReservation }) => {
+  const tonightSlots = getSlotsForDate(menu, 'tonight');
+  const tonightVerdict = buildAvailabilityVerdict(tonightSlots, 'tonight');
+
   return (
     <section
       id="top"
@@ -19,22 +28,29 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ menu, onOpenReservatio
     >
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-12 items-center">
-          {/* Left architectural editorial text column (5 of 12 cols) */}
+          {/* Left architectural editorial column (5 of 12 cols) */}
           <RevealRegion direction="from-left" immediate className="lg:col-span-5">
             <PageTransition transitionKey={menu.id} skipInitial>
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted leading-[1.42]">
                 {menu.heroEyebrow}
               </p>
 
-              <h1 className="mt-4 font-display font-medium text-ink-primary tracking-[-0.02em] leading-[1.18] text-[clamp(2.25rem,4.2vw,3.55rem)]">
+              <h1 className="mt-4 font-display font-medium text-ink-primary tracking-[-0.02em] leading-[1.18] text-[clamp(2.2rem,4.1vw,3.45rem)]">
                 {menu.heroTitle}
               </h1>
 
-              <p className="mt-6 text-[15px] sm:text-base text-ink-secondary leading-[1.65] max-w-[44ch]">
+              <p className="mt-5 text-[15px] sm:text-base text-ink-secondary leading-[1.65] max-w-[44ch]">
                 {menu.heroLead}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              {/* Verdict-first live availability line answering "Tối nay còn bàn không?" in 2 seconds */}
+              <div className="mt-6 pl-3.5 border-l-2 border-lacquer">
+                <p className="text-sm font-medium text-ink-primary leading-[1.5]">
+                  {tonightVerdict}
+                </p>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button variant="primary" size="standard" onClick={onOpenReservation}>
                   Đặt bàn tối nay
                 </Button>
@@ -48,7 +64,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ menu, onOpenReservatio
                 </Button>
               </div>
 
-              {/* Quiet inline architectural metadata strip */}
+              {/* Quiet architectural overview strip pairing facts with human context */}
               <dl className="mt-10 pt-6 border-t border-hairline grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4">
                 <div>
                   <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
@@ -60,15 +76,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ menu, onOpenReservatio
                 </div>
                 <div>
                   <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                    Quầy chính
+                    Quầy gỗ óc chó
                   </dt>
                   <dd className="mt-1 font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
-                    08 chỗ ngồi
+                    08 ghế sát bếp
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                    Thực đơn
+                    Thực đơn 6 món
                   </dt>
                   <dd className="mt-1 font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
                     {formatVnd(menu.menuPriceVnd)}

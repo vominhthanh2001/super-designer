@@ -25,12 +25,12 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
       open={Boolean(course)}
       onClose={onClose}
       title={displayCourse.name}
-      subtitle={`${displayCourse.orderCode} · ${displayCourse.categoryLabel}`}
+      subtitle={`${displayCourse.orderCode} · ${displayCourse.categoryLabel} · ${displayCourse.courseTiming}`}
       maxWidthClass="max-w-[780px]"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-ink-muted leading-[1.45]">
-            Phục vụ trọn bộ 6 món theo trình tự tại quầy chính.
+            Phục vụ trọn bộ 6 món theo trình tự tại quầy gỗ óc chó tám chỗ.
           </p>
           <div className="flex items-center gap-2.5">
             <Button variant="secondary" size="standard" onClick={onClose}>
@@ -52,20 +52,73 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
     >
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-8 items-start">
         <div className="sm:col-span-5">
-          <div className="aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-hairline bg-paper-band">
-            <img
-              src={displayCourse.image}
-              alt={displayCourse.name}
-              style={{ objectPosition: displayCourse.objectPosition || '50% 50%' }}
-              className="h-full w-full object-cover"
-            />
-          </div>
+          {displayCourse.image ? (
+            <div className="aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-hairline bg-paper-band">
+              <img
+                src={displayCourse.image}
+                alt={displayCourse.name}
+                style={{ objectPosition: displayCourse.objectPosition || '50% 50%' }}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            /* Honest archival tasting plate for companion courses without separate photography */
+            <div className="aspect-[3/4] w-full rounded-[8px] border border-hairline bg-paper-band p-6 flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-3 border-b border-hairline pb-4">
+                <div>
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-lacquer leading-[1.42]">
+                    {displayCourse.orderCode}
+                  </span>
+                  <span className="mt-1 block font-mono text-xs text-ink-muted tabular-nums leading-[1.42]">
+                    {displayCourse.courseTiming} · {displayCourse.servingWarmth}
+                  </span>
+                </div>
+                <span className="font-display text-4xl leading-none text-ink-primary/20 tabular-nums">
+                  {displayCourse.orderNumber}
+                </span>
+              </div>
+
+              <div className="space-y-3 py-4">
+                <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-ink-muted leading-[1.42]">
+                  Cảm nhận hương vị
+                </p>
+                <p className="font-display text-lg text-ink-primary leading-[1.45]">
+                  “{displayCourse.sensorySummary}”
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-hairline space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-ink-muted">Độ đậm vị</span>
+                  <span className="font-medium text-ink-primary">{displayCourse.intensityLabel}</span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((step) => (
+                    <span
+                      key={step}
+                      className={[
+                        'h-1.5 rounded-full',
+                        step <= displayCourse.intensity
+                          ? 'bg-lacquer'
+                          : 'bg-[var(--hairline-strong)]',
+                      ].join(' ')}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="sm:col-span-7 space-y-5">
-          <p className="text-[15px] text-ink-secondary leading-[1.65]">
-            {displayCourse.shortNote}
-          </p>
+          <div className="space-y-1.5">
+            <p className="text-[15px] font-medium text-ink-primary leading-[1.6]">
+              {displayCourse.sensorySummary}
+            </p>
+            <p className="text-sm text-ink-muted leading-[1.55]">
+              {displayCourse.ingredientsLine}
+            </p>
+          </div>
 
           <dl className="divide-y divide-hairline border-y border-hairline">
             <div className="py-3.5 flex items-start gap-3">
@@ -84,10 +137,13 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <Flame className="h-4 w-4 mt-0.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Nhiệt độ & ủ vị
+                  Kỹ thuật nhiệt & cảm nhận khi nếm
                 </dt>
-                <dd className="mt-0.5 font-mono text-sm text-ink-primary tabular-nums leading-[1.5]">
-                  {displayCourse.temperature}
+                <dd className="mt-0.5 font-mono text-xs text-ink-muted tabular-nums leading-[1.45]">
+                  {displayCourse.techniqueSpec}
+                </dd>
+                <dd className="mt-1 text-sm text-ink-primary leading-[1.5]">
+                  {displayCourse.techniqueMeaning}
                 </dd>
               </div>
             </div>
@@ -108,10 +164,10 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0 text-ink-muted" strokeWidth={1.35} aria-hidden="true" />
               <div className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.42]">
-                  Lưu ý dị ứng
+                  Lưu ý thành phần
                 </dt>
                 <dd className="mt-0.5 text-sm text-ink-secondary leading-[1.5]">
-                  {displayCourse.allergens}
+                  {displayCourse.dietaryNote}
                 </dd>
               </div>
             </div>

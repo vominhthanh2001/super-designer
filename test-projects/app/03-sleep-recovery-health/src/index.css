@@ -173,3 +173,7 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Hide desktop OS scrollbar tracks inside mobile shell feed */
+main.overflow-y-auto, .phone-feed-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+main.overflow-y-auto::-webkit-scrollbar, .phone-feed-scroll::-webkit-scrollbar { display: none; }

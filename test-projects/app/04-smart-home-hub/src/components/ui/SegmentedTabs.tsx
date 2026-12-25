@@ -23,7 +23,7 @@ export function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex w-full items-center gap-1 rounded-2xl bg-surface p-1 border border-line ${className}`}
+      className={`no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-2xl bg-surface p-1 border border-line ${className}`}
     >
       {options.map((opt) => {
         const selected = opt.id === value;
@@ -34,7 +34,7 @@ export function SegmentedTabs<T extends string>({
             type="button"
             aria-selected={selected}
             onClick={() => onChange(opt.id)}
-            className={`min-h-[48px] flex-auto px-2 py-2 rounded-xl text-[13px] font-medium leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
+            className={`min-h-[48px] flex-auto shrink-0 px-2 py-2 rounded-xl text-[12.5px] font-medium leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
               selected
                 ? 'bg-elevated text-ink font-semibold border border-line shadow-sm'
                 : 'bg-transparent text-ink-2 border border-transparent hover:text-ink'

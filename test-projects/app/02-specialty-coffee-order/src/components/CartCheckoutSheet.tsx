@@ -1,52 +1,84 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ArrowRight, Minus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Gift,
+  Minus,
+  Plus,
+  RefreshCw,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react';
 import {
   type BranchInfo,
   type CartItem,
-  ICE_OPTIONS,
   MILK_OPTIONS,
+  type MemberReward,
   PICKUP_SLOTS,
   SIZE_OPTIONS,
+  SUGAR_OPTIONS,
+  TEMP_OPTIONS,
   formatVnd,
   optionLabel,
 } from '../data/coffeeData';
 import { CoffeeArtwork } from './CoffeeArtwork';
 import { Button, type ButtonActionState } from './ui/Button';
 import { OverlaySurface } from './ui/OverlaySurface';
+import { useRetainedValue } from './ui/useRetainedValue';
 
 interface CartCheckoutSheetProps {
   open: boolean;
+  isOffline: boolean;
   onClose: () => void;
   items: CartItem[];
   branch: BranchInfo;
+  availableVouchers: MemberReward[];
   onUpdateQty: (key: string, delta: number) => void;
   onClearCart: () => void;
-  onSubmitOrder: (payload: { pickupWindow: string; note: string }) => void;
+  onSubmitOrder: (payload: {
+    pickupWindow: string;
+    note: string;
+    voucherId: string | null;
+  }) => void;
 }
 
 export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
   open,
+  isOffline,
   onClose,
   items,
   branch,
+  availableVouchers,
   onUpdateQty,
   onClearCart,
   onSubmitOrder,
 }) => {
   const [pickupSlotId, setPickupSlotId] = useState(PICKUP_SLOTS[0].id);
+  const [selectedVoucherId, setSelectedVoucherId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [submitState, setSubmitState] = useState<ButtonActionState>('idle');
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Retain last non-empty cart items while the sheet is animating closed after submitting
+  const retainedNonEmptyItems = useRetainedValue(items.length > 0 ? items : null);
+  const displayItems = open ? items : (retainedNonEmptyItems ?? items);
 
   useEffect(() => {
     if (open) {
       setSubmitState('idle');
       setSubmitError(null);
+      if (selectedVoucherId && !availableVouchers.some((v) => v.id === selectedVoucherId)) {
+        setSelectedVoucherId(null);
+      }
     }
-  }, [open]);
+  }, [open, availableVouchers, selectedVoucherId]);
 
-  const totalCups = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const totalCups = displayItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = displayItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const activeVoucher = availableVouchers.find((v) => v.id === selectedVoucherId) ?? null;
+  const discountAmount = activeVoucher ? Math.min(subtotal, activeVoucher.discountAmount) : 0;
+  const finalTotal = Math.max(0, subtotal - discountAmount);
   const selectedSlot = PICKUP_SLOTS.find((s) => s.id === pickupSlotId) ?? PICKUP_SLOTS[0];
 
   const handlePlaceOrder = () => {
@@ -55,9 +87,9 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
     setSubmitState('loading');
 
     window.setTimeout(() => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (isOffline) {
         setSubmitState('error');
-        setSubmitError('Mất kết nối mạng. Đơn tạm vẫn được giữ nguyên.');
+        setSubmitError('Đang mất kết nối mạng. Giỏ hàng và ghi chú của bạn vẫn được giữ nguyên.');
         window.setTimeout(() => setSubmitState('idle'), 1600);
         return;
       }
@@ -67,14 +99,16 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
         onSubmitOrder({
           pickupWindow:
             selectedSlot.id === 'asap'
-              ? `Nhận ngay · ~${branch.waitLabel}`
-              : selectedSlot.label,
+              ? `Xong trong ${branch.waitLabel}`
+              : `${selectedSlot.label} tại quầy`,
           note: note.trim(),
+          voucherId: activeVoucher ? activeVoucher.id : null,
         });
         setNote('');
+        setSelectedVoucherId(null);
         setSubmitState('idle');
-      }, 650);
-    }, 420);
+      }, 520);
+    }, 360);
   };
 
   return (
@@ -82,17 +116,31 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
       open={open}
       onClose={onClose}
       title="Giỏ đặt nhận tại quầy"
-      subtitle={`${branch.name} · ${branch.waitLabel}`}
+      subtitle={`${branch.name} · Xong trong ${branch.waitLabel}`}
       footer={
-        items.length > 0 ? (
+        displayItems.length > 0 ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-[13px]">
-              <span className="text-ink-secondary tabular-nums">
-                Tổng cộng ({totalCups} ly · +{totalCups} hạt tích điểm)
-              </span>
-              <span className="font-mono text-[16px] font-semibold text-ink tabular-nums">
-                {formatVnd(subtotal)}
-              </span>
+            <div className="space-y-1 text-[13px]">
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span>Phí đặt trước nhận tại quầy</span>
+                <span className="font-mono tabular-nums text-ink">0₫</span>
+              </div>
+              {discountAmount > 0 && activeVoucher && (
+                <div className="flex items-center justify-between text-accent">
+                  <span className="truncate pr-2">Ưu đãi đã chọn</span>
+                  <span className="font-mono tabular-nums shrink-0">
+                    -{formatVnd(discountAmount)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between pt-1">
+                <span className="font-medium text-ink tabular-nums">
+                  Tổng thanh toán ({totalCups} ly · +{totalCups} dấu hạt)
+                </span>
+                <span className="font-mono text-[16px] font-semibold text-ink tabular-nums">
+                  {formatVnd(finalTotal)}
+                </span>
+              </div>
             </div>
             <Button
               variant="primary"
@@ -101,7 +149,7 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
               leadingIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.6} />}
               onClick={handlePlaceOrder}
             >
-              Gửi đơn cho quầy pha chế
+              Đặt ngay · {formatVnd(finalTotal)}
             </Button>
           </div>
         ) : (
@@ -111,14 +159,14 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
         )
       }
     >
-      {items.length === 0 ? (
+      {displayItems.length === 0 ? (
         <div className="py-10 text-center space-y-2.5">
           <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
-            <ShoppingBag className="h-5 w-5" strokeWidth={1.4} />
+            <ShoppingBag className="h-5 w-5" strokeWidth={1.45} />
           </div>
-          <p className="font-display-vi text-[17px] font-medium text-ink">Giỏ hàng đang trống</p>
-          <p className="text-[13px] text-ink-secondary max-w-[240px] mx-auto leading-[1.5]">
-            Chọn món từ thực đơn để đặt trước và nhận nhanh không chờ đợi.
+          <p className="font-display-vi text-[17px] font-medium text-ink">Giỏ đồ uống đang trống</p>
+          <p className="text-[13px] text-ink-secondary max-w-[248px] mx-auto leading-[1.5]">
+            Chọn món từ thực đơn để quầy pha sẵn, tới nơi lấy luôn không phải chờ.
           </p>
         </div>
       ) : (
@@ -158,11 +206,11 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
               </button>
             </div>
 
-            {items.map((item) => {
+            {displayItems.map((item) => {
               const summaryParts = [
                 optionLabel(SIZE_OPTIONS, item.size),
-                optionLabel(ICE_OPTIONS, item.ice),
-                `${item.sugar}% đường`,
+                optionLabel(TEMP_OPTIONS, item.temp, true),
+                optionLabel(SUGAR_OPTIONS, item.sugar, true),
                 item.milk ? optionLabel(MILK_OPTIONS, item.milk) : null,
               ].filter(Boolean);
 
@@ -213,9 +261,60 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
             })}
           </div>
 
+          {availableVouchers.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-[12px] font-medium uppercase tracking-[0.06em] text-ink-secondary">
+                Ưu đãi đã đổi ({availableVouchers.length})
+              </h3>
+              <div className="space-y-2">
+                {availableVouchers.map((voucher) => {
+                  const applied = voucher.id === selectedVoucherId;
+                  return (
+                    <button
+                      key={voucher.id}
+                      type="button"
+                      aria-pressed={applied}
+                      onClick={() => setSelectedVoucherId(applied ? null : voucher.id)}
+                      className={[
+                        'w-full min-h-[48px] px-3 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors duration-150',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                        applied
+                          ? 'bg-accent-soft border-accent text-ink'
+                          : 'bg-surface-elevated border-line text-ink hover:border-line-strong',
+                      ].join(' ')}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Gift className="h-4 w-4 text-accent shrink-0" strokeWidth={1.55} />
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-medium leading-[1.4] truncate">
+                            {voucher.title}
+                          </span>
+                          <span className="block font-mono text-[11px] text-accent tabular-nums leading-[1.4]">
+                            Giảm {formatVnd(voucher.discountAmount)}
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={[
+                          'h-5 w-5 rounded-full shrink-0 inline-flex items-center justify-center border',
+                          applied
+                            ? 'bg-accent border-accent text-accent-ink'
+                            : 'bg-canvas border-line-strong text-transparent',
+                        ].join(' ')}
+                        aria-hidden="true"
+                      >
+                        <Check className="h-3 w-3" strokeWidth={2.2} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <fieldset className="space-y-2">
             <legend className="text-[12px] font-medium uppercase tracking-[0.06em] text-ink-secondary">
-              Thời gian ghé quầy
+              Khi nào bạn ghé lấy?
             </legend>
             <div className="grid grid-cols-3 gap-2">
               {PICKUP_SLOTS.map((slot) => {
@@ -234,7 +333,7 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
                         : 'bg-surface-elevated border-line text-ink-secondary hover:border-line-strong',
                     ].join(' ')}
                   >
-                    <span className="block text-[13px]">{slot.label}</span>
+                    <span className="block text-[13px] leading-[1.4]">{slot.label}</span>
                   </button>
                 );
               })}
@@ -249,14 +348,14 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
               htmlFor="pickup-note-input"
               className="block text-[12px] font-medium uppercase tracking-[0.06em] text-ink-secondary"
             >
-              Ghi chú cho barista
+              Ghi chú cho quầy pha
             </label>
             <input
               id="pickup-note-input"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Ví dụ: Độ ngọt vừa phải, không lấy nắp nhựa"
+              placeholder="Ví dụ: Ít ngọt, không cần ống hút nhựa"
               className="w-full h-11 min-h-[44px] px-3.5 rounded-xl bg-surface-elevated border border-line-strong text-base text-ink placeholder:text-ink-tertiary leading-[1.4] focus:outline-none focus:ring-2 focus:ring-accent/35 focus:border-accent"
             />
           </div>

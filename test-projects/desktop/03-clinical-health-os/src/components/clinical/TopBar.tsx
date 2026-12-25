@@ -1,6 +1,6 @@
 import React from 'react';
-import { Activity, ShieldCheck } from 'lucide-react';
-import { ActiveView, SystemSimState, UserRole } from '../../types/clinical';
+import { Clock3, ShieldCheck } from 'lucide-react';
+import { ActiveView, ClinicShift, UserRole } from '../../types/clinical';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Combobox, ComboboxOption } from '../ui/Combobox';
 import { SegmentedTabs, TabOption } from '../ui/SegmentedTabs';
@@ -8,14 +8,19 @@ import { SegmentedTabs, TabOption } from '../ui/SegmentedTabs';
 interface TopBarProps {
   activeView: ActiveView;
   onViewChange: (view: ActiveView) => void;
+  shift: ClinicShift;
+  onShiftChange: (shift: ClinicShift) => void;
   role: UserRole;
   onRoleChange: (role: UserRole) => void;
-  simState: SystemSimState;
-  onSimStateChange: (state: SystemSimState) => void;
   queueCount: number;
   pendingLabCount: number;
   roomCount: number;
 }
+
+const SHIFT_OPTIONS: ComboboxOption<ClinicShift>[] = [
+  { value: 'morning', label: 'Ca sáng · 07:30–12:00' },
+  { value: 'afternoon', label: 'Ca chiều · 13:30–17:30' },
+];
 
 const ROLE_OPTIONS: ComboboxOption<UserRole>[] = [
   { value: 'doctor', label: 'Bác sĩ trực' },
@@ -23,20 +28,13 @@ const ROLE_OPTIONS: ComboboxOption<UserRole>[] = [
   { value: 'receptionist', label: 'Lễ tân — Chỉ xem' },
 ];
 
-const STATE_OPTIONS: ComboboxOption<SystemSimState>[] = [
-  { value: 'live', label: 'Dữ liệu thực' },
-  { value: 'loading', label: 'Đang tải (Skeleton)' },
-  { value: 'empty', label: 'Không có kết quả' },
-  { value: 'offline', label: 'Mất kết nối' },
-];
-
 export const TopBar: React.FC<TopBarProps> = ({
   activeView,
   onViewChange,
+  shift,
+  onShiftChange,
   role,
   onRoleChange,
-  simState,
-  onSimStateChange,
   queueCount,
   pendingLabCount,
   roomCount,
@@ -66,7 +64,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         </div>
 
-        <nav aria-label="Điều hướng phân hệ" className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto">
+        <nav
+          aria-label="Điều hướng phân hệ"
+          className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto no-scrollbar"
+        >
           <SegmentedTabs
             value={activeView}
             options={tabOptions}
@@ -76,7 +77,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           />
         </nav>
 
-        <div className="order-2 lg:order-3 flex flex-wrap items-center gap-2">
+        <div className="order-2 lg:order-3 flex w-full sm:w-auto items-center gap-2">
+          <Combobox
+            value={shift}
+            options={SHIFT_OPTIONS}
+            onChange={onShiftChange}
+            ariaLabel="Chọn ca trực phòng khám"
+            leadingIcon={<Clock3 className="h-3.5 w-3.5" strokeWidth={1.5} />}
+            menuAlign="right"
+            className="flex-1 min-w-0 sm:flex-none sm:w-[234px]"
+          />
           <Combobox
             value={role}
             options={ROLE_OPTIONS}
@@ -84,16 +94,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             ariaLabel="Chọn vai trò vận hành"
             leadingIcon={<ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />}
             menuAlign="right"
-            className="w-[192px] sm:w-[222px]"
-          />
-          <Combobox
-            value={simState}
-            options={STATE_OPTIONS}
-            onChange={onSimStateChange}
-            ariaLabel="Mô phỏng trạng thái hệ thống"
-            leadingIcon={<Activity className="h-3.5 w-3.5" strokeWidth={1.5} />}
-            menuAlign="right"
-            className="w-[176px] sm:w-[198px]"
+            className="flex-1 min-w-0 sm:flex-none sm:w-[216px]"
           />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { BookOpen, Check, Lock, RotateCcw } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Lock, RotateCcw } from 'lucide-react';
 import {
   formatDuration,
   type HabitItem,
@@ -16,12 +16,11 @@ interface TodayTabProps {
   onResetHabits: () => void;
   journalText: string;
   onOpenJournal: () => void;
+  onOpenMetricsExplainer: () => void;
+  onGoToSleepTab: () => void;
   privacyLocked: boolean;
   onUnlockPrivacy: () => void;
 }
-
-const RING_RADIUS = 36;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function TodayTab({
   night,
@@ -31,146 +30,170 @@ export function TodayTab({
   onResetHabits,
   journalText,
   onOpenJournal,
+  onOpenMetricsExplainer,
+  onGoToSleepTab,
   privacyLocked,
   onUnlockPrivacy,
 }: TodayTabProps) {
   const doneCount = habits.filter((h) => habitMap[h.id]).length;
-  const ringRatio = privacyLocked ? 0.25 : Math.max(0.05, Math.min(1, night.readinessScore / 100));
-  const dashOffset = RING_CIRCUMFERENCE * (1 - ringRatio);
-  const ringStroke =
-    night.readinessTone === 'sage'
-      ? '#58B894'
-      : night.readinessTone === 'danger'
-        ? '#E26D6D'
-        : '#D9A45B';
-
-  const hrvSign = night.hrvDeltaMs >= 0 ? '+' : '';
-  const rhrSign = night.rhrDeltaBpm >= 0 ? '+' : '';
+  const markerLeft = privacyLocked ? 50 : Math.max(8, Math.min(92, night.baselinePositionPct));
+  const markerColor = night.readinessTone === 'sage' ? '#58B894' : '#D9A45B';
 
   return (
     <div className="space-y-3.5">
-      {/* Calm Biometric Readiness Strip (Sculpted Single Instrument Card, zero 4-KPI box wall) */}
+      {/* Verdict-First Morning Check-in Hero with Soft Personal Range Band */}
       <section
-        aria-label="Tổng quan phục hồi"
-        className="rounded-2xl bg-elevated border border-line specular-top p-4"
+        aria-label="Tình trạng cơ thể hôm nay"
+        className="rounded-2xl bg-elevated border border-line specular-top p-4 space-y-4"
       >
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
-          <div className="min-w-0">
-            <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-3 leading-[1.4]">
-              Điểm phục hồi
-            </p>
-            <p className="text-[12.5px] text-ink-2 leading-[1.4] mt-0.5 truncate">
-              {night.dateFull}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[12.5px] font-medium text-ink-3 leading-[1.4]">
+            {night.dateFull}
+          </p>
           {privacyLocked ? (
-            <Button variant="ghost" compact icon={<Lock className="h-3.5 w-3.5" strokeWidth={1.45} />} onClick={onUnlockPrivacy}>
-              Mở khóa
+            <Button
+              variant="ghost"
+              compact
+              icon={<Lock className="h-3.5 w-3.5" strokeWidth={1.45} />}
+              onClick={onUnlockPrivacy}
+            >
+              Hiện lại
             </Button>
           ) : (
-            <StatusBadge tone={night.readinessTone} label={night.readinessStatus} dot />
+            <StatusBadge tone={night.readinessTone} label={night.readinessBadge} dot />
           )}
         </div>
 
-        <div className="mt-3.5 flex items-center gap-4">
-          {/* Calibrated SVG Aperture Ring */}
-          <div className="relative h-[88px] w-[88px] shrink-0 flex items-center justify-center">
-            <svg width="88" height="88" viewBox="0 0 88 88" className="-rotate-90" aria-hidden="true">
-              <circle
-                cx="44"
-                cy="44"
-                r={RING_RADIUS}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="6"
-              />
-              <circle
-                cx="44"
-                cy="44"
-                r={RING_RADIUS}
-                fill="none"
-                stroke={privacyLocked ? '#9CA6B5' : ringStroke}
-                strokeOpacity={privacyLocked ? 0.35 : 1}
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={dashOffset}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] tabular-nums text-ink">
-                {privacyLocked ? '••' : night.readinessScore}
-              </span>
-              <span className="font-mono text-[11px] text-ink-3 leading-[1.3]">/100</span>
-            </div>
+        {/* 2-Second Human Verdict + Everyday Daily Guidance */}
+        <div className="space-y-1.5">
+          <h1 className="font-display text-[22px] font-semibold leading-[1.24] tracking-[-0.02em] text-ink">
+            {privacyLocked ? 'Số liệu sức khỏe đang ẩn' : night.verdictHeadline}
+          </h1>
+          <p className="text-[13.5px] leading-[1.52] text-ink-2">
+            {privacyLocked
+              ? 'Chạm nút Hiện lại để xem nhận xét phục hồi sáng nay.'
+              : night.dailyGuidance}
+          </p>
+        </div>
+
+        {/* Personal Baseline Range Band (Calm Oura / Gentler Streak Reference) */}
+        <div className="pt-1 space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[12px] font-medium text-ink-2 leading-[1.4]">
+              So với mức ổn định của bạn
+            </span>
+            <span className="font-mono text-[12px] tabular-nums text-ink-3">
+              {privacyLocked ? '••/100' : `${night.readinessScore}/100`}
+            </span>
           </div>
 
-          {/* Compact Right-Aligned Tabular Biometric Strip */}
-          <dl className="flex-1 divide-y divide-white/[0.06] min-w-0">
-            <div className="flex items-baseline justify-between gap-2 pb-2">
-              <dt className="text-[12.5px] text-ink-3">Ngủ thực</dt>
-              <dd className="font-mono text-[13.5px] font-medium tabular-nums text-ink text-right">
-                {privacyLocked ? '••g ••p' : formatDuration(night.sleepDurationMin)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-2 py-2">
-              <dt className="text-[12.5px] text-ink-3">HRV đêm</dt>
-              <dd className="flex items-baseline gap-1.5 font-mono text-[13.5px] tabular-nums text-right">
-                <span className="font-medium text-ink">
-                  {privacyLocked ? '•• ms' : `${night.hrvMs} ms`}
-                </span>
-                {!privacyLocked && (
-                  <span className={`text-[11.5px] ${night.hrvDeltaMs >= 0 ? 'text-sage' : 'text-danger'}`}>
-                    {hrvSign}
-                    {night.hrvDeltaMs}
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-2 pt-2">
-              <dt className="text-[12.5px] text-ink-3">Nhịp nghỉ</dt>
-              <dd className="flex items-baseline gap-1.5 font-mono text-[13.5px] tabular-nums text-right">
-                <span className="font-medium text-ink">
-                  {privacyLocked ? '•• bpm' : `${night.rhrBpm} bpm`}
-                </span>
-                {!privacyLocked && (
-                  <span className={`text-[11.5px] ${night.rhrDeltaBpm <= 0 ? 'text-sage' : 'text-danger'}`}>
-                    {rhrSign}
-                    {night.rhrDeltaBpm}
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
+          <div
+            className="relative h-3 w-full rounded-full bg-canvas border border-line"
+            role="img"
+            aria-label={
+              privacyLocked
+                ? 'Vùng ổn định cá nhân đang ẩn'
+                : `Mức phục hồi hôm nay: ${night.baselineCaption}`
+            }
+          >
+            {/* Shaded personal stability range band (44% to 78%) */}
+            <div
+              className="absolute top-0 bottom-0 rounded-full bg-sage/20 border-x border-sage-line"
+              style={{ left: '44%', width: '34%' }}
+              aria-hidden="true"
+            />
+            {/* Today's position marker */}
+            {!privacyLocked && (
+              <span
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-4 rounded-full border-2 border-elevated"
+                style={{ left: `${markerLeft}%`, backgroundColor: markerColor }}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] leading-[1.4] text-ink-3">
+            <span>Cần nghỉ</span>
+            <span className="text-ink-2">Vùng ổn định</span>
+            <span>Sung sức</span>
+          </div>
         </div>
+
+        {/* 3-Cue Everyday Summary Strip (Clean hairline dividers, zero nested boxes) */}
+        <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-line py-2.5">
+          <div className="pr-2 min-w-0">
+            <p className="text-[11px] text-ink-3 leading-[1.4]">Ngủ đêm qua</p>
+            <p className="mt-0.5 font-mono text-[13.5px] font-semibold tabular-nums text-ink leading-[1.35]">
+              {privacyLocked ? '••g ••p' : formatDuration(night.sleepDurationMin)}
+            </p>
+          </div>
+          <div className="px-2.5 min-w-0">
+            <p className="text-[11px] text-ink-3 leading-[1.4]">Tim khi ngủ</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-ink leading-[1.35] whitespace-nowrap">
+              {privacyLocked ? 'Đang ẩn' : night.heartCalmLabel}
+            </p>
+          </div>
+          <div className="pl-2.5 min-w-0">
+            <p className="text-[11px] text-ink-3 leading-[1.4]">Độ thư giãn</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-ink leading-[1.35] whitespace-nowrap">
+              {privacyLocked ? 'Đang ẩn' : night.relaxLevelLabel}
+            </p>
+          </div>
+        </div>
+
+        {/* 1-Tap Progressive Disclosure for Exact Numbers + Plain Explanations */}
+        <button
+          type="button"
+          onClick={onOpenMetricsExplainer}
+          className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl px-1 py-1 text-left hover:text-ink active:scale-[0.99] transition-[transform,color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+        >
+          <span className="text-[13px] font-medium leading-[1.4] text-accent">
+            Xem chỉ số chi tiết &amp; giải thích dễ hiểu
+          </span>
+          <ChevronRight
+            className="h-4 w-4 text-accent shrink-0"
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
+        </button>
       </section>
 
-      {/* Interactive HiDPI Canvas Sleep Hypnogram */}
+      {/* Story-First Last Night's Sleep Card */}
       <section
-        aria-label="Biểu đồ giai đoạn giấc ngủ"
-        className="rounded-2xl bg-surface border border-line specular-top p-4"
+        aria-label="Diễn biến giấc ngủ đêm qua"
+        className="rounded-2xl bg-surface border border-line specular-top p-4 space-y-3"
       >
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="font-display text-[15px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">
-            Giản đồ giấc ngủ
-          </h2>
-          <span className="font-mono text-[11.5px] tabular-nums text-ink-3">
-            Hiệu suất {privacyLocked ? '••%' : `${night.efficiencyPct}%`}
-          </span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-display text-[15.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">
+              {privacyLocked ? 'Diễn biến giấc ngủ' : night.sleepTakeaway}
+            </h2>
+            <p className="mt-0.5 text-[12px] text-ink-3 leading-[1.4]">
+              {night.bedtimeLabel} → {night.waketimeLabel} · {night.sleepDurationVerdict}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onGoToSleepTab}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-[12.5px] font-medium leading-[1.4] text-accent hover:text-accent-bright transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          >
+            <span>7 ngày</span>
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </div>
 
         <HypnogramCanvas night={night} privacyLocked={privacyLocked} />
       </section>
 
-      {/* Daily Recovery Habit Check-in & Journal Sheet Trigger */}
+      {/* Everyday Recovery Habits & Morning Note */}
       <section
-        aria-label="Thói quen phục hồi trong ngày"
+        aria-label="Thói quen dễ ngủ hôm nay"
         className="rounded-2xl bg-surface border border-line specular-top p-4 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
             <h2 className="font-display text-[15px] font-semibold leading-[1.35] text-ink">
-              Thói quen phục hồi
+              Thói quen dễ ngủ tối nay
             </h2>
             <span className="font-mono text-[12px] tabular-nums text-accent">
               {doneCount}/{habits.length}
@@ -180,7 +203,7 @@ export function TodayTab({
             type="button"
             onClick={onResetHabits}
             disabled={doneCount === 0}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium leading-[1.4] text-ink-3 hover:text-ink disabled:opacity-40 transition-colors touch-manipulation"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium leading-[1.4] text-ink-3 hover:text-ink disabled:opacity-40 transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.45} aria-hidden="true" />
             <span>Đặt lại</span>
@@ -200,6 +223,7 @@ export function TodayTab({
                 className={[
                   'flex w-full min-h-[54px] items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left',
                   'border transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] touch-manipulation',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70',
                   checked
                     ? 'bg-elevated border-sage-line specular-top-subtle'
                     : 'bg-canvas border-line hover:bg-elevated/60',
@@ -247,7 +271,7 @@ export function TodayTab({
             icon={<BookOpen className="h-4 w-4 text-accent" strokeWidth={1.45} />}
             onClick={onOpenJournal}
           >
-            Ghi nhật ký đêm qua
+            Ghi chú sáng nay
           </Button>
         </div>
       </section>

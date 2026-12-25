@@ -49,7 +49,7 @@ export interface HourlyEnergyPoint {
 export interface AutomationRule {
   id: string;
   title: string;
-  scheduleOrTrigger: string;
+  plainSummary: string;
   roomLabel: string;
   enabled: boolean;
   lastRun: string;
@@ -58,14 +58,16 @@ export interface AutomationRule {
 export interface SmartHubProfile {
   id: string;
   name: string;
+  shortName: string;
   ambientTempC: number;
   humidityPct: number;
   baseTodayKwh: number;
+  yesterdayKwh: number;
+  dailyBudgetVnd: number;
   localIp: string;
   matterCode: string;
   hubModel: string;
   firmware: string;
-  signalDbm: number;
   devices: SmartDevice[];
   hourlyEnergy: HourlyEnergyPoint[];
   automations: AutomationRule[];

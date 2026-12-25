@@ -33,32 +33,33 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
       className="section-cadence border-t border-[rgba(255,255,255,0.08)]"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Asymmetric section header with deliberate Ma offset */}
+        {/* Asymmetric section header with deliberate Ma negative space */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-12 lg:mb-16">
           <div className="lg:col-span-6">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               01 / Thiết bị chế tác &amp; phòng nghe
             </p>
             <h2 className="mt-2.5 display-section text-ink-primary">
-              Phần cứng rời rạc, cân đo từng cặp linh kiện.
+              Phần cứng rời rạc, giữ trọn sắc thái bản thu.
             </h2>
           </div>
 
           <div className="lg:col-span-4 lg:col-start-9">
             <p className="text-sm leading-[1.65] text-ink-secondary">
-              Chọn từng khối thiết bị để xem thông số đo THD+N, dải động và ghi chú phối ghép mạch điện.
+              Mỗi mạch đèn, biến áp và buồng tiêu âm gỗ tuyết tùng được cân đo thủ công để bản thu ấm tự nhiên mà không mệt tai.
             </p>
           </div>
         </div>
 
-        {/* Row 1: 3:4 macro tubes (5 cols) + empty Ma track + 3:2 transformer schematic (6 cols) */}
+        {/* Row 1: 3:4 macro tubes (5 cols) + Ma offset + 3:2 transformer schematic (6 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
           <RevealItem index={0} className="lg:col-span-5">
             <InteractiveMediaCard
               code={tubePre.code}
-              category={tubePre.category}
+              meta={`${tubePre.category} · ${tubePre.branchTag}`}
               title={tubePre.name}
-              summary={tubePre.summary}
+              sensoryHook={tubePre.sensoryHook}
+              signatureFact={tubePre.signatureFact}
               aspectClass={tubePre.aspectClass}
               media={renderHardwareMedia(tubePre)}
               onInspect={() => onSelectHardware(tubePre)}
@@ -68,9 +69,10 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
           <RevealItem index={1} className="lg:col-span-6 lg:col-start-7">
             <InteractiveMediaCard
               code={transformer.code}
-              category={transformer.category}
+              meta={`${transformer.category} · ${transformer.branchTag}`}
               title={transformer.name}
-              summary={transformer.summary}
+              sensoryHook={transformer.sensoryHook}
+              signatureFact={transformer.signatureFact}
               aspectClass={transformer.aspectClass}
               media={renderHardwareMedia(transformer)}
               onInspect={() => onSelectHardware(transformer)}
@@ -78,14 +80,15 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
           </RevealItem>
         </div>
 
-        {/* Row 2: 3:2 acoustic room schematic (6 cols) + empty Ma track + 3:4 macro ribbon mic (5 cols) */}
+        {/* Row 2: 3:2 acoustic room schematic (6 cols) + Ma offset + 3:4 macro ribbon mic (5 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start mt-10 lg:mt-16">
           <RevealItem index={2} className="lg:col-span-6">
             <InteractiveMediaCard
               code={room.code}
-              category={room.category}
+              meta={`${room.category} · ${room.branchTag}`}
               title={room.name}
-              summary={room.summary}
+              sensoryHook={room.sensoryHook}
+              signatureFact={room.signatureFact}
               aspectClass={room.aspectClass}
               media={renderHardwareMedia(room)}
               onInspect={() => onSelectHardware(room)}
@@ -95,9 +98,10 @@ export function HardwareShowcase({ onSelectHardware }: HardwareShowcaseProps) {
           <RevealItem index={3} className="lg:col-span-5 lg:col-start-8">
             <InteractiveMediaCard
               code={ribbonMic.code}
-              category={ribbonMic.category}
+              meta={`${ribbonMic.category} · ${ribbonMic.branchTag}`}
               title={ribbonMic.name}
-              summary={ribbonMic.summary}
+              sensoryHook={ribbonMic.sensoryHook}
+              signatureFact={ribbonMic.signatureFact}
               aspectClass={ribbonMic.aspectClass}
               media={renderHardwareMedia(ribbonMic)}
               onInspect={() => onSelectHardware(ribbonMic)}

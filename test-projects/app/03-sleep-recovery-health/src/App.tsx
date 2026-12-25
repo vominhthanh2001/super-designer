@@ -1,40 +1,38 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  BluetoothOff,
+  CalendarDays,
+  ChevronDown,
   Moon,
   RefreshCw,
   Sun,
   User,
   Watch,
+  WifiOff,
 } from 'lucide-react';
 import {
   DEFAULT_HABITS,
-  DEVICE_PROFILE,
   NIGHT_RECORDS,
-  type BiometricAnomaly,
+  type HeartHighlight,
   type NavTab,
   type SyncState,
 } from './data/biometrics';
-import { AnomalyDetailSheet, JournalSheet } from './components/sheets/BiometricSheets';
+import {
+  HighlightDetailSheet,
+  JournalSheet,
+  MetricsExplainerSheet,
+  NightPickerSheet,
+} from './components/sheets/BiometricSheets';
 import { HeartTab } from './components/tabs/HeartTab';
 import { ProfileTab } from './components/tabs/ProfileTab';
 import { SleepTab } from './components/tabs/SleepTab';
 import { TodayTab } from './components/tabs/TodayTab';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { Button, type ButtonActionState } from './components/ui/Button';
-import { Combobox, type ComboboxOption } from './components/ui/Combobox';
 import { PageTransition } from './components/ui/PageTransition';
 import { SyncingFeedSkeleton } from './components/ui/Skeleton';
 import { ToastHost, type ToastPayload } from './components/ui/ToastHost';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
-
-const SYNC_OPTIONS: ComboboxOption<SyncState>[] = [
-  { value: 'synced', label: 'Đã đồng bộ', dotColor: '#58B894' },
-  { value: 'syncing', label: 'Đang đồng bộ', dotColor: '#D9A45B' },
-  { value: 'unworn', label: 'Chưa đeo thiết bị', dotColor: '#9CA6B5' },
-  { value: 'ble_error', label: 'Mất kết nối BLE', dotColor: '#E26D6D' },
-];
 
 const NAV_TABS: { id: NavTab; label: string; Icon: typeof Sun }[] = [
   { id: 'today', label: 'Hôm nay', Icon: Sun },
@@ -61,13 +59,19 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [selectedNightId, setSelectedNightId] = useState<string>(NIGHT_RECORDS[0].id);
   const [syncState, setSyncState] = useState<SyncState>('synced');
+  const [isBrowserOffline, setIsBrowserOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
   const [privacyLocked, setPrivacyLocked] = useState<boolean>(false);
 
   const [habitMap, setHabitMap] = useState<Record<string, boolean>>(buildInitialHabits);
   const [journals, setJournals] = useState<Record<string, string>>(buildInitialJournals);
   const [journalDraft, setJournalDraft] = useState<string>(NIGHT_RECORDS[0].defaultNote);
+
+  const [nightPickerOpen, setNightPickerOpen] = useState<boolean>(false);
+  const [metricsSheetOpen, setMetricsSheetOpen] = useState<boolean>(false);
   const [journalOpen, setJournalOpen] = useState<boolean>(false);
-  const [selectedAnomaly, setSelectedAnomaly] = useState<BiometricAnomaly | null>(null);
+  const [selectedHighlight, setSelectedHighlight] = useState<HeartHighlight | null>(null);
 
   const [retryState, setRetryState] = useState<ButtonActionState>('idle');
   const [toast, setToast] = useState<ToastPayload | null>(null);
@@ -82,20 +86,17 @@ export default function App() {
     [selectedNightId]
   );
 
-  const nightOptions = useMemo<ComboboxOption<string>[]>(
-    () =>
-      NIGHT_RECORDS.map((n) => ({
-        value: n.id,
-        label: n.selectorLabel,
-        dotColor:
-          n.readinessTone === 'sage'
-            ? '#58B894'
-            : n.readinessTone === 'danger'
-              ? '#E26D6D'
-              : '#D9A45B',
-      })),
-    []
-  );
+  // Passive real connectivity listener (zero fake QA dropdowns in consumer header)
+  useEffect(() => {
+    const onOnline = () => setIsBrowserOffline(false);
+    const onOffline = () => setIsBrowserOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     setJournalDraft(journals[night.id] ?? '');
@@ -137,86 +138,71 @@ export default function App() {
     setJournals((prev) => ({ ...prev, [nightId]: value }));
   }, []);
 
-  const handleRetryBle = useCallback(() => {
+  const handleRetryConnection = useCallback(() => {
     if (retryState === 'loading') return;
     setRetryState('loading');
     retryTimerRef.current = window.setTimeout(() => {
       setRetryState('success');
       retryTimerRef.current = window.setTimeout(() => {
         setSyncState('synced');
+        setIsBrowserOffline(typeof navigator !== 'undefined' ? !navigator.onLine : false);
         setRetryState('idle');
       }, 650);
     }, 520);
   }, [retryState]);
 
-  const showFeedPlaceholder = activeTab !== 'profile' && (syncState === 'syncing' || syncState === 'unworn');
+  const showOfflineBanner = isBrowserOffline || syncState === 'disconnected';
+  const showFeedPlaceholder =
+    activeTab !== 'profile' && (syncState === 'syncing' || syncState === 'unworn');
 
   return (
     <div className="min-h-[100dvh] w-full bg-studio sm:flex sm:items-center sm:justify-center sm:p-4 overflow-x-clip">
-      {/* Calibrated Mobile Phone Shell: full-bleed 100dvh on <640px, centered 430x844 frame on >=640px */}
+      {/* Mobile Phone Shell: full-bleed 100dvh on <640px, centered 430x844 frame on >=640px */}
       <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas text-ink overflow-hidden flex flex-col relative">
-        {/* Compact Sticky Top Bar */}
+        {/* Clean 1-Title, 1-Action Consumer Mobile Top Bar */}
         <header className="relative z-30 flex-none bg-surface border-b border-line specular-top px-3.5 pb-2.5 safe-top-bar">
           <div className="flex items-center justify-between gap-2">
-            <BrandLogo />
-            <div className="flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums text-ink-3">
-              <span
-                className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor:
-                    syncState === 'synced'
-                      ? '#58B894'
-                      : syncState === 'ble_error'
-                        ? '#E26D6D'
-                        : '#D9A45B',
-                }}
+            <BrandLogo compact />
+            <button
+              type="button"
+              onClick={() => setNightPickerOpen(true)}
+              aria-label={`Chọn đêm muốn xem, đang xem ${night.selectorLabel}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-elevated border border-line-strong specular-top-subtle px-3 py-1.5 text-[13px] font-medium leading-[1.4] text-ink hover:bg-hover active:scale-[0.98] transition-[transform,background-color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            >
+              <CalendarDays
+                className="h-3.5 w-3.5 text-accent shrink-0"
+                strokeWidth={1.55}
                 aria-hidden="true"
               />
-              <span>Pin {DEVICE_PROFILE.batteryPct}%</span>
-            </div>
-          </div>
-
-          <div className="mt-2.5 flex items-center gap-2">
-            <Combobox
-              value={selectedNightId}
-              options={nightOptions}
-              onChange={(next) => {
-                setSelectedNightId(next);
-                if (syncState === 'unworn') setSyncState('synced');
-              }}
-              ariaLabel="Chọn đêm theo dõi"
-              className="flex-1 min-w-0"
-            />
-            <Combobox
-              value={syncState}
-              options={SYNC_OPTIONS}
-              onChange={setSyncState}
-              ariaLabel="Trạng thái đồng bộ thiết bị"
-              align="right"
-              className="flex-1 min-w-0"
-            />
+              <span className="whitespace-nowrap">{night.shortPillLabel}</span>
+              <ChevronDown
+                className="h-3.5 w-3.5 text-ink-3 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </header>
 
-        {/* Scrollable Biometric Feed */}
+        {/* Scrollable Consumer Feed */}
         <main
           ref={feedRef}
-          className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 phone-feed-scroll"
+          className="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 phone-feed-scroll"
         >
-          {/* Error / BLE Offline Banner (<= 15 words, preserves local journal draft + inline Retry) */}
-          {syncState === 'ble_error' && (
+          {/* Safety-First Recovery Banner (<= 15 words, draft preserved, natural language) */}
+          {showOfflineBanner && (
             <div
               role="alert"
               className="mb-3.5 rounded-2xl bg-danger/10 border border-danger-line p-3.5 space-y-2.5"
             >
               <div className="flex items-start gap-2.5">
-                <BluetoothOff
+                <WifiOff
                   className="h-4 w-4 text-danger shrink-0 mt-0.5"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
                 <p className="text-[13px] leading-[1.45] text-ink">
-                  Mất kết nối BLE với Band S2. Bản nháp nhật ký vẫn được giữ.
+                  Chưa kết nối được vòng tay. Ghi chú của bạn vẫn an toàn trên máy.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -225,21 +211,21 @@ export default function App() {
                   compact
                   actionState={retryState}
                   icon={<RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                  onClick={handleRetryBle}
+                  onClick={handleRetryConnection}
                   className="flex-1"
                 >
                   {retryState === 'loading'
                     ? 'Đang kết nối…'
                     : retryState === 'success'
                       ? 'Đã kết nối lại'
-                      : 'Thử lại BLE'}
+                      : 'Kết nối lại'}
                 </Button>
                 <Button
                   variant="ghost"
                   compact
                   onClick={() => setJournalOpen(true)}
                 >
-                  Mở nháp
+                  Xem ghi chú
                 </Button>
               </div>
             </div>
@@ -249,18 +235,18 @@ export default function App() {
             <SyncingFeedSkeleton />
           ) : showFeedPlaceholder && syncState === 'unworn' ? (
             <section
-              aria-label="Chưa đeo thiết bị"
+              aria-label="Chưa đeo vòng tay đêm qua"
               className="rounded-2xl bg-surface border border-line specular-top px-5 py-9 text-center space-y-4"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-elevated border border-line-strong">
                 <Watch className="h-5 w-5 text-accent" strokeWidth={1.45} aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h2 className="font-display text-[16px] font-semibold leading-[1.35] text-ink">
-                  Chưa ghi nhận tín hiệu đeo
-                </h2>
-                <p className="text-[13px] leading-[1.5] text-ink-3 max-w-[260px] mx-auto">
-                  Đeo Nhịp Sâu Band S2 trước khi ngủ để thu giản đồ và HRV đêm.
+                <h1 className="font-display text-[17px] font-semibold leading-[1.35] text-ink">
+                  Đêm qua bạn chưa đeo vòng tay
+                </h1>
+                <p className="text-[13px] leading-[1.52] text-ink-3 max-w-[265px] mx-auto">
+                  Đeo Nhịp Sâu trước khi ngủ để sáng mai xem sức phục hồi và giấc ngủ của bạn.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-1">
@@ -272,14 +258,14 @@ export default function App() {
                     setSyncState('synced');
                   }}
                 >
-                  Xem dữ liệu đêm 23/12
+                  Xem lại đêm 23/12
                 </Button>
                 <Button
                   variant="secondary"
                   fullWidth
                   onClick={() => setSyncState('synced')}
                 >
-                  Đồng bộ lại thiết bị
+                  Cập nhật lại dữ liệu
                 </Button>
               </div>
             </section>
@@ -294,6 +280,8 @@ export default function App() {
                   onResetHabits={handleResetHabits}
                   journalText={journals[night.id] ?? ''}
                   onOpenJournal={() => setJournalOpen(true)}
+                  onOpenMetricsExplainer={() => setMetricsSheetOpen(true)}
+                  onGoToSleepTab={() => handleTabChange('sleep')}
                   privacyLocked={privacyLocked}
                   onUnlockPrivacy={() => setPrivacyLocked(false)}
                 />
@@ -310,13 +298,15 @@ export default function App() {
                   night={night}
                   privacyLocked={privacyLocked}
                   onUnlockPrivacy={() => setPrivacyLocked(false)}
-                  onSelectAnomaly={setSelectedAnomaly}
+                  onSelectHighlight={setSelectedHighlight}
+                  onOpenMetricsExplainer={() => setMetricsSheetOpen(true)}
                 />
               )}
               {activeTab === 'profile' && (
                 <ProfileTab
                   night={night}
                   syncState={syncState}
+                  onChangeSyncState={setSyncState}
                   privacyLocked={privacyLocked}
                   onTogglePrivacy={() => setPrivacyLocked((prev) => !prev)}
                 />
@@ -361,19 +351,38 @@ export default function App() {
         </nav>
 
         {/* Content-Retaining Bottom Sheets & Undo Toast strictly inside phone shell */}
+        <NightPickerSheet
+          open={nightPickerOpen}
+          nights={NIGHT_RECORDS}
+          selectedNightId={night.id}
+          privacyLocked={privacyLocked}
+          onSelect={(nextId) => {
+            setSelectedNightId(nextId);
+            if (syncState === 'unworn') setSyncState('synced');
+          }}
+          onClose={() => setNightPickerOpen(false)}
+        />
+
+        <MetricsExplainerSheet
+          night={metricsSheetOpen ? night : null}
+          privacyLocked={privacyLocked}
+          onUnlockPrivacy={() => setPrivacyLocked(false)}
+          onClose={() => setMetricsSheetOpen(false)}
+        />
+
         <JournalSheet
           night={journalOpen ? night : null}
           draft={journalDraft}
           onDraftChange={setJournalDraft}
           onSave={handleSaveJournal}
           onClose={() => setJournalOpen(false)}
-          bleDisconnected={syncState === 'ble_error'}
+          offlineOrDisconnected={showOfflineBanner}
         />
 
-        <AnomalyDetailSheet
-          anomaly={selectedAnomaly}
+        <HighlightDetailSheet
+          highlight={selectedHighlight}
           privacyLocked={privacyLocked}
-          onClose={() => setSelectedAnomaly(null)}
+          onClose={() => setSelectedHighlight(null)}
         />
 
         <ToastHost toast={toast} onDismiss={() => setToast(null)} />

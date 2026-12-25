@@ -17,7 +17,7 @@ export default {
         ink: {
           primary: '#191715',
           secondary: '#4E4A44',
-          muted: '#5F5A52',
+          muted: '#5C5750',
         },
         laterite: {
           DEFAULT: '#8A3B24',
@@ -26,6 +26,10 @@ export default {
         },
       },
       borderColor: {
+        hairline: 'rgba(26, 24, 21, 0.11)',
+        strong: 'rgba(26, 24, 21, 0.22)',
+      },
+      ringColor: {
         hairline: 'rgba(26, 24, 21, 0.11)',
         strong: 'rgba(26, 24, 21, 0.22)',
       },

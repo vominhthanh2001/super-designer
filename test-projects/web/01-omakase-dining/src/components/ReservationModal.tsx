@@ -1,55 +1,115 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Check, Minus, Plus, WifiOff } from 'lucide-react';
-import { SeasonId, SEASON_MENUS, formatVnd } from '../data/omakaseData';
+import {
+  DATE_OPTIONS,
+  DateKey,
+  SEASON_MENUS,
+  SeasonId,
+  formatVnd,
+  getSlotsForDate,
+} from '../data/omakaseData';
+import { ConfirmedReservationSummary } from './SeatingLedger';
 import { Button, ButtonActionState } from './ui/Button';
 import { Combobox, ComboboxOption } from './ui/Combobox';
+import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { useRetainedValue } from './ui/useRetainedValue';
 
 export interface ReservationDraftContext {
   season: SeasonId;
+  initialDateKey: DateKey;
   initialSlotId: string;
+  preferredSeats: number[];
 }
 
 interface ReservationModalProps {
   context: ReservationDraftContext | null;
+  isOnline: boolean;
   onClose: () => void;
-  onConfirmed: (referenceCode: string) => void;
+  onConfirmed: (summary: ConfirmedReservationSummary) => void;
 }
 
 type PairingKey = 'none' | 'tea' | 'full';
 
+const DRAFT_STORAGE_KEY = 'suong-bep-reservation-draft-v2';
+
+const DATE_COMBO_OPTIONS: ComboboxOption<DateKey>[] = DATE_OPTIONS.map((d) => ({
+  value: d.value,
+  label: d.label,
+  meta: d.meta,
+}));
+
+function loadSavedDraft(): { guestName: string; phone: string; dietaryNotes: string } {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return { guestName: '', phone: '', dietaryNotes: '' };
+    const parsed = JSON.parse(raw) as Partial<{
+      guestName: string;
+      phone: string;
+      dietaryNotes: string;
+    }>;
+    return {
+      guestName: typeof parsed.guestName === 'string' ? parsed.guestName : '',
+      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+      dietaryNotes: typeof parsed.dietaryNotes === 'string' ? parsed.dietaryNotes : '',
+    };
+  } catch {
+    return { guestName: '', phone: '', dietaryNotes: '' };
+  }
+}
+
 export const ReservationModal: React.FC<ReservationModalProps> = ({
   context,
+  isOnline,
   onClose,
   onConfirmed,
 }) => {
   const retained = useRetainedValue(context);
-  const [guestName, setGuestName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [guestName, setGuestName] = useState(() => loadSavedDraft().guestName);
+  const [phone, setPhone] = useState(() => loadSavedDraft().phone);
+  const [dateKey, setDateKey] = useState<DateKey>('tonight');
   const [guests, setGuests] = useState(2);
   const [slotId, setSlotId] = useState('slot-1800');
+  const [preferredSeats, setPreferredSeats] = useState<number[]>([]);
   const [pairing, setPairing] = useState<PairingKey>('tea');
-  const [dietaryNotes, setDietaryNotes] = useState('');
-  const [simulateOffline, setSimulateOffline] = useState(false);
+  const [dietaryNotes, setDietaryNotes] = useState(() => loadSavedDraft().dietaryNotes);
 
   const [submitState, setSubmitState] = useState<ButtonActionState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
+  const [confirmedSummary, setConfirmedSummary] =
+    useState<ConfirmedReservationSummary | null>(null);
 
   useEffect(() => {
     if (context) {
+      setDateKey(context.initialDateKey || 'tonight');
       setSlotId(context.initialSlotId || 'slot-1800');
+      setPreferredSeats(context.preferredSeats || []);
+      if (context.preferredSeats.length > 0) {
+        setGuests(Math.max(1, Math.min(8, context.preferredSeats.length)));
+      }
       setErrorMessage(null);
       setSubmitState('idle');
-      setConfirmedCode(null);
+      setConfirmedSummary(null);
     }
   }, [context]);
+
+  // Persist user draft cleanly so no input is lost on accidental close or offline drop
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ guestName, phone, dietaryNotes })
+      );
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [guestName, phone, dietaryNotes]);
 
   if (!retained) return null;
 
   const activeMenu = SEASON_MENUS[retained.season];
-  const slotOptions: ComboboxOption<string>[] = activeMenu.seatingSlots.map((slot) => ({
+  const dateSlots = getSlotsForDate(activeMenu, dateKey);
+  const slotOptions: ComboboxOption<string>[] = dateSlots.map((slot) => ({
     value: slot.id,
     label: `${slot.timeCode} · ${slot.label.split(' · ')[0]}`,
     meta: `${slot.availabilityText} · ${formatVnd(slot.priceVnd)}`,
@@ -57,16 +117,25 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
   }));
 
   const selectedSlot =
-    activeMenu.seatingSlots.find((s) => s.id === slotId) ?? activeMenu.seatingSlots[0];
+    dateSlots.find((s) => s.id === slotId && s.tone !== 'full' && s.tone !== 'member') ??
+    dateSlots.find((s) => s.tone === 'open' || s.tone === 'limited') ??
+    dateSlots[0];
+
   const teaPairingVnd = selectedSlot.pairingVnd;
   const fullPairingVnd = selectedSlot.pairingVnd + 400000;
   const pairingOptions: ComboboxOption<PairingKey>[] = [
-    { value: 'none', label: 'Không ghép đồ uống', meta: 'Gồm nước suối & trà kết vị' },
+    { value: 'none', label: 'Không ghép đồ uống', meta: 'Đã gồm nước suối & trà kết vị' },
     { value: 'tea', label: 'Tuần trà bản địa 4 ly', meta: `+${formatVnd(teaPairingVnd)} / khách` },
     { value: 'full', label: 'Trà & Rượu ủ gạo lứt', meta: `+${formatVnd(fullPairingVnd)} / khách` },
   ];
+
+  const isWholeCounter = selectedSlot.id === 'slot-chef';
   const pairingAdd = pairing === 'full' ? fullPairingVnd : pairing === 'tea' ? teaPairingVnd : 0;
-  const estimatedTotal = (selectedSlot.priceVnd + pairingAdd) * guests;
+  const estimatedTotal = isWholeCounter
+    ? selectedSlot.priceVnd + pairingAdd
+    : (selectedSlot.priceVnd + pairingAdd) * guests;
+
+  const currentDateMeta = DATE_OPTIONS.find((d) => d.value === dateKey) ?? DATE_OPTIONS[0];
 
   const handleSubmit = (event?: React.FormEvent) => {
     if (event) event.preventDefault();
@@ -79,44 +148,60 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       return;
     }
 
-    const cleanPhone = phone.replace(/\s+/g, '');
-    if (cleanPhone.length < 9) {
-      setErrorMessage('Số điện thoại chưa đủ 9 chữ số. Vui lòng kiểm tra lại.');
+    const cleanPhone = phone.replace(/[\s.-]+/g, '');
+    if (cleanPhone.length < 9 || !/^\+?\d+$/.test(cleanPhone)) {
+      setErrorMessage('Số điện thoại cần tối thiểu 9 chữ số để lễ tân xác nhận.');
       setSubmitState('error');
       window.setTimeout(() => setSubmitState('idle'), 1400);
+      return;
+    }
+
+    if (!isOnline) {
+      setSubmitState('error');
+      setErrorMessage('Đang mất kết nối mạng. Bản nháp đặt bàn đã được giữ nguyên, hãy thử lại khi có mạng.');
+      window.setTimeout(() => setSubmitState('idle'), 1600);
       return;
     }
 
     setSubmitState('loading');
 
     window.setTimeout(() => {
-      if (simulateOffline || !navigator.onLine) {
+      if (!navigator.onLine) {
         setSubmitState('error');
-        setErrorMessage('Mất kết nối tới sổ đặt bàn. Bản nháp đã được giữ nguyên, hãy thử lại.');
+        setErrorMessage('Mạng vừa gián đoạn. Bản nháp vẫn an toàn — quý khách nhấn thử lại nhé.');
         window.setTimeout(() => setSubmitState('idle'), 1600);
         return;
       }
 
       const suffix = String(Math.floor(420 + Math.random() * 540));
       const nextCode = `SB-HUE-0${suffix}`;
+      const summary: ConfirmedReservationSummary = {
+        code: nextCode,
+        guestName: guestName.trim(),
+        dateLabel: currentDateMeta.shortLabel,
+        slotLabel: selectedSlot.timeCode,
+        guests,
+        seatNumbers: preferredSeats,
+        estimatedTotal,
+      };
       setSubmitState('success');
-      setConfirmedCode(nextCode);
-      onConfirmed(nextCode);
-    }, 560);
+      setConfirmedSummary(summary);
+      onConfirmed(summary);
+    }, 520);
   };
 
   return (
     <OverlaySurface
       open={Boolean(context)}
       onClose={onClose}
-      title={confirmedCode ? 'Đã tiếp nhận yêu cầu giữ bàn' : 'Đặt bàn tại Sương Bếp'}
+      title={confirmedSummary ? 'Đã tiếp nhận yêu cầu giữ bàn' : 'Đặt bàn tại Sương Bếp'}
       subtitle={`${activeMenu.label} · 14 Lê Lợi, Huế`}
       maxWidthClass="max-w-[600px]"
       footer={
-        confirmedCode ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-xs text-ink-muted tabular-nums">
-              Mã tham chiếu đã cập nhật ở cuối trang
+        confirmedSummary ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-ink-muted leading-[1.45]">
+              Không thu đặt cọc trước — thanh toán tại quầy sau bữa tối.
             </span>
             <Button variant="primary" size="standard" onClick={onClose}>
               Hoàn tất
@@ -126,7 +211,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="block text-[11px] uppercase tracking-[0.06em] text-ink-muted leading-[1.4]">
-                Ước tính ({guests} khách)
+                Ước tính ({isWholeCounter ? 'trọn quầy 8 ghế' : `${guests} khách`})
               </span>
               <span className="block font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
                 {formatVnd(estimatedTotal)}
@@ -151,7 +236,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         )
       }
     >
-      {confirmedCode ? (
+      {confirmedSummary ? (
         <div className="space-y-5 py-2">
           <div className="flex items-start gap-3.5 rounded-[8px] border border-hairline bg-paper-canvas p-5">
             <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#8C3D28]/30 bg-[#8C3D28]/10 text-lacquer">
@@ -159,7 +244,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             </span>
             <div className="space-y-1">
               <p className="text-sm font-medium text-ink-primary leading-[1.45]">
-                Cảm ơn {guestName.trim()}, chỗ ngồi của quý khách đang được giữ tạm.
+                Cảm ơn {confirmedSummary.guestName}, chỗ ngồi của quý khách đang được giữ tạm.
               </p>
               <p className="text-sm text-ink-secondary leading-[1.55]">
                 Lễ tân Sương Bếp sẽ gọi xác nhận trong 30 phút tới số{' '}
@@ -170,27 +255,53 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
 
           <dl className="divide-y divide-hairline border-y border-hairline text-sm">
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-ink-muted">Mã tham chiếu</dt>
-              <dd className="font-mono font-medium text-lacquer tabular-nums">{confirmedCode}</dd>
+              <dt className="text-ink-muted">Mã giữ chỗ</dt>
+              <dd>
+                <CopyableValue
+                  value={confirmedSummary.code}
+                  label="mã giữ chỗ"
+                  mono
+                  className="text-lacquer font-medium"
+                />
+              </dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-ink-muted">Đợt phục vụ</dt>
-              <dd className="font-mono text-ink-primary tabular-nums">{selectedSlot.timeCode}</dd>
+              <dt className="text-ink-muted">Ngày & đợt phục vụ</dt>
+              <dd className="font-mono text-ink-primary tabular-nums">
+                {confirmedSummary.dateLabel} · {confirmedSummary.slotLabel}
+              </dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-ink-muted">Số khách</dt>
-              <dd className="font-mono text-ink-primary tabular-nums">{guests} thực khách</dd>
+              <dt className="text-ink-muted">Số khách & vị trí</dt>
+              <dd className="font-mono text-ink-primary tabular-nums text-right">
+                {confirmedSummary.guests} thực khách
+                {confirmedSummary.seatNumbers.length > 0
+                  ? ` · Ghế ${confirmedSummary.seatNumbers.map((n) => `0${n}`).join(', ')}`
+                  : ' · Quầy gỗ óc chó'}
+              </dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
               <dt className="text-ink-muted">Ước tính</dt>
               <dd className="font-mono font-medium text-ink-primary tabular-nums">
-                {formatVnd(estimatedTotal)}
+                {formatVnd(confirmedSummary.estimatedTotal)}
               </dd>
             </div>
           </dl>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          {!isOnline && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-[6px] border border-hairline-strong bg-paper-inset px-3.5 py-3 text-sm text-ink-primary"
+            >
+              <WifiOff className="h-4 w-4 mt-0.5 shrink-0 text-lacquer" strokeWidth={1.35} aria-hidden="true" />
+              <span className="leading-[1.45]">
+                Đang mất kết nối mạng. Bạn vẫn điền bình thường — bản nháp được lưu sẵn trên máy để gửi ngay khi có mạng.
+              </span>
+            </div>
+          )}
+
           {errorMessage && (
             <div
               role="alert"
@@ -200,18 +311,13 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.35} aria-hidden="true" />
                 <span className="leading-[1.45]">{errorMessage}</span>
               </div>
-              {simulateOffline && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSimulateOffline(false);
-                    setErrorMessage(null);
-                  }}
-                  className="shrink-0 min-h-[44px] sm:min-h-0 px-1 inline-flex items-center text-xs font-medium underline underline-offset-2 focus-editorial"
-                >
-                  Thử lại
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => handleSubmit()}
+                className="shrink-0 min-h-[44px] sm:min-h-0 px-1 inline-flex items-center text-xs font-medium underline underline-offset-2 focus-editorial"
+              >
+                Thử lại
+              </button>
             </div>
           )}
 
@@ -228,7 +334,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 type="text"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="Nguyễn Bảo Trân"
+                placeholder="Nguyễn Minh Khuê"
                 autoComplete="name"
                 className="h-11 sm:h-9 w-full rounded-[6px] border border-hairline-strong bg-paper-canvas px-3 text-base sm:text-sm text-ink-primary placeholder:text-ink-muted/75 focus-editorial"
               />
@@ -254,30 +360,51 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-            <div className="sm:col-span-8">
+            <div className="sm:col-span-6">
+              <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
+                Ngày dùng bữa
+              </span>
+              <Combobox
+                value={dateKey}
+                onChange={(nextDate) => {
+                  setDateKey(nextDate);
+                  setPreferredSeats([]);
+                }}
+                options={DATE_COMBO_OPTIONS}
+                ariaLabel="Chọn ngày dùng bữa"
+                className="w-full"
+              />
+            </div>
+
+            <div className="sm:col-span-6">
               <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
                 Đợt phục vụ
               </span>
               <Combobox
-                value={slotId}
-                onChange={setSlotId}
+                value={selectedSlot.id}
+                onChange={(nextSlot) => {
+                  setSlotId(nextSlot);
+                  setPreferredSeats([]);
+                }}
                 options={slotOptions}
                 ariaLabel="Chọn đợt phục vụ"
                 className="w-full"
               />
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
             <div className="sm:col-span-4">
               <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
                 Số thực khách
               </span>
-              <div className="h-11 sm:h-9 inline-flex w-full items-center justify-between rounded-[6px] border border-hairline-strong bg-paper-canvas px-1">
+              <div className="h-11 sm:h-9 inline-flex w-full items-center justify-between rounded-[6px] border border-hairline-strong bg-paper-canvas px-0.5 sm:px-1">
                 <button
                   type="button"
                   aria-label="Giảm số khách"
                   disabled={guests <= 1}
                   onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                  className="h-9 w-9 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-[4px] text-ink-primary hover:bg-paper-inset disabled:opacity-40 focus-editorial"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-[4px] text-ink-primary hover:bg-paper-inset disabled:opacity-40 focus-editorial"
                 >
                   <Minus className="h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />
                 </button>
@@ -289,26 +416,44 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                   aria-label="Tăng số khách"
                   disabled={guests >= 8}
                   onClick={() => setGuests((g) => Math.min(8, g + 1))}
-                  className="h-9 w-9 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-[4px] text-ink-primary hover:bg-paper-inset disabled:opacity-40 focus-editorial"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-[4px] text-ink-primary hover:bg-paper-inset disabled:opacity-40 focus-editorial"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />
                 </button>
               </div>
             </div>
+
+            <div className="sm:col-span-8">
+              <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
+                Ghép tuần trà & rượu ủ
+              </span>
+              <Combobox
+                value={pairing}
+                onChange={setPairing}
+                options={pairingOptions}
+                ariaLabel="Chọn gói ghép đồ uống"
+                className="w-full"
+              />
+            </div>
           </div>
 
-          <div>
-            <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
-              Ghép tuần trà & rượu ủ
-            </span>
-            <Combobox
-              value={pairing}
-              onChange={setPairing}
-              options={pairingOptions}
-              ariaLabel="Chọn gói ghép đồ uống"
-              className="w-full"
-            />
-          </div>
+          {preferredSeats.length > 0 && (
+            <div className="rounded-[6px] border border-[#8C3D28]/25 bg-[#8C3D28]/[0.06] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-ink-primary leading-[1.45]">
+                Ưu tiên vị trí quầy gỗ óc chó:{' '}
+                <strong className="font-mono font-medium text-lacquer tabular-nums">
+                  Ghế {preferredSeats.map((n) => `0${n}`).join(', ')}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreferredSeats([])}
+                className="text-ink-muted hover:text-ink-primary underline underline-offset-2 focus-editorial"
+              >
+                Để bếp sắp xếp
+              </button>
+            </div>
+          )}
 
           <div>
             <label
@@ -322,27 +467,14 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               rows={3}
               value={dietaryNotes}
               onChange={(e) => setDietaryNotes(e.target.value)}
-              placeholder="Ví dụ: Không dùng động vật có vỏ, ít ngọt..."
+              placeholder="Ví dụ: Không dùng hải sản có vỏ, kỷ niệm ngày cưới..."
               className="w-full rounded-[6px] border border-hairline-strong bg-paper-canvas px-3 py-2.5 text-base sm:text-sm text-ink-primary placeholder:text-ink-muted/75 leading-[1.5] focus-editorial resize-none"
             />
           </div>
 
-          <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs text-ink-muted cursor-pointer select-none min-h-[44px] sm:min-h-[32px]">
-              <input
-                type="checkbox"
-                checked={simulateOffline}
-                onChange={(e) => {
-                  setSimulateOffline(e.target.checked);
-                  if (!e.target.checked) setErrorMessage(null);
-                }}
-                className="h-4 w-4 rounded border-hairline-strong accent-[#8C3D28]"
-              />
-              <WifiOff className="h-3.5 w-3.5" strokeWidth={1.35} aria-hidden="true" />
-              <span>Kiểm tra trạng thái ngoại tuyến</span>
-            </label>
-            <span className="text-xs text-ink-muted">Không thu cọc trước</span>
-          </div>
+          <p className="pt-2 border-t border-hairline text-xs text-ink-muted leading-[1.5]">
+            Không thu đặt cọc trước. Lễ tân xác nhận trực tiếp qua điện thoại trong 30 phút.
+          </p>
         </form>
       )}
     </OverlaySurface>

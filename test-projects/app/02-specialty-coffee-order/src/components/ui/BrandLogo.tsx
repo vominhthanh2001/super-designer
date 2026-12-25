@@ -7,7 +7,7 @@ interface BrandLogoProps {
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className = '' }) => {
   return (
-    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2 select-none shrink-0 whitespace-nowrap ${className}`}>
       <svg
         width={compact ? 26 : 30}
         height={compact ? 26 : 30}

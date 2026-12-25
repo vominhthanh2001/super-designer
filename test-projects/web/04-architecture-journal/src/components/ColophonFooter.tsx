@@ -23,7 +23,7 @@ export const ColophonFooter: React.FC<ColophonFooterProps> = ({ activeIssue }) =
             <BrandLogo editionLabel={activeIssue.code} />
             <p className="mt-4 max-w-[44ch] text-sm leading-[1.65] text-ink-secondary">
               Ấn phẩm nghiên cứu kiến trúc và vật liệu bản địa phát hành bốn kỳ mỗi năm tại Hà Nội.
-              Toàn bộ bản vẽ mặt cắt và bảng thông số được đo đạc trực tiếp tại công trình thực tế.
+              Toàn bộ bản vẽ mặt cắt và thông số giữ nhiệt được đo đạc trực tiếp tại công trình thực tế.
             </p>
             <p className="mt-4 tabular-mono text-xs text-ink-muted">
               Xuất bản: Quý IV · 2025 · In trên giấy mỹ thuật không tráng phủ
@@ -47,11 +47,11 @@ export const ColophonFooter: React.FC<ColophonFooterProps> = ({ activeIssue }) =
             </div>
 
             <div>
-              <p className="folio-label text-ink-muted">Trích dẫn học thuật</p>
+              <p className="folio-label text-ink-muted">Trích dẫn bài viết</p>
               <div className="mt-1.5 border-l border-hairline pl-3.5">
                 <CopyableValue
                   value={activeIssue.citationText}
-                  label="trích dẫn học thuật"
+                  label="trích dẫn bài viết"
                   mono={false}
                 />
               </div>

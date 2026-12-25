@@ -72,11 +72,11 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       aria-modal="true"
       aria-label={ariaLabel}
     >
-      {/* Tonal dark mineral scrim (zero heavy blur for crisp 60fps Android M3 performance) */}
+      {/* Warm charcoal scrim (zero heavy blur for crisp 60fps mobile performance) */}
       <div
         onClick={onClose}
         aria-hidden="true"
-        className={`overlay-scrim absolute inset-0 bg-[#131B1E]/45 ${
+        className={`overlay-scrim absolute inset-0 bg-[#1B1917]/45 ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -92,7 +92,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
           visible
             ? 'opacity-100 translate-y-0 scale-100'
             : isSheet
-              ? 'opacity-0 translate-y-8'
+              ? 'opacity-100 translate-y-full'
               : 'opacity-0 scale-95'
         }`}
       >

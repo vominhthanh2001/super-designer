@@ -3,29 +3,29 @@
 @tailwind utilities;
 
 :root {
-  /* Surface elevation ladder: calibrated dark slate-tinted OKLCH neutrals (never #000000) */
+  /* Surface elevation ladder: calibrated dark mineral-slate OKLCH neutrals (never #000000) */
   --bg-canvas: #090b0e;
   --bg-surface: #101318;
   --bg-elevated: #171b22;
   --bg-hover: #1e242d;
 
-  /* Hairline structural borders */
+  /* Hairline structural borders + static overhead specular edge */
   --line-hairline: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
   --specular-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
-  /* High-contrast WCAG AA dark inks (>= 4.5:1 across all surfaces) */
+  /* High-contrast WCAG AA dark inks (>= 4.5:1 across all elevated planes) */
   --ink-primary: #f2f4f7;
-  --ink-secondary: #b8c0cc;
+  --ink-secondary: #bcc4d0;
   --ink-muted: #9aa5b4;
 
-  /* Single institutional primary accent (warm brass gold, <= 10% viewport) */
+  /* Single domain-authentic primary accent: warm brass gold (<= 10% viewport area) */
   --accent-brass: #d4a359;
   --accent-brass-hover: #e2b46b;
   --accent-brass-soft: rgba(212, 163, 89, 0.14);
   --accent-brass-border: rgba(212, 163, 89, 0.34);
 
-  /* Operate semantic system tones (WCAG AA on #101318 / #171B22) */
+  /* Operate semantic system tones (calibrated WCAG AA on #101318 / #171B22) */
   --status-ok: #5dd39e;
   --status-ok-bg: rgba(93, 211, 158, 0.11);
   --status-ok-border: rgba(93, 211, 158, 0.28);
@@ -38,18 +38,18 @@
   --status-bad-bg: rgba(240, 127, 127, 0.12);
   --status-bad-border: rgba(240, 127, 127, 0.3);
 
-  --status-neutral: #b8c0cc;
-  --status-neutral-bg: rgba(184, 192, 204, 0.09);
+  --status-neutral: #bcc4d0;
+  --status-neutral-bg: rgba(188, 196, 208, 0.09);
   --status-neutral-border: rgba(255, 255, 255, 0.14);
 
-  /* Unified Style Motion Archetype: coding-terminal */
-  --motion-style: coding-terminal;
-  --ease-terminal: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-style: var(--ease-terminal);
+  /* Unified Style Motion Archetype: operational-instrument (calm, zero bounce, high-precision) */
+  --motion-style: operational-instrument;
+  --ease-instrument: cubic-bezier(0.2, 0, 0, 1);
+  --ease-style: var(--ease-instrument);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --dur-micro: 100ms;
   --dur-page: 130ms;
-  --dur-enter: 170ms;
+  --dur-enter: 165ms;
   --dur-exit: 130ms;
   --dur-modal: 200ms;
 }
@@ -76,7 +76,7 @@
   h2,
   h3,
   h4 {
-    font-family: 'Be Vietnam Pro', 'Space Grotesk', system-ui, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     text-wrap: balance;
   }
@@ -127,9 +127,9 @@
   }
 }
 
-/* GPU-only functional motion primitives adhering to --motion-style: coding-terminal.
- * Core Operate workspace: quiet opacity view settle (<= 140ms) + crisp ephemeral toast lift (4px). */
-@keyframes terminal-fade {
+/* GPU-only functional motion primitives obeying --motion-style: operational-instrument.
+ * Core Functional Zone: quiet opacity view settle (<= 130ms) + subtle toast lift (4px). */
+@keyframes instrument-fade {
   from {
     opacity: 0;
   }
@@ -138,7 +138,7 @@
   }
 }
 
-@keyframes terminal-toast-in {
+@keyframes instrument-toast-in {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -150,31 +150,31 @@
 }
 
 .reveal-fade {
-  animation: terminal-fade var(--dur-page) var(--ease-terminal) backwards;
+  animation: instrument-fade var(--dur-page) var(--ease-instrument) backwards;
 }
 
 .reveal-toast {
-  animation: terminal-toast-in 140ms var(--ease-terminal) backwards;
+  animation: instrument-toast-in 140ms var(--ease-instrument) backwards;
 }
 
 /* Single combined GPU transition classes (avoiding duplicate Tailwind transition-* overrides) */
 .overlay-panel-transition {
-  transition: transform var(--dur-modal) var(--ease-terminal), opacity var(--dur-modal) var(--ease-terminal);
+  transition: transform var(--dur-modal) var(--ease-instrument), opacity var(--dur-modal) var(--ease-instrument);
 }
 
 .overlay-scrim-transition {
-  transition: opacity var(--dur-modal) var(--ease-terminal);
+  transition: opacity var(--dur-modal) var(--ease-instrument);
 }
 
 .popover-transition {
-  transition: transform var(--dur-enter) var(--ease-terminal), opacity var(--dur-enter) var(--ease-terminal);
+  transition: transform var(--dur-enter) var(--ease-instrument), opacity var(--dur-enter) var(--ease-instrument);
 }
 
 .collapsible-grid {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 190ms var(--ease-terminal), opacity 170ms var(--ease-terminal);
+  transition: grid-template-rows 185ms var(--ease-instrument), opacity 165ms var(--ease-instrument);
 }
 
 .collapsible-grid[data-open='true'] {
@@ -211,7 +211,7 @@
   animation: shimmer-sweep 1.55s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Subdued terminal scrollbar */
+/* Subdued desktop ledger scrollbar */
 .ledger-scroll {
   overscroll-behavior: contain;
   scrollbar-width: thin;

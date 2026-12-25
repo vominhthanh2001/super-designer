@@ -6,6 +6,7 @@ interface OverlaySurfaceProps {
   onClose: () => void;
   ariaLabel: string;
   maxWidthClass?: string;
+  placement?: 'center' | 'bottom-sheet';
   children: React.ReactNode;
 }
 
@@ -16,6 +17,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   onClose,
   ariaLabel,
   maxWidthClass = 'max-w-4xl',
+  placement = 'center',
   children,
 }) => {
   const [mounted, setMounted] = useState(open);
@@ -93,9 +95,19 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
 
   if (!mounted || typeof document === 'undefined') return null;
 
+  const containerAlign =
+    placement === 'bottom-sheet'
+      ? 'items-end justify-center'
+      : 'items-end sm:items-center justify-center sm:p-6';
+
+  const panelRadius =
+    placement === 'bottom-sheet'
+      ? 'rounded-t-[10px]'
+      : 'rounded-t-[8px] sm:rounded-[6px]';
+
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+      className={`fixed inset-0 z-50 flex ${containerAlign}`}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -111,7 +123,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
         tabIndex={-1}
         data-state={visible ? 'open' : 'closed'}
         data-lenis-prevent
-        className={`overlay-panel relative z-10 w-full ${maxWidthClass} max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[8px] sm:rounded-[6px] border border-strong bg-paper-mount shadow-modal focus:outline-none safe-modal-bottom`}
+        className={`overlay-panel relative z-10 w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto overscroll-contain ${panelRadius} border border-strong bg-paper-mount shadow-modal focus:outline-none safe-modal-bottom`}
       >
         {children}
       </div>
