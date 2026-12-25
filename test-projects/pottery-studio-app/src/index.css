@@ -1,0 +1,355 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 60% Warm Stoneware Neutral Surfaces (RGB channels enable Tailwind /alpha utilities) */
+  --bg-canvas: #F6F2EC;
+  --bg-canvas-rgb: 246 242 236;
+  --bg-surface: #FCFBF8;
+  --bg-surface-rgb: 252 251 248;
+  --bg-band: #EFE9E0;
+  --bg-band-rgb: 239 233 224;
+
+  /* 30% WCAG AA Ink Hierarchy (>= 4.5:1 on canvas & surface) */
+  --ink-primary: #241D18;
+  --ink-primary-rgb: 36 29 24;
+  --ink-secondary: #4D4036;
+  --ink-secondary-rgb: 77 64 54;
+  --ink-muted: #63554A;
+  --ink-muted-rgb: 99 85 74;
+
+  /* Hairlines */
+  --border-subtle: #DDD2C5;
+  --border-subtle-rgb: 221 210 197;
+  --border-strong: #C4B4A0;
+  --border-strong-rgb: 196 180 160;
+
+  /* <= 10% Domain Accent: Dalat Red Basalt Terracotta */
+  --accent-kiln: #9E472A;
+  --accent-kiln-rgb: 158 71 42;
+  --accent-kiln-hover: #83381E;
+  --accent-kiln-hover-rgb: 131 56 30;
+  --accent-kiln-soft: #F3E5DE;
+  --accent-kiln-soft-rgb: 243 229 222;
+
+  /* Semantic States (Strictly system/form/network errors) */
+  --state-ok: #29593B;
+  --state-ok-rgb: 41 89 59;
+  --state-ok-bg: #E5EFE8;
+  --state-ok-bg-rgb: 229 239 232;
+  --state-warn: #834F0F;
+  --state-warn-rgb: 131 79 15;
+  --state-warn-bg: #F6EBDA;
+  --state-warn-bg-rgb: 246 235 218;
+  --state-bad: #912B25;
+  --state-bad-rgb: 145 43 37;
+  --state-bad-bg: #F7E5E3;
+  --state-bad-bg-rgb: 247 229 227;
+
+  /* Unified Style Motion Archetype: architectural-editorial */
+  --motion-style: architectural-editorial;
+  --ease-editorial: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-style: var(--ease-editorial);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-micro: 150ms;
+  --dur-ui: 240ms;
+  --dur-region: 520ms;
+  --dur-modal: 280ms;
+  --header-h: 64px;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    /* Smooth wheel & anchor glides are driven exclusively by useSmoothScroll */
+  }
+
+  body {
+    overflow-x: clip;
+    min-height: 100svh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  section[id] {
+    scroll-margin-top: calc(var(--header-h) + 12px);
+  }
+}
+
+/* Ephemeral header/overlay glass with WebKit safeguards & opaque fallback */
+.surface-chrome {
+  background-color: rgba(246, 242, 236, 0.90);
+}
+
+@supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+  .surface-chrome {
+    background-color: rgba(246, 242, 236, 0.84);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transform: translateZ(0);
+  }
+}
+
+.scrim-overlay {
+  background-color: rgba(36, 29, 24, 0.44);
+}
+
+@supports ((-webkit-backdrop-filter: blur(3px)) or (backdrop-filter: blur(3px))) {
+  .scrim-overlay {
+    background-color: rgba(36, 29, 24, 0.36);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+}
+
+/* Pre-painted sticky shadow faded via opacity (never animate box-shadow directly) */
+.header-stuck-line::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 1px;
+  background-color: var(--border-subtle);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-style);
+}
+
+.header-stuck-line[data-stuck='true']::after {
+  opacity: 1;
+}
+
+/* Architectural-Editorial Directional Region Reveals (fill-mode: backwards so settled transform is none) */
+@keyframes edRevealTop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edRevealLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edRevealRight {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edRevealBottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edRevealFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes edCurtainUnveil {
+  from {
+    opacity: 0.4;
+    clip-path: inset(12% 0 0 0 round 10px);
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 10px);
+    transform: scale(1);
+  }
+}
+
+@keyframes edItemEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes edShimmerSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes edToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.reveal-hidden {
+  opacity: 0;
+}
+
+.reveal-active-top {
+  animation: edRevealTop var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active-left {
+  animation: edRevealLeft var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active-right {
+  animation: edRevealRight var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active-bottom {
+  animation: edRevealBottom var(--dur-region) var(--ease-style) backwards;
+}
+
+.reveal-active-fade {
+  animation: edRevealFade 440ms var(--ease-style) backwards;
+}
+
+.reveal-active-curtain {
+  animation: edCurtainUnveil 680ms var(--ease-style) backwards;
+}
+
+.item-enter {
+  animation: edItemEnter 420ms var(--ease-style) backwards;
+}
+
+.toast-enter {
+  animation: edToastIn 260ms var(--ease-style) backwards;
+}
+
+/* Masked headline line wrapper preserving Vietnamese stacked diacritics */
+.headline-line-mask {
+  display: inline-block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+/* GPU-only skeleton shimmer (never background-position) */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #E7DFD3;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(252, 251, 248, 0) 0%,
+    rgba(252, 251, 248, 0.55) 50%,
+    rgba(252, 251, 248, 0) 100%
+  );
+  animation: edShimmerSweep 1.5s linear infinite;
+}
+
+/* Smooth Collapsible grid-template-rows */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 260ms var(--ease-style), opacity 220ms var(--ease-style);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Scrollbar polish on horizontal chip rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle horizontal scroll fade hint for peek rails */
+.rail-fade {
+  mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
+}
+
+/* Continuous scroll-coupled storytelling layers driven via CSS vars (0 React re-renders per pixel) */
+.scroll-stage-img {
+  clip-path: inset(calc((1 - var(--layer-p, 0)) * 100%) 0 0 0);
+  transform: scale(calc(1.07 - 0.07 * var(--layer-p, 0)));
+  transform-origin: center center;
+}
+
+.scroll-stage-caption {
+  transform: translate3d(0, calc((0.5 - var(--scroll-p, 0)) * 14px), 0);
+}
+
+.scroll-progress-fill {
+  transform: scaleX(var(--scroll-p, 0));
+  transform-origin: left center;
+}
+
+/* Mandatory global reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-hidden {
+    opacity: 1 !important;
+  }
+  .scroll-stage-img {
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .scroll-stage-caption {
+    transform: none !important;
+  }
+}

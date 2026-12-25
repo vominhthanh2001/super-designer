@@ -1,0 +1,473 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --studio-base: #0c0e10;
+  --studio-panel: #14181c;
+  --studio-elevated: #1c2228;
+  --studio-border: #272e36;
+  --ink-primary: #f2f4f7;
+  --ink-secondary: #b8c2cc;
+  --ink-muted: #95a1ae;
+  --accent-emerald: #10b981;
+  --accent-deep: #059669;
+  --motion-style: industrial-mechanical;
+  --ease-mechanical: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-style: var(--ease-mechanical);
+  --dur-detent: 140ms;
+  --dur-shutter: 260ms;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100svh;
+    background-color: var(--studio-base);
+    color: var(--ink-primary);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-emerald);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ephemeral control bar blur: capped <= 10px, WebKit prefixed, opaque fallback */
+.glass-bar {
+  background-color: rgba(20, 24, 28, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transform: translateZ(0);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-bar {
+    background-color: #14181c;
+  }
+}
+
+/* Modal / drawer scrim: capped at 4px blur, WebKit prefixed, opaque fallback */
+.overlay-scrim {
+  background-color: rgba(6, 8, 10, 0.72);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transform: translateZ(0);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .overlay-scrim {
+    background-color: rgba(6, 8, 10, 0.88);
+  }
+}
+
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.overscroll-contain-sheet {
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* #5 Asymmetric Peek Card Scroll-Snap Rail (WebKit-safe, pan-x only) */
+.scroll-snap-rail {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 12px;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-snap-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* #11 Sliding active tab pill — mechanical lens detent (GPU transform only) */
+.sliding-pill {
+  transition: transform 200ms var(--ease-style);
+}
+
+/* Accessible custom hairline range slider */
+.studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.studio-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #10b981 var(--slider-pct, 0%),
+    #2a323b var(--slider-pct, 0%)
+  );
+}
+
+.studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  border: 2px solid #10b981;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.studio-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.studio-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: #2a323b;
+}
+
+.studio-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: #10b981;
+}
+
+.studio-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  border: 2px solid #10b981;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.studio-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Touch devices get larger hit target for slider thumb */
+@media (pointer: coarse) {
+  .studio-slider {
+    height: 44px;
+  }
+
+  .studio-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+  }
+
+  .studio-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* GPU-only skeleton shimmer (only mounted during loading state) */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #1c2228;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+  animation: shimmer-slide 1.5s linear infinite;
+}
+
+@keyframes shimmer-slide {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Smooth GPU Collapsible via CSS Grid 0fr -> 1fr (visibility: hidden when closed prevents focus/overlap leaks) */
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 210ms var(--ease-style),
+    opacity 150ms var(--ease-style),
+    visibility 0s linear 210ms;
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 210ms var(--ease-style),
+    opacity 150ms var(--ease-style),
+    visibility 0s linear 0s;
+}
+
+.collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Combobox precision mechanical latch unfold + mounted exit */
+.combobox-menu {
+  opacity: 0;
+  transform: translateY(-4px) scaleY(0.96);
+  transition:
+    opacity var(--dur-detent) var(--ease-style),
+    transform 160ms var(--ease-style);
+}
+
+.combobox-menu[data-state='open'] {
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+}
+
+/* OverlaySurface mounted enter + exit states (zero bounce) */
+.overlay-backdrop {
+  opacity: 0;
+  transition: opacity 160ms var(--ease-style);
+}
+
+.overlay-backdrop[data-state='open'] {
+  opacity: 1;
+}
+
+/* #30 Mechanical shutter lock-in + Backdrop dissolve */
+.overlay-modal-panel {
+  opacity: 0;
+  transform: scale(0.975);
+  transition:
+    opacity 190ms var(--ease-style),
+    transform 210ms var(--ease-style);
+}
+
+.overlay-modal-panel[data-state='open'] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* #45 Selection Floating Toolbar Fade-Pop (mechanical detent) */
+@keyframes selection-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.anim-selection-pop {
+  transform-origin: bottom center;
+  animation: selection-pop-in 160ms var(--ease-style);
+}
+
+.overlay-sheet-panel {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 180ms var(--ease-style),
+    transform 220ms var(--ease-style);
+}
+
+.overlay-sheet-panel[data-state='open'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.overlay-left-panel {
+  opacity: 0;
+  transform: translateX(-24px);
+  transition:
+    opacity 180ms var(--ease-style),
+    transform 220ms var(--ease-style);
+}
+
+.overlay-left-panel[data-state='open'] {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Unified industrial-mechanical RevealRegion entrances (fill-mode: backwards so settled transform/clip-path is none) */
+@keyframes reveal-from-top {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-from-bottom {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Optical shutter aperture unveil for 3D WebGL stage */
+@keyframes reveal-scale {
+  from {
+    opacity: 0;
+    clip-path: inset(4% 6% 4% 6% round 8px);
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 0px);
+    transform: scale(1);
+  }
+}
+
+.reveal-from-top {
+  animation: reveal-from-top var(--dur-shutter) var(--ease-style) backwards;
+}
+
+.reveal-from-bottom {
+  animation: reveal-from-bottom var(--dur-shutter) var(--ease-style) backwards;
+}
+
+.reveal-from-left {
+  animation: reveal-from-left 280ms var(--ease-style) backwards;
+}
+
+.reveal-from-right {
+  animation: reveal-from-right 300ms var(--ease-style) backwards;
+}
+
+.reveal-fade {
+  animation: reveal-fade 220ms var(--ease-style) backwards;
+}
+
+.reveal-scale {
+  animation: reveal-scale 340ms var(--ease-style) backwards;
+}
+
+/* Keyed GPU page / tab shutter lateral detent transition */
+@keyframes page-stage-enter {
+  from {
+    opacity: 0;
+    clip-path: inset(0 4% 0 0);
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-page-enter {
+  animation: page-stage-enter 190ms var(--ease-style);
+}
+
+@keyframes toast-in {
+  from {
+    transform: translate3d(0, 8px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.anim-toast-in {
+  animation: toast-in 170ms var(--ease-style);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

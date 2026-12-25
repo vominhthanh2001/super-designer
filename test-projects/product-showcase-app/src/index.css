@@ -1,0 +1,700 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --motion-style: industrial-mechanical;
+  --ease-mechanical: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-style: var(--ease-mechanical);
+  --dur-detent: 120ms;
+  --dur-shutter: 210ms;
+  --dur-carriage: 320ms;
+}
+
+@layer base {
+  html {
+    background-color: #f5f4f0;
+    color: #181816;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    scroll-behavior: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom-bar {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.safe-bottom-sheet {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+/* Single ephemeral bottom bar blur with WebKit safeguard & solid fallback */
+.floatbar-glass {
+  background-color: rgba(245, 244, 240, 0.94);
+  transform: translateZ(0);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .floatbar-glass {
+    background-color: rgba(245, 244, 240, 0.86);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+/* Single ephemeral modal/drawer scrim (<= 4px blur) */
+.overlay-scrim {
+  background-color: rgba(17, 19, 18, 0.62);
+  transform: translateZ(0);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .overlay-scrim {
+    background-color: rgba(17, 19, 18, 0.46);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+}
+
+/* GPU-only skeleton shimmer via transform: translateX */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e6e4dc;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-100%);
+  animation: kineta-shimmer 1.5s linear infinite;
+}
+
+.skeleton-dark {
+  background-color: #242825;
+}
+
+.skeleton-dark::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@keyframes kineta-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes kineta-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* #2 Masked Line Slide-Up (protects Vietnamese diacritics via padding/margin compensation) */
+@keyframes kineta-mask-up {
+  from {
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* #10 Opposing Split-Stage Slide */
+@keyframes kineta-split-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-40px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-split-right {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* #8 Schematic Wireframe-to-Render Mask Wipe + finite scan beam */
+@keyframes kineta-cad-wipe {
+  from {
+    opacity: 0.25;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes kineta-cad-beam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(100cqw - 2px), 0, 0);
+  }
+}
+
+/* #6 Colorway Crossfade Slide */
+@keyframes kineta-colorway-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-reveal-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-reveal-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-reveal-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-reveal-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kineta-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kineta-scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kineta-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kineta-modal-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+}
+
+@keyframes kineta-drawer-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kineta-drawer-right-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes kineta-drawer-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kineta-drawer-left-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes kineta-sheet-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kineta-sheet-down {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes kineta-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kineta-combobox-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scaleY(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes kineta-combobox-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scaleY(0.96);
+  }
+}
+
+.stage-enter {
+  animation: kineta-fade-in 190ms var(--ease-style) backwards;
+}
+
+.mask-line {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  vertical-align: bottom;
+}
+
+.mask-line-inner {
+  display: inline-block;
+  animation: kineta-mask-up 520ms var(--ease-style) backwards;
+}
+
+.split-enter-left {
+  animation: kineta-split-left 420ms var(--ease-style) backwards;
+}
+
+.split-enter-right {
+  animation: kineta-split-right 460ms var(--ease-style) backwards;
+}
+
+.cad-wipe-stage {
+  container-type: inline-size;
+}
+
+.cad-wipe-enter {
+  animation: kineta-cad-wipe 480ms var(--ease-style) backwards;
+}
+
+.cad-scan-beam {
+  animation: kineta-cad-beam 480ms var(--ease-style) forwards;
+}
+
+.colorway-enter {
+  animation: kineta-colorway-in 260ms var(--ease-style) backwards;
+}
+
+/* #6 Smart navbar stuck hairline shadow via pre-painted pseudo-element opacity */
+.smart-navbar {
+  transition: transform var(--dur-shutter) var(--ease-style);
+}
+
+.smart-navbar::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background-color: #cbc8bd;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-detent) var(--ease-style);
+}
+
+.smart-navbar[data-stuck='true']::after {
+  opacity: 1;
+}
+
+/* #2 Zero-JS reading progress bar & gentle CSS view() scroll reveal (never hides on fast scroll) */
+.scroll-progress-rail {
+  transform-origin: left center;
+  transform: scaleX(0);
+  display: none;
+}
+
+.scroll-view-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress-rail {
+    display: block;
+    animation: kineta-progress-x linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes kineta-progress-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @keyframes kineta-view-card {
+    from {
+      opacity: 0.88;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .scroll-view-reveal {
+    animation: kineta-view-card linear both;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 22%;
+  }
+}
+
+/* #25 Tabular-nums odometer digit roller */
+.odometer-track {
+  display: flex;
+  flex-direction: column;
+  transition: transform 380ms var(--ease-style);
+}
+
+/* #8 Continuous scroll-coupled split storytelling (zero React setState per pixel) */
+.scrub-stage {
+  --scroll-p: 0;
+  --ch-p-1: 0;
+  --ch-p-2: 0;
+}
+
+.scrub-layer-0 {
+  transform: scale(calc(1 + var(--ch-p-1) * -0.025));
+}
+
+.scrub-layer-1 {
+  clip-path: inset(0 calc((1 - var(--ch-p-1)) * 100%) 0 0);
+  transform: scale(calc(1.05 - var(--ch-p-1) * 0.05));
+}
+
+.scrub-layer-2 {
+  clip-path: inset(0 calc((1 - var(--ch-p-2)) * 100%) 0 0);
+  transform: scale(calc(1.05 - var(--ch-p-2) * 0.05));
+}
+
+.scrub-datum {
+  transform: translate3d(0, calc((0.5 - var(--scroll-p)) * 10px), 0);
+}
+
+.scrub-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p));
+}
+
+.reveal-top {
+  animation: kineta-reveal-top var(--dur-shutter) var(--ease-style) backwards;
+}
+
+.reveal-left {
+  animation: kineta-reveal-left var(--dur-carriage) var(--ease-style) backwards;
+}
+
+.reveal-right {
+  animation: kineta-reveal-right var(--dur-carriage) var(--ease-style) backwards;
+}
+
+.reveal-bottom {
+  animation: kineta-reveal-bottom var(--dur-shutter) var(--ease-style) backwards;
+}
+
+.reveal-fade {
+  animation: kineta-fade-in var(--dur-shutter) var(--ease-style) backwards;
+}
+
+.scrim-enter {
+  animation: kineta-scrim-in var(--dur-detent) var(--ease-style) both;
+}
+
+.scrim-exit {
+  animation: kineta-scrim-out 130ms var(--ease-style) both;
+}
+
+.modal-enter {
+  animation: kineta-sheet-up var(--dur-shutter) var(--ease-style) both;
+}
+
+.modal-exit {
+  animation: kineta-sheet-down 150ms var(--ease-style) both;
+}
+
+@media (min-width: 640px) {
+  .modal-enter {
+    animation: kineta-modal-in var(--dur-shutter) var(--ease-style) both;
+  }
+  .modal-exit {
+    animation: kineta-modal-out 140ms var(--ease-style) both;
+  }
+}
+
+.drawer-right-enter {
+  animation: kineta-drawer-right var(--dur-shutter) var(--ease-style) both;
+}
+
+.drawer-right-exit {
+  animation: kineta-drawer-right-out 150ms var(--ease-style) both;
+}
+
+.drawer-left-enter {
+  animation: kineta-drawer-left var(--dur-shutter) var(--ease-style) both;
+}
+
+.drawer-left-exit {
+  animation: kineta-drawer-left-out 150ms var(--ease-style) both;
+}
+
+.sheet-enter {
+  animation: kineta-sheet-up var(--dur-shutter) var(--ease-style) both;
+}
+
+.sheet-exit {
+  animation: kineta-sheet-down 150ms var(--ease-style) both;
+}
+
+.combobox-enter {
+  transform-origin: top center;
+  animation: kineta-combobox-in 150ms var(--ease-style) both;
+}
+
+.combobox-exit {
+  transform-origin: top center;
+  animation: kineta-combobox-out var(--dur-detent) var(--ease-style) both;
+}
+
+.collapsible-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 190ms var(--ease-style),
+    opacity 160ms var(--ease-style);
+}
+
+.collapsible-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.toast-enter {
+  animation: kineta-toast-in 180ms var(--ease-style) both;
+}
+
+/* Range input clean hardware fader styling (44px mobile touch floor) */
+input[type='range'].studio-fader {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  input[type='range'].studio-fader {
+    height: 28px;
+  }
+}
+
+input[type='range'].studio-fader::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #3a3e3a;
+  border-radius: 1px;
+}
+
+input[type='range'].studio-fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 26px;
+  margin-top: -12px;
+  border-radius: 3px;
+  background: #f4f3ee;
+  border: 1px solid #111312;
+}
+
+input[type='range'].studio-fader::-moz-range-track {
+  height: 2px;
+  background: #3a3e3a;
+  border-radius: 1px;
+}
+
+input[type='range'].studio-fader::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  border-radius: 3px;
+  background: #f4f3ee;
+  border: 1px solid #111312;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+  }
+
+  .scroll-view-reveal,
+  .curtain-unveil,
+  .curtain-fallback {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .smart-navbar {
+    transform: none !important;
+  }
+
+  .scrub-layer-0,
+  .scrub-layer-1,
+  .scrub-layer-2,
+  .scrub-datum {
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

@@ -1,0 +1,47 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+      colors: {
+        canvas: '#F4F5F7',
+        surface: '#FFFFFF',
+        subtle: '#EEF0F3',
+        line: '#DDE2E8',
+        'line-strong': '#C5CCD6',
+        ink: '#141920',
+        'ink-2': '#424C5B',
+        'ink-3': '#566173',
+        accent: '#B93815',
+        'accent-hover': '#9A2E11',
+        'accent-soft': '#FEF3EE',
+        'accent-line': '#F5C4B3',
+        'ok-ink': '#166534',
+        'ok-bg': '#F0FDF4',
+        'ok-line': '#BBF7D0',
+        'transit-ink': '#1E40AF',
+        'transit-bg': '#EFF6FF',
+        'transit-line': '#BFDBFE',
+        'warn-ink': '#92400E',
+        'warn-bg': '#FFFBEB',
+        'warn-line': '#FDE68A',
+        'bad-ink': '#991B1B',
+        'bad-bg': '#FEF2F2',
+        'bad-line': '#FECACA',
+        'hub-ink': '#0F766E',
+        'hub-bg': '#F0FDFA',
+        'hub-line': '#99F6E4',
+      },
+      boxShadow: {
+        popover: '0 8px 24px -6px rgba(20, 25, 32, 0.14), 0 2px 6px -1px rgba(20, 25, 32, 0.06)',
+        drawer: '-8px 0 32px -8px rgba(20, 25, 32, 0.16), 0 4px 12px rgba(20, 25, 32, 0.06)',
+        floatbar: '0 12px 28px -6px rgba(20, 25, 32, 0.22), 0 2px 8px rgba(20, 25, 32, 0.1)',
+      },
+    },
+  },
+  plugins: [],
+};
