@@ -1,4 +1,4 @@
-# Super-Designer v3.0 (English)
+# Super-Designer v0.3.0 (English)
 
 > **Language / Ngôn ngữ / 语言:**
 > [🇻🇳 Tiếng Việt](../vi/README.md) ([Review](../vi/review.md)) |
@@ -9,15 +9,15 @@
 
 UI/UX design and dual-engine verification skill for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
-[![Watch Super-Designer v3.0 Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+[![Watch Super-Designer v0.3.0 Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
 👉 **[Open the 10-Project Review](./review.md)** · **[25-App Real Benchmark](../benchmarks/2026-12-26-real-benchmark.md)**
 
 ## Visual Proof & Command Flow (25-App Real Benchmark)
 
-![Super-Designer v3.0 Real 25-App Benchmark Numbers](../media/sd-card-01-numbers.png)
-![No-Skill vs Super-Designer v3.0 Mobile Head-to-Head](../media/sd-card-02-before-after.png)
-![No-Skill vs Super-Designer v3.0 Web and Desktop Head-to-Head](../media/h2h-web-desktop-en.png)
+![Super-Designer v0.3.0 Real 25-App Benchmark Numbers](../media/sd-card-01-numbers.png)
+![No-Skill vs Super-Designer v0.3.0 Mobile Head-to-Head](../media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer v0.3.0 Web and Desktop Head-to-Head](../media/h2h-web-desktop-en.png)
 ![Super-Designer Build and Fix Verification Loop](../media/sd-card-03-build-fix-flow.png)
 ![Super-Designer Dual-Engine Verify and Bench Diagnosis](../media/sd-card-04-verify-bench.png)
 ![Super-Designer Score Breakdown and IDE/CLI Command Grid](../media/sd-card-05-score-audit.png)
@@ -72,4 +72,4 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 | `/super-designer-review <dir> [url]` | Read-only | Full FE source review + 48-rule audit + live **Chrome & Edge** benchmark → `/100` score + **Issue · Root Cause · Fix · Expected Result** |
 | `/super-designer-fix <dir> [url]` | Fix + Verify | Run full review → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify until PASS |
 
-![Super-Designer v3.0 10 Live Showcases](../media/00-showcase-collage.png)
+![Super-Designer v0.3.0 10 Live Showcases](../media/00-showcase-collage.png)

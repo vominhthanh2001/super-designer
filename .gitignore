@@ -10,6 +10,9 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
+# Local experimental sandbox (never pushed to main)
+experimental/
+
 # Logs & OS artifacts
 *.log
 .DS_Store

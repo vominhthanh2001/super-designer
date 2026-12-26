@@ -1,4 +1,4 @@
-# Super-Designer v3.0 (Tiếng Việt)
+# Super-Designer v0.3.0 (Tiếng Việt)
 
 > **Ngôn ngữ / Language / 语言:**
 > **🇻🇳 Tiếng Việt** · [Review 10 dự án](./review.md) |
@@ -9,17 +9,17 @@
 
 Skill thiết kế và kiểm chứng giao diện **Web**, **Desktop** và **Mobile App** cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**.
 
-[![Xem Video Review v3.0 (MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+[![Xem Video Review v0.3.0 (MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
 👉 **[Review 10 dự án](./review.md)** · **[Báo cáo Benchmark thật 25 app](../benchmarks/2026-12-26-real-benchmark.md)**
 
 ## Kết quả đo thật (25 app) & Sơ đồ hoạt động từng lệnh
 
-Đo thực tế trên **5 app không dùng skill** (dựng mù cùng prompt), **10 app `v2.1.0`** (`a783b7e`) và **10 app `v3.0.0`** (`HEAD`) bằng **Chrome 159 & Edge 159** (`4× CPU` throttle):
+Đo thực tế trên **5 app không dùng skill** (dựng mù cùng prompt), **10 app `v0.2.1`** (`a783b7e`) và **10 app `v0.3.0`** (`HEAD`) bằng **Chrome 159 & Edge 159** (`4× CPU` throttle):
 
 ![Số liệu đo thật trên 25 ứng dụng](../media/sd-card-01-numbers.png)
-![So sánh No-Skill và Super-Designer v3.0 trên Mobile](../media/sd-card-02-before-after.png)
-![So sánh No-Skill và Super-Designer v3.0 trên Web và Desktop](../media/h2h-web-desktop-en.png)
+![So sánh No-Skill và Super-Designer v0.3.0 trên Mobile](../media/sd-card-02-before-after.png)
+![So sánh No-Skill và Super-Designer v0.3.0 trên Web và Desktop](../media/h2h-web-desktop-en.png)
 ![Sơ đồ luồng hoạt động build và fix](../media/sd-card-03-build-fix-flow.png)
 ![Kiểm chứng hai lõi Chrome và Edge](../media/sd-card-04-verify-bench.png)
 ![Bảng chấm điểm thực tế và danh sách lệnh IDE/CLI](../media/sd-card-05-score-audit.png)
@@ -73,4 +73,4 @@ Gõ trong **Claude Code**, **OpenAI Codex**, **Gemini** hoặc **Antigravity** (
 | `/super-designer-review <thư mục> [url]` | `sd review <thư mục>` | *(Chỉ đọc)* Review toàn bộ mã nguồn FE + 48 luật + đo **Chrome & Edge** → chấm `/100` & bảng **Lỗi · Nguyên nhân · Cách khắc phục · Kết quả kỳ vọng** |
 | `/super-designer-fix <thư mục> [url]` | `sd sửa lỗi <thư mục>` | Chạy review → tự sửa tận gốc mọi lỗi/tụt FPS/đè chữ → đo lại đến khi đạt |
 
-![Toàn cảnh 10 dự án Super-Designer v3.0](../media/00-showcase-collage.png)
+![Toàn cảnh 10 dự án Super-Designer v0.3.0](../media/00-showcase-collage.png)

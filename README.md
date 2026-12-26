@@ -1,4 +1,4 @@
-# Super-Designer v3.0
+# Super-Designer v0.3.0
 
 > **Language:**
 > **🇬🇧 [English](./docs/en/README.md)** ([Review](./docs/en/review.md)) ·
@@ -8,25 +8,25 @@
 
 Design skill and dual-engine verification harness for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
-[![Watch Super-Designer v3.0 Review Video (HD MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+[![Watch Super-Designer v0.3.0 Review Video (HD MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-- **Full HD Review Video (1280×720 · MP4):** [super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+- **Full HD Review Video (1280×720 · MP4):** [super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
 ---
 
 ## The Numbers (25 Apps, Measured on Real Chrome & Edge)
 
-Measured sequentially across **5 blind `no-skill` control apps**, **10 `v2.1.0` apps** (`a783b7e`), and **10 `v3.0.0` apps** (`HEAD`) using `audit_ui.py` (48 rules) and `benchmark_ui.py` on **Google Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4x CPU` throttle, `1440×900` & `375×812`). Full per-app table & scoring formula in [docs/benchmarks/2026-12-26-real-benchmark.md](./docs/benchmarks/2026-12-26-real-benchmark.md).
+Measured sequentially across **5 blind `no-skill` control apps**, **10 `v0.2.1` apps** (`a783b7e`), and **10 `v0.3.0` apps** (`HEAD`) using `audit_ui.py` (48 rules) and `benchmark_ui.py` on **Google Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4x CPU` throttle, `1440×900` & `375×812`). Full per-app table & scoring formula in [docs/benchmarks/2026-12-26-real-benchmark.md](./docs/benchmarks/2026-12-26-real-benchmark.md).
 
-![Super-Designer v3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
+![Super-Designer v0.3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
 
 ## Before & After — `/super-designer-renew`
 
-Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v3.0`:
+Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v0.3.0`:
 
-![No-Skill vs Super-Designer v3.0 Mobile Head-to-Head](docs/media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer v0.3.0 Mobile Head-to-Head](docs/media/sd-card-02-before-after.png)
 
-![No-Skill vs Super-Designer v3.0 Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
+![No-Skill vs Super-Designer v0.3.0 Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
 
 ## How It Works — `/super-designer-build` & `/super-designer-fix`
 
@@ -96,7 +96,7 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 
 ## 10 Live Showcases & Localized Docs
 
-![Super-Designer v3.0 — 10 Live Showcases](docs/media/00-showcase-collage.png)
+![Super-Designer v0.3.0 — 10 Live Showcases](docs/media/00-showcase-collage.png)
 
 | Language | Guide & Commands | 10-Project Showcase Review |
 |---|---|---|

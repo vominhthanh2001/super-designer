@@ -1,4 +1,4 @@
-# Super-Designer v3.0 (简体中文)
+# Super-Designer v0.3.0 (简体中文)
 
 > **语言 / Language / Ngôn ngữ:**
 > [🇻🇳 Tiếng Việt](../vi/README.md) ([评测](../vi/review.md)) |
@@ -9,17 +9,17 @@
 
 面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的 **Web**、**桌面端** 与 **移动端** UI/UX 设计与双引擎校验技能。
 
-[![观看 Super-Designer v3.0 演示视频 (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v3.0.0/super-designer-review.mp4)
+[![观看 Super-Designer v0.3.0 演示视频 (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
 👉 **[10 个真实项目评测](./review.md)** · **[25 个应用实测基准报告](../benchmarks/2026-12-26-real-benchmark.md)**
 
 ## 25 应用实测数据与指令工作流
 
-基于 **5 个盲测无技能应用**、**10 个 `v2.1.0` 应用**（`a783b7e`）与 **10 个 `v3.0.0` 应用**（`HEAD`）在 **Chrome 159 与 Edge 159**（`4× CPU` 限速）下的真实测量结果：
+基于 **5 个盲测无技能应用**、**10 个 `v0.2.1` 应用**（`a783b7e`）与 **10 个 `v0.3.0` 应用**（`HEAD`）在 **Chrome 159 与 Edge 159**（`4× CPU` 限速）下的真实测量结果：
 
 ![25 应用实测核心指标对比](../media/sd-card-01-numbers.png)
-![无技能与 Super-Designer v3.0 移动端真实对比](../media/sd-card-02-before-after.png)
-![无技能与 Super-Designer v3.0 Web 与桌面端真实对比](../media/h2h-web-desktop-en.png)
+![无技能与 Super-Designer v0.3.0 移动端真实对比](../media/sd-card-02-before-after.png)
+![无技能与 Super-Designer v0.3.0 Web 与桌面端真实对比](../media/h2h-web-desktop-en.png)
 ![build 与 fix 自动校验修复闭环](../media/sd-card-03-build-fix-flow.png)
 ![Chrome 与 Edge 双引擎诊断示例](../media/sd-card-04-verify-bench.png)
 ![实测评分拆解与 IDE/CLI 快捷指令](../media/sd-card-05-score-audit.png)
@@ -74,4 +74,4 @@ python serve_all.py                           # 本地启动全部 10 个示例�
 | `/super-designer-review <目录> [URL]` | 只读 | 全量前端代码审查 + 48 项审计 + **Chrome & Edge** 基准 → `/100` 评分与 **问题 · 根因 · 修复方案 · 预期结果** |
 | `/super-designer-fix <目录> [URL]` | 修复并复测 | 自动检测并根治报错、Edge 掉帧、遮挡与裁切 → 重新构建验证 |
 
-![Super-Designer v3.0 10 个真实项目全景](../media/00-showcase-collage.png)
+![Super-Designer v0.3.0 10 个真实项目全景](../media/00-showcase-collage.png)
