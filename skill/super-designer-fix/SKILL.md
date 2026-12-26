@@ -1,7 +1,7 @@
 ---
 name: super-designer-fix
 description: >-
-  Run a full Super-Designer v0.4.0 review (FE code + trap-free audit_ui.py + live
+  Run a full Super-Designer v0.4.1 review (FE code + trap-free audit_ui.py + live
   Chrome & Microsoft Edge Depth-2 4x CPU benchmark), fix every root cause (Edge
   FPS drops, clipped mobile tables/Comboboxes, Escape leaks, overlap, overflow,
   touch targets, QA chrome), rebuild, and re-verify until PASS. Use for

@@ -276,10 +276,14 @@ async ({ isMobile, targetWidth }) => {
     const cy = Math.min(vh - 2, Math.max(2, r.top + r.height / 2));
     const topEl = document.elementFromPoint(cx, cy);
     if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
-      if (!isFixedChrome(el) && isFixedChrome(topEl) && r.bottom > vh - 86) continue;
+      const topFix = isFixedChrome(topEl);
+      if (!isFixedChrome(el) && topFix && r.bottom > vh - 86) {
+        const fixRect = topFix.getBoundingClientRect();
+        if (fixRect.width >= vw * 0.75) continue;
+      }
       occluded.push({
         target: (el.innerText || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 24),
-        blockedBy: (topEl.getAttribute("aria-label") || topEl.tagName).slice(0, 24),
+        blockedBy: (topEl.innerText || topEl.getAttribute("aria-label") || topEl.tagName).trim().slice(0, 24),
       });
     }
   }

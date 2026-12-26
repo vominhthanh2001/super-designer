@@ -1,8 +1,8 @@
-# Super-Designer v0.4.0 (English)
+# Super-Designer v0.4.1 (English)
 
 > **Language:** **🇬🇧 English** ([Review](./review.md)) · [🇻🇳 Tiếng Việt](../vi/README.md) ([Review](../vi/review.md)) · [🇨🇳 中文](../zh/README.md) ([评测](../zh/review.md)) · [📊 Benchmark](../benchmarks/v0.3.0-vs-v0.4.0.md) · [Repo Root](../../README.md)
 
-Ultra-lean UI/UX design skill (**3.3K tokens**, `-93%` vs `v0.3.0`) and **Depth-2 Chrome + Microsoft Edge** verification harness for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
+Ultra-lean UI/UX design skill (**3.5K tokens**, `-93%` vs `v0.3.0`) and **Depth-2 Multi-Route Chrome + Microsoft Edge** verification harness for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
 ![Super-Designer v0.3.0 vs v0.4.0 Real Benchmark](../media/benchmark-v03-vs-v04.png)
 
@@ -35,6 +35,7 @@ bash ./install.sh --verify
 ```bash
 # Terminal CLI (`pip install playwright` for live Chrome + Edge runs)
 sd verify ./my-app http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin
 sd help
 ```
 

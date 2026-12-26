@@ -1,8 +1,8 @@
-# Super-Designer v0.4.0 (Tiếng Việt)
+# Super-Designer v0.4.1 (Tiếng Việt)
 
 > **Ngôn ngữ:** **🇻🇳 Tiếng Việt** ([Review](./review.md)) · [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) · [🇨🇳 中文](../zh/README.md) ([评测](../zh/review.md)) · [📊 Benchmark](../benchmarks/v0.3.0-vs-v0.4.0.md) · [Trang gốc](../../README.md)
 
-Skill thiết kế UI/UX siêu gọn (**3.3K tokens**, nhẹ hơn **93%** so với `v0.3.0`) cùng bộ kiểm chứng **Depth-2 Chrome + Microsoft Edge** cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**.
+Skill thiết kế UI/UX siêu gọn (**3.5K tokens**, nhẹ hơn **93%** so với `v0.3.0`) cùng bộ kiểm chứng **Depth-2 đa trang Chrome + Microsoft Edge** cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**.
 
 ![So sánh Benchmark thực tế Super-Designer v0.3.0 và v0.4.0](../media/benchmark-v03-vs-v04.png)
 
@@ -35,6 +35,7 @@ bash ./install.sh --verify
 ```bash
 # Trong Terminal (cần `pip install playwright` khi chạy đo Chrome + Edge)
 sd verify ./my-app http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin
 sd help
 ```
 

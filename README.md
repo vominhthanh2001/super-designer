@@ -1,8 +1,8 @@
-# Super-Designer v0.4.0
+# Super-Designer v0.4.1
 
 > **Docs:** [🇬🇧 English](./docs/en/README.md) ([Review](./docs/en/review.md)) · [🇻🇳 Tiếng Việt](./docs/vi/README.md) ([Review](./docs/vi/review.md)) · [🇨🇳 中文](./docs/zh/README.md) ([评测](./docs/zh/review.md)) · [📊 Benchmark](./docs/benchmarks/v0.3.0-vs-v0.4.0.md) · [🎬 HD Video](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-Ultra-lean UI/UX design skill (**3.3K tokens**, `-93%` vs `v0.3.0`) and **Depth-2 Chrome + Microsoft Edge** verification harness for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
+Ultra-lean UI/UX design skill (**3.5K tokens**, `-93%` vs `v0.3.0`) and **Depth-2 Multi-Route Chrome + Microsoft Edge** verification harness for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
 ![Super-Designer v0.3.0 vs v0.4.0 Real Benchmark](docs/media/benchmark-v03-vs-v04.png)
 
@@ -38,8 +38,9 @@ bash ./install.sh --verify
 
 ```bash
 # Terminal CLI (requires `pip install playwright` for live browser benchmarks)
-sd verify ./my-app http://127.0.0.1:5173/   # Static audit + Chrome & Edge Depth-2 crawl
-sd help                                      # List all CLI & IDE commands
+sd verify ./my-app http://127.0.0.1:5173/                   # Static audit + Chrome & Edge Depth-2 crawl
+sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin # Multi-route Next.js / Router verification
+sd help                                                     # List all CLI & IDE commands
 ```
 
 ## Commands

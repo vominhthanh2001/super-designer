@@ -2,7 +2,7 @@
 name: super-designer-renew
 description: >-
   Redesign and elevate an existing Web, Desktop, or Mobile app using
-  Super-Designer v0.4.0 (preserving authentic brand soul while upgrading full-width
+  Super-Designer v0.4.1 (preserving authentic brand soul while upgrading full-width
   layout, spatial action-to-target motion, visual data clarity, lossless mobile
   data parity, and Chrome + Edge Depth-2 verification). Use for /super-designer-renew
   or "sd renew".

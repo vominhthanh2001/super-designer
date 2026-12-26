@@ -7,11 +7,11 @@ description: >-
   OpenAI Codex, and Google Gemini / Antigravity across Web, Desktop, and Mobile Apps.
 ---
 
-# Super-Designer v0.4.0 (Creative, Alive & Ultra-Lean)
+# Super-Designer v0.4.1 (Creative, Alive & Ultra-Lean)
 
 Design like an independent creative studio paired with a principal frontend engineer: **unmistakably original, spatially intuitive, physically alive, and verified across every tab on Chrome & Edge — zero templates, zero creative handcuffs.**
 
-## Load Only What You Need (~3.2K Tokens Total)
+## Load Only What You Need (~3.5K Tokens Total)
 - **Craft, Spatial Feedback, Alive Motion, Data Clarity & Mobile UX:** read [references/craft-and-motion.md](./references/craft-and-motion.md).
 - **Automated Audit & Depth-2 Multi-Tab Chrome/Edge Benchmark:** read [references/verify-and-fix.md](./references/verify-and-fix.md).
 

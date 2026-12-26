@@ -3,8 +3,8 @@
 
 Usage:
   sd audit <project-dir> [--json]
-  sd bench <url...> [--engines chrome,msedge] [--viewports desktop,mobile] [--cpu-throttle 4]
-  sd verify <project-dir> <url> [extra benchmark flags...]
+  sd bench <url...> [--routes /,/admin] [--engines chrome,msedge] [--viewports desktop,mobile] [--cpu-throttle 4]
+  sd verify <project-dir> <url> [--routes /,/admin] [extra benchmark flags...]
   sd help
   sd --self-test
 """
@@ -19,12 +19,14 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 AUDIT = SCRIPTS_DIR / "audit_ui.py"
 BENCH = SCRIPTS_DIR / "benchmark_ui.py"
 
-HELP_TEXT = """Super-Designer v0.4.0 CLI (sd)
+VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle"}
+
+HELP_TEXT = """Super-Designer v0.4.1 CLI (sd)
 ------------------------------
 Terminal CLI (PowerShell / Bash):
   sd audit <dir>                  Trap-free static engineering UI audit (audit_ui.py)
-  sd bench <url...>               Live Chrome + Microsoft Edge Depth-2 benchmark (4x CPU)
-  sd verify <dir> <url>           Combined static audit + Chrome & Edge Depth-2 benchmark
+  sd bench <url...> [--routes …]  Live Chrome + Microsoft Edge Depth-2 benchmark (4x CPU)
+  sd verify <dir> <url> [flags]   Combined static audit + Chrome & Edge Depth-2 benchmark
   sd help                         Show this help message
 
 IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
@@ -33,6 +35,32 @@ IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
   /super-designer-review <dir> [url]  Read-only FE code + static + Chrome/Edge Depth-2 review (/100)
   /super-designer-fix <dir> [url]     Review, fix every root cause & re-verify until PASS
 """
+
+
+def _split_args(rest: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """Split CLI args into (urls, dirs, flags) while preserving space-separated `--flag value` pairs."""
+    urls: list[str] = []
+    dirs: list[str] = []
+    flags: list[str] = []
+    i = 0
+    while i < len(rest):
+        tok = rest[i]
+        if tok.startswith("-"):
+            flags.append(tok)
+            if tok in VALUE_FLAGS and i + 1 < len(rest):
+                flags.append(rest[i + 1])
+                i += 2
+                continue
+        elif tok.startswith(("http://", "https://")):
+            urls.append(tok)
+        else:
+            dirs.append(tok)
+        i += 1
+    return urls, dirs, flags
+
+
+def _has_flag(flags: list[str], name: str) -> bool:
+    return any(f == name or f.startswith(name + "=") for f in flags)
 
 
 def build_command(argv: list[str]) -> list[str]:
@@ -44,32 +72,30 @@ def build_command(argv: list[str]) -> list[str]:
             raise ValueError("Missing directory path: sd audit <project-dir>")
         return [sys.executable, str(AUDIT), *rest]
     if cmd in ("bench", "fps"):
-        urls = [a for a in rest if a.startswith(("http://", "https://"))]
-        flags = [a for a in rest if not a.startswith(("http://", "https://"))]
-        if not urls and "--url" not in flags:
+        urls, extra_pos, flags = _split_args(rest)
+        if extra_pos:
+            raise ValueError(f"Unexpected positional argument(s) for sd bench: {extra_pos}")
+        if not urls and not _has_flag(flags, "--url"):
             raise ValueError("Missing URL: sd bench http://127.0.0.1:4201/")
         out = [sys.executable, str(BENCH)]
         for u in urls:
             out.extend(["--url", u])
-        if "--cpu-throttle" not in flags:
+        if not _has_flag(flags, "--cpu-throttle"):
             out.extend(["--cpu-throttle", "4"])
         out.extend(flags)
         return out
     if cmd == "verify":
-        urls = [a for a in rest if a.startswith(("http://", "https://"))]
-        others = [a for a in rest if not a.startswith(("http://", "https://"))]
-        flags = [a for a in others if a.startswith("-")]
-        dirs = [a for a in others if not a.startswith("-")]
-        if dirs and not urls:
+        urls, dirs, flags = _split_args(rest)
+        if dirs and not urls and not _has_flag(flags, "--url"):
             return [sys.executable, str(AUDIT), dirs[0], *flags]
-        if not urls:
+        if not urls and not _has_flag(flags, "--url"):
             raise ValueError("Usage: sd verify <dir> <url> or sd verify <dir>")
         out = [sys.executable, str(BENCH)]
-        if dirs:
+        if dirs and not _has_flag(flags, "--project-dir"):
             out.extend(["--project-dir", dirs[0]])
         for u in urls:
             out.extend(["--url", u])
-        if "--cpu-throttle" not in flags:
+        if not _has_flag(flags, "--cpu-throttle"):
             out.extend(["--cpu-throttle", "4"])
         out.extend(flags)
         return out
@@ -78,13 +104,15 @@ def build_command(argv: list[str]) -> list[str]:
 
 def run_self_test() -> None:
     assert build_command(["audit", "./app"])[1:] == [str(AUDIT), "./app"]
-    b = build_command(["bench", "http://127.0.0.1:4201/"])
-    assert b[1] == str(BENCH) and "--url" in b and "--cpu-throttle" in b
-    v = build_command(["verify", "./app", "http://127.0.0.1:4201/"])
-    assert "--project-dir" in v and "./app" in v and "http://127.0.0.1:4201/" in v
+    b = build_command(["bench", "http://127.0.0.1:4201/", "--routes", "/,/admin"])
+    assert b[1] == str(BENCH) and "--routes" in b and "/,/admin" in b and "--cpu-throttle" in b
+    v = build_command(["verify", "./app", "http://127.0.0.1:4201/", "--routes", "/,/admin/orders", "--engines", "chrome"])
+    assert "--project-dir" in v and "./app" in v
+    assert v[v.index("--routes") + 1] == "/,/admin/orders"
+    assert v[v.index("--engines") + 1] == "chrome"
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
-    print("SELF-TEST PASSED: sd CLI dispatcher (audit / bench / verify) verified.")
+    print("SELF-TEST PASSED: sd CLI dispatcher (audit / bench / verify + --routes option pairs) verified.")
 
 
 def main() -> int:

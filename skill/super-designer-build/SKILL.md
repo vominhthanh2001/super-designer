@@ -1,7 +1,7 @@
 ---
 name: super-designer-build
 description: >-
-  Build a production-grade UI from an idea with Super-Designer v0.4.0 (5-Axis
+  Build a production-grade UI from an idea with Super-Designer v0.4.1 (5-Axis
   Creative Compass, spatial action-to-target feedback, style-matched alive GPU
   motion, Portal Combobox, trap-free audit_ui.py, and live Chrome + Edge Depth-2
   4x CPU verification). Use for /super-designer-build or "sd build".
@@ -9,7 +9,7 @@ description: >-
 
 # /super-designer-build `<idea>`
 
-Build a complete, original, verified UI from scratch using Super-Designer v0.4.0.
+Build a complete, original, verified UI from scratch using Super-Designer v0.4.1.
 
 ## Procedure
 1. Read `../super-designer/SKILL.md`, `../super-designer/references/craft-and-motion.md`, and `../super-designer/references/verify-and-fix.md`.

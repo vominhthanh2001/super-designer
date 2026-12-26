@@ -19,12 +19,12 @@ Review the entire Frontend codebase like a principal UI/UX & performance enginee
 2. **Automated Static Audit:**
    Run `python "../super-designer/scripts/audit_ui.py" <dir>` and record every `ERROR`, `WARN`, rule ID, and `file:line`.
 3. **Full FE Source Code Review (Catch What Regex Cannot See):**
-   Read `index.html`, CSS, `src/App.*`, data/formatters, and every component under `src/components/`. Actively hunt for:
+   Read entry layout (`index.html` or `app/layout.*`), CSS, root app shell, data/formatters, and components. Actively hunt for:
    - **Spatial Feedback & Overlays:** Off-screen cart/queue targets while scrolled, missing fly-to-target/receiver feedback, `transform` on page wrappers breaking `position: fixed`, non-portaled `Combobox`es clipped by `overflow-hidden` cards/modals, `Escape` inside a dropdown dismissing a parent `Drawer`/`Modal`, `Undo` bars buried behind drawers, or empty overlay exits.
    - **Visual Craft & Authentic Data:** Cloned stock photos across unrelated categories, dead desktop gutters, redundant badges, leaked `(Mock)`/QA controls, flat numbers missing visual meters/semantic dots, chart label collisions or missing secondary `%` axes, missing cross-filtering or silent downstream updates.
-   - **Mobile & Performance Hygiene:** Wide tables silently clipping columns at `375px`, mobile sticky chrome `> 108px`, `<44×44px` controls anywhere on the page, `<16px` inputs, truncated placeholders/diacritics, `grid-template-rows` inside dense grids, or SVG `r`/`left`/`right` scrub transitions.
+   - **Mobile & Performance Hygiene:** Flex/grid shells missing `min-w-0` that silently clip right-edge cards/actions under `overflow-x: clip`, narrow corner `position: fixed` widgets occluding mobile prices/totals/footers, wide tables silently clipping columns at `375px`, mobile sticky chrome `> 108px`, `<44×44px` controls anywhere on the page, `<16px` inputs, truncated controls/headings/diacritics, mid-token wrapped IDs, `grid-template-rows` inside dense grids, or SVG `r`/`left`/`right` scrub transitions.
 4. **Live Dual-Engine Depth-2 Probe (Google Chrome + Microsoft Edge, `4x CPU`):**
-   If `<url>` is not supplied, temporarily serve `dist/` (or note clearly if unbuilt) and run:
+   If `<url>` is not supplied, temporarily serve `dist/` (or start the local dev/preview server). For multi-route apps (Next.js / Router), pass `--routes` covering storefront + admin + detail routes:
    ```bash
    python "../super-designer/scripts/benchmark_ui.py" --url <url> --project-dir <dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4
    ```

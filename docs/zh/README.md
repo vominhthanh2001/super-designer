@@ -1,8 +1,8 @@
-# Super-Designer v0.4.0 (简体中文)
+# Super-Designer v0.4.1 (简体中文)
 
 > **语言：** **🇨🇳 中文** ([评测](./review.md)) · [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) · [🇻🇳 Tiếng Việt](../vi/README.md) ([Review](../vi/review.md)) · [📊 基准报告](../benchmarks/v0.3.0-vs-v0.4.0.md) · [仓库主页](../../README.md)
 
-面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的超轻量 UI/UX 设计技能（仅 **3.3K tokens**，较 `v0.3.0` 精简 **93%**）与 **Chrome + Edge Depth-2 多标签页** 实测校验套件。
+面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的超轻量 UI/UX 设计技能（仅 **3.5K tokens**，较 `v0.3.0` 精简 **93%**）与 **Chrome + Edge Depth-2 多路由/多标签页** 实测校验套件。
 
 ![Super-Designer v0.3.0 与 v0.4.0 实测对比图](../media/benchmark-v03-vs-v04.png)
 
@@ -35,6 +35,7 @@ bash ./install.sh --verify
 ```bash
 # 在终端中（双引擎实测需 `pip install playwright`）
 sd verify ./my-app http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin
 sd help
 ```
 

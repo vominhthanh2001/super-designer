@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.0 Static Audit (Trap-Free Real Engineering Invariants).
+"""Super-Designer v0.4.1 Static Audit (Trap-Free Real Engineering Invariants).
 Checks ONLY real engineering/UX defects with JSX-safe comment stripping, opsz allowlist,
 2-line 100vh fallback tolerance, and zero creative handcuffs."""
 
@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 UI_EXTS = {".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".css", ".scss", ".html"}
-SKIP_DIRS = {"node_modules", "dist", "build", ".next", ".nuxt", ".git", "coverage", "__pycache__"}
+SKIP_DIRS = {"node_modules", "dist", "build", ".next", ".nuxt", "out", ".git", "coverage", "__pycache__"}
 
 # Allowlist of Google Fonts variable families that actually expose an `opsz` axis
 VALID_OPSZ_FONTS = {
@@ -98,15 +98,16 @@ def audit_project(target_dir: Path) -> dict:
         if "prefers-reduced-motion" in code:
             has_reduced_motion = True
 
-        # 1. HTML + CSS Google Fonts opsz allowlist & viewport-fit=cover & synced SVG favicon
-        if ext == ".html":
+        # 1. HTML + CSS Google Fonts opsz allowlist & root index.html viewport-fit=cover & synced SVG favicon
+        is_root_html = ext == ".html" and fp.name.lower() == "index.html" and "public" not in fp.parts
+        if is_root_html:
             has_html = True
             html_rel = rel
             if "viewport-fit=cover" in code:
                 has_viewport_fit = True
             if re.search(r'rel=["\']icon["\'][^>]*image/svg\+xml|image/svg\+xml[^>]*rel=["\']icon["\']', code, re.I):
                 has_svg_favicon = True
-        if ext in {".html", ".css", ".scss"}:
+        if ext in {".html", ".css", ".scss"} or (fp.stem.lower() == "layout" and ext in {".tsx", ".jsx", ".ts", ".js"}):
             for m in re.finditer(r"family=([A-Za-z0-9+]+):[^\"'\s)>]*\bopsz\b", code):
                 fam = m.group(1)
                 if fam not in VALID_OPSZ_FONTS:
@@ -280,7 +281,7 @@ def run_self_test() -> None:
         )
         rep_clean = audit_project(clean)
         assert rep_clean["error_count"] == 0 and rep_clean["warn_count"] == 0, f"False positive: {rep_clean['findings']}"
-    print("SELF-TEST PASSED: Super-Designer v0.4.0 audit_ui.py (JSX-safe, 2-line 100vh, blur-lg/px, opsz allowlist, 0 false positives).")
+    print("SELF-TEST PASSED: Super-Designer v0.4.1 audit_ui.py (JSX-safe, 2-line 100vh, blur-lg/px, opsz allowlist, Next.js safe, 0 false positives).")
 
 
 def main() -> int:
@@ -298,7 +299,7 @@ def main() -> int:
     if as_json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
-        print(f"Super-Designer v0.4.0 Audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s)")
+        print(f"Super-Designer v0.4.1 Audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s)")
         for f in rep["findings"]:
             print(f"  [{f['severity']}] {f['rule_id']} ({f['file']}:{f['line']}): {f['message']}")
     if rep["error_count"] > 0 or (not allow_warn and rep["warn_count"] > 0):
