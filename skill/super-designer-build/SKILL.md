@@ -1,23 +1,23 @@
 ---
 name: super-designer-build
 description: >-
-  Build a production-grade UI from an idea with Super-Designer (Audience/Surface/Style
-  lock, SVG logo, reusable ui/ primitives, 48-rule audit_ui.py, live Google Chrome +
-  Microsoft Edge 4x CPU benchmark, and auto-fix loop). Use for /super-designer-build
-  or "sd build".
+  Build a production-grade UI from an idea with Super-Designer v0.4.0 (5-Axis
+  Creative Compass, spatial action-to-target feedback, style-matched alive GPU
+  motion, Portal Combobox, trap-free audit_ui.py, and live Chrome + Edge Depth-2
+  4x CPU verification). Use for /super-designer-build or "sd build".
 ---
 
 # /super-designer-build `<idea>`
 
-Build a complete, verified UI from scratch using the full Super-Designer standard.
+Build a complete, original, verified UI from scratch using Super-Designer v0.4.0.
 
 ## Procedure
-1. Read `../super-designer/SKILL.md` and `../super-designer/references/lazy-commands.md` before writing code.
-2. Lock Step 0 (Audience Mode, Surface Mode, Style Archetype, Domain Palette, Target Platforms, Reference Anchors, Zone-Purpose Motion Map).
-3. Scaffold & build the complete UI with reusable `src/components/ui/` primitives, bespoke geometric `<BrandLogo />` + synced favicon, authentic 5-state coverage, and zero developer/QA chrome.
-4. Run `npm run build`, then run `../super-designer/scripts/audit_ui.py <dir>` until `0 ERROR / 0 WARN`.
-5. Serve `dist/` locally and run `../super-designer/scripts/benchmark_ui.py --url <url> --project-dir <dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4`.
-6. Auto-fix any Chrome/Edge blocker (FPS drop, overlap, overflow, diacritic/text clipping, `<44px` mobile buttons, `<16px` inputs), rebuild, and re-verify until PASS.
+1. Read `../super-designer/SKILL.md`, `../super-designer/references/craft-and-motion.md`, and `../super-designer/references/verify-and-fix.md`.
+2. Answer the **5-Axis Creative Compass** (Material & Brand Soul, Color Chemistry, Typography Tension, Desktop Viewport Ownership, One Living Signature Moment) and choose a style-matched motion archetype (*Editorial Glide*, *Mechanical Snap*, or *Tactile Instrument*).
+3. Build the complete UI with bespoke brand mark + synced SVG favicon, Action-to-Target spatial feedback (persistent destination receivers + GPU trajectory/spring bounce), viewport-clamped Portal `Combobox`es (zero `<select>`), lossless stacked mobile cards below `md`, authentic product copy (zero QA chrome or `(Mock)` leaks), and full `prefers-reduced-motion` support.
+4. Run `npm run build`, then `python ../super-designer/scripts/audit_ui.py <dir>` until `0 ERROR / 0 WARN`.
+5. Serve `dist/` locally (avoid occupied ports like `4173`) and run `python ../super-designer/scripts/benchmark_ui.py --url <url> --project-dir <dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4`.
+6. Visually inspect `1440×900` desktop and `375×812` mobile screenshots (primary + data/report views) and auto-fix every defect until `0 FAIL`.
 
 ## Output
-Return: live local URL (if kept running), 3-line summary of design decisions, and a concise Passed / Failed table with real Chrome & Edge FPS numbers.
+Return: live local URL (if kept running), concise 5-Axis design summary, and Chrome vs Edge Depth-2 verification results.

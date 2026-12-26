@@ -19,18 +19,18 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 AUDIT = SCRIPTS_DIR / "audit_ui.py"
 BENCH = SCRIPTS_DIR / "benchmark_ui.py"
 
-HELP_TEXT = """Super-Designer CLI (sd)
------------------------
+HELP_TEXT = """Super-Designer v0.4.0 CLI (sd)
+------------------------------
 Terminal CLI (PowerShell / Bash):
-  sd audit <dir>                  48-rule static UI audit (audit_ui.py)
-  sd bench <url...>               Live Google Chrome + Microsoft Edge benchmark (4x CPU)
-  sd verify <dir> <url>           Combined static audit + Chrome & Edge benchmark
+  sd audit <dir>                  Trap-free static engineering UI audit (audit_ui.py)
+  sd bench <url...>               Live Chrome + Microsoft Edge Depth-2 benchmark (4x CPU)
+  sd verify <dir> <url>           Combined static audit + Chrome & Edge Depth-2 benchmark
   sd help                         Show this help message
 
 IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
-  /super-designer-build <idea>        Build new UI + Chrome/Edge verify & auto-fix
-  /super-designer-renew <dir>         Redesign & humanize existing UI + verify
-  /super-designer-review <dir> [url]  Read-only FE code + 48-rule + Chrome/Edge review (/100)
+  /super-designer-build <idea>        Build original UI + spatial motion + Chrome/Edge verify
+  /super-designer-renew <dir>         Redesign & elevate existing UI + Depth-2 verify
+  /super-designer-review <dir> [url]  Read-only FE code + static + Chrome/Edge Depth-2 review (/100)
   /super-designer-fix <dir> [url]     Review, fix every root cause & re-verify until PASS
 """
 

@@ -33,6 +33,7 @@ foreach ($a in $AgentRoots) {
     }
     foreach ($s in $SkillDirs) {
         $dest = Join-Path $a.Root $s.Name
+        if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Path (Join-Path $s.FullName "*") -Destination $dest -Recurse -Force
     }

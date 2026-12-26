@@ -1,4 +1,4 @@
-# Super-Designer v0.3.0
+# Super-Designer v0.4.0
 
 > **Language:**
 > **🇬🇧 [English](./docs/en/README.md)** ([Review](./docs/en/review.md)) ·
@@ -6,41 +6,38 @@
 > **🇨🇳 [中文 (简体)](./docs/zh/README.md)** ([完整评测](./docs/zh/review.md)) ·
 > **📊 [25-App Real Benchmark](./docs/benchmarks/2026-12-26-real-benchmark.md)**
 
-Design skill and dual-engine verification harness for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
+Ultra-lean UI/UX design skill (**~3.2K tokens**, `-93%` smaller than `v0.3.0`) and **Depth-2 Chrome + Microsoft Edge** verification harness for **Web**, **Desktop**, and **Mobile Apps** — built for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
 
-[![Watch Super-Designer v0.3.0 Review Video (HD MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+## What's New in `v0.4.0`
 
-- **Full HD Review Video (1280×720 · MP4):** [super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+- **93% Smaller Context Footprint (`~48.4K → ~3.2K tokens`):** Streamlined into 3 high-signal Markdown files (`SKILL.md`, `craft-and-motion.md`, `verify-and-fix.md`) with zero repetitive rules.
+- **Zero Creative Handcuffs (Trap-Free Engineering Invariants):** Replaced 48 rigid taste rules with real engineering invariants (`audit_ui.py`: JSX-safe comment parser, 2-line `100vh/100dvh` tolerance, `blur > 12px` detection, Google Fonts `opsz` allowlist) and 3 style-matched GPU motion archetypes (*Editorial Glide*, *Mechanical Snap*, *Tactile Instrument*).
+- **Action-to-Target Spatial Causality:** Keeps receivers reachable while scrolled (single sticky desktop anchor + mobile thumb-zone Floating Cart Dock), links triggers to destinations via GPU trajectory/flight + spring bounce, and mandates viewport-clamped Portal `Combobox`es with `Escape` propagation guards.
+- **Depth-2 UTF-8 Multi-Tab Chrome + Edge Verification (`benchmark_ui.py`):** Auto-crawls top-level AND nested workspace tabs (including mobile drawers and non-ASCII/Vietnamese labels) across both **Google Chrome** and **Microsoft Edge** (`4× CPU`), catching silently clipped mobile tables, full-page `<44×44px` touch targets, `<16px` inputs, and scrolling `backdrop-filter` traps.
+
+![Super-Designer v0.4.0 — 3 Original Verified Builds (Desktop & Mobile)](docs/media/v04-showcase-collage.png)
 
 ---
 
-## The Numbers (25 Apps, Measured on Real Chrome & Edge)
+## Video Walkthrough & 25-App Benchmark (`v0.3.0` Baseline)
 
-Measured sequentially across **5 blind `no-skill` control apps**, **10 `v0.2.1` apps** (`a783b7e`), and **10 `v0.3.0` apps** (`HEAD`) using `audit_ui.py` (48 rules) and `benchmark_ui.py` on **Google Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4x CPU` throttle, `1440×900` & `375×812`). Full per-app table & scoring formula in [docs/benchmarks/2026-12-26-real-benchmark.md](./docs/benchmarks/2026-12-26-real-benchmark.md).
+[![Watch Super-Designer Review Video (HD MP4)](docs/media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-![Super-Designer v0.3.0 Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
+- **Full HD Review Video (1280×720 · MP4):** [super-designer-review.mp4](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-## Before & After — `/super-designer-renew`
+Measured sequentially across **5 blind `no-skill` control apps**, **10 `v0.2.1` apps** (`a783b7e`), and **10 `v0.3.0` apps** on **Google Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4x CPU` throttle, `1440×900` & `375×812`). Full per-app table & scoring formula in [docs/benchmarks/2026-12-26-real-benchmark.md](./docs/benchmarks/2026-12-26-real-benchmark.md).
 
-Same prompts, same React + Vite + Tailwind starter, 100% English — blind `no-skill` output vs `Super-Designer v0.3.0`:
+![Super-Designer Real 25-App Benchmark Numbers](docs/media/sd-card-01-numbers.png)
 
-![No-Skill vs Super-Designer v0.3.0 Mobile Head-to-Head](docs/media/sd-card-02-before-after.png)
+![No-Skill vs Super-Designer Mobile Head-to-Head](docs/media/sd-card-02-before-after.png)
 
-![No-Skill vs Super-Designer v0.3.0 Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
+![No-Skill vs Super-Designer Web and Desktop Head-to-Head](docs/media/h2h-web-desktop-en.png)
 
-## How It Works — `/super-designer-build` & `/super-designer-fix`
-
-Every build runs through static 48-rule inspection and live dual-engine Chrome + Edge verification, looping until blockers hit zero:
+## How It Works — `/super-designer-build`, `/super-designer-review` & `/super-designer-fix`
 
 ![Super-Designer Build and Fix Verification Loop](docs/media/sd-card-03-build-fix-flow.png)
 
-## Real Dual-Engine Diagnosis — `/super-designer-review` & `sd bench`
-
-Passes in Chrome alone miss Edge frame jank, overlapping mobile controls, and clipped diacritics. Every run reports exact engine metrics, root causes, and fixes:
-
 ![Super-Designer Dual-Engine Verify and Bench Diagnosis](docs/media/sd-card-04-verify-bench.png)
-
-## Full FE Review Scorecard & Commands — `/super-designer-review`
 
 ![Super-Designer Score Breakdown and IDE/CLI Command Grid](docs/media/sd-card-05-score-audit.png)
 
@@ -51,7 +48,7 @@ Passes in Chrome alone miss Edge frame jank, overlapping mobile controls, and cl
 **Step 1 — Clone and install once:**
 
 ```powershell
-# Windows (PowerShell) — installs skill for Claude, Codex, .agents, Gemini & `sd` CLI
+# Windows (PowerShell) — installs all 5 v0.4.0 skills for Claude, Codex, .agents, Gemini & `sd` CLI
 git clone https://github.com/vominhthanh2001/super-designer.git
 cd super-designer
 .\install.ps1 -Verify
@@ -76,9 +73,9 @@ bash ./install.sh --verify
 
 ```bash
 # In Terminal (from any project directory):
-sd audit ./my-app                              # 48-rule static UI audit
-sd bench http://127.0.0.1:5173/                # Live Google Chrome + Microsoft Edge benchmark (4x CPU)
-sd verify ./my-app http://127.0.0.1:5173/      # Combined static audit + Chrome & Edge benchmark
+sd audit ./my-app                              # Trap-free static engineering UI audit
+sd bench http://127.0.0.1:5173/                # Live Chrome + Edge Depth-2 multi-tab benchmark (4x CPU)
+sd verify ./my-app http://127.0.0.1:5173/      # Combined static audit + Chrome & Edge Depth-2 benchmark
 ```
 
 > *Note:* `sd bench` and `sd verify` require `playwright` in Python (`pip install playwright`). If your terminal does not recognize `sd`, add `%USERPROFILE%\.local\bin` (Windows) or `~/.local/bin` (macOS/Linux) to `PATH`.
@@ -89,14 +86,14 @@ Type directly in **Claude Code**, **OpenAI Codex**, **Gemini**, or **Antigravity
 
 | IDE / Chat Command | Mode | Action |
 |---|---|---|
-| `/super-designer-build <idea>` | Create | Build full UI → `audit_ui.py` → live **Chrome + Edge** benchmark → auto-fix blockers |
-| `/super-designer-renew <dir>` | Redesign | Redesign & humanize existing app (verdict-first clarity, story charts, zero QA chrome) → build & benchmark |
-| `/super-designer-review <dir> [url]` | Read-only | Full FE source review + 48-rule audit + live **Chrome & Edge** benchmark → `/100` score + **Issue · Root Cause · Fix · Expected Result** |
-| `/super-designer-fix <dir> [url]` | Fix + Verify | Run full review → fix blockers, Edge FPS drops, overlap & clipping → rebuild & re-verify until PASS |
+| `/super-designer-build <idea>` | Create | 5-Axis original identity → spatial GPU motion → `audit_ui.py` → live **Chrome + Edge Depth-2** benchmark → auto-fix blockers |
+| `/super-designer-renew <dir>` | Redesign | Elevate existing app (preserve brand soul, full-width craft, fly-to-target feedback, lossless mobile cards, Portal `Combobox`) → verify live |
+| `/super-designer-review <dir> [url]` | Read-only | Full FE source review + static audit + live **Chrome & Edge Depth-2** benchmark → `/100` score + **Issue · Root Cause · Fix · Expected Result** |
+| `/super-designer-fix <dir> [url]` | Fix + Verify | Run full review → patch root causes (Edge FPS, clipped tables/Comboboxes, Escape leaks, overlap) → rebuild & re-verify until PASS |
 
 ## 10 Live Showcases & Localized Docs
 
-![Super-Designer v0.3.0 — 10 Live Showcases](docs/media/00-showcase-collage.png)
+![Super-Designer — 10 Live Showcases](docs/media/00-showcase-collage.png)
 
 | Language | Guide & Commands | 10-Project Showcase Review |
 |---|---|---|

@@ -29,6 +29,7 @@ for entry in "${AGENT_ROOTS[@]}"; do
     [[ -f "${skill_dir}SKILL.md" ]] || continue
     name="$(basename "$skill_dir")"
     dest="$root/$name"
+    rm -rf "$dest"
     mkdir -p "$dest"
     cp -R "${skill_dir}." "$dest/"
     count=$((count + 1))
