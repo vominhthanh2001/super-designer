@@ -1,34 +1,46 @@
 ---
 name: super-designer
 description: >-
-  Production UI/UX, original real-world art direction, spatial action-to-target feedback,
-  style-matched alive GPU motion, visual data causality, lossless multi-tab mobile UX,
-  trap-free static audit, and Depth-2 Chrome + Microsoft Edge verification for Claude Code,
-  OpenAI Codex, and Google Gemini / Antigravity across Web, Desktop, and Mobile Apps.
+  Designs and builds interfaces that belong to their subject. Studies the subject first,
+  sketches directions with different structures, builds one, then loops with an independent
+  critic who only sees the screen, and checks engineering last. For web, desktop and mobile
+  UI in Claude Code, OpenAI Codex and Google Gemini / Antigravity.
 ---
 
-# Super-Designer v0.4.1 (Creative, Alive & Ultra-Lean)
+# Super-Designer v0.4.2
 
-Design like an independent creative studio paired with a principal frontend engineer: **unmistakably original, spatially intuitive, physically alive, and verified across every tab on Chrome & Edge — zero templates, zero creative handcuffs.**
+A page can have zero defects and still be forgettable. Work in this order: make it belong to its subject, then make it correct. No step below hands you a colour, a font, a grid or a motion style. If you catch yourself reaching for one you used last time, that is the signal to go back to the subject.
 
-## Load Only What You Need (~3.5K Tokens Total)
-- **Craft, Spatial Feedback, Alive Motion, Data Clarity & Mobile UX:** read [references/craft-and-motion.md](./references/craft-and-motion.md).
-- **Automated Audit & Depth-2 Multi-Tab Chrome/Edge Benchmark:** read [references/verify-and-fix.md](./references/verify-and-fix.md).
+## Read when you get there
+- [references/subject-study.md](./references/subject-study.md) before any code.
+- [references/craft-and-motion.md](./references/craft-and-motion.md) while building.
+- [references/verify-and-fix.md](./references/verify-and-fix.md) after the critic is done.
 
-## Phase 1: Invent an Original Real-World Identity (5-Axis Creative Compass)
-Answer all 5 axes from the physical culture of the user's domain — **never repeat a house template** (no default beige-paper clone, no purple AI SaaS, no cookie-cutter 4-tab admin shell):
-1. **Real-World Material & Brand Soul:** Invent a grounded brand + place/story (ban clichés: *Aura, Lumina, Nexus, Nova, Veloce, Bloom, Pulse, Zenith*). Draw material cues from physical reality (cinema marquee stock, anodized racks, Swiss print specimen, vinyl jacket, ceramic studio, morning produce market).
-2. **Color Chemistry & Ground Bravery:** Commit to an unmistakable ground & accent chemistry with body/metadata contrast `>= 4.5:1` (WCAG AA).
-3. **Typography Tension:** Pair 1 expressive Display face with 1 crisp body face (or an intentional single-family Swiss typographic scale) + `tabular-nums` mono. Use valid Google Fonts axes (`opsz` only on fonts that expose it, e.g., `Inter`, `Newsreader`, `Fraunces`, `DM Sans`, `Bricolage Grotesque`).
-4. **Desktop Viewport Ownership:** On desktop (`>= 1280px`), banish *accidental* dead gutters — own the stage with full-bleed heroes, asymmetric grids, or tailored multi-pane layouts. (Intentional narrow canvases are fine for single-purpose tools like `65ch` reading, calculators, or receipts.)
-5. **One Living Signature Moment:** Engineer **1 authentic, tactile centerpiece** unique to this domain (live seat auditorium, spinning Web Audio platter, interactive dispatch bench, real-time stock/order desk, fresh market basket builder).
+## The loop
+1. **Study.** Write `design-brief.md` following `subject-study.md`: which version of the subject, 20 things found only in that world with where you saw them, the one promise.
+2. **Direct.** Sketch 3 directions that differ in structure, not in colour. Drop any that survives the swap test (put a brand from another trade on it; if it still works, it is a template). Choose one and write why.
+3. **Build** the chosen direction, peak first: the one part people will remember gets built before the header, the footer and the cards.
+4. **Critique.** Run `/super-designer-critique` in a fresh session or subagent that sees only screenshots and motion strips, never the brief, the code or your reasoning.
+5. **Rework** the top 3 things it says are missing, then critique again with another fresh session. Round 1 never passes. Stop when two fresh critics in a row name nothing important that is missing, or after 5 rounds; then hand the remaining list to the user instead of declaring success.
+6. **Verify.** Only now walk 3 real tasks end to end and run the engineering checks in `verify-and-fix.md`. If a check forces a visible change to the peak, critique once more.
+7. **Remember.** Save the page's fingerprint so the next project cannot quietly become this one.
 
-## Phase 2: 8 Core Principles
-1. **Action-to-Target Spatial Causality:** When an action updates a distant destination (cart, queue, saved tray, batch bar, downstream report), keep the receiver visibly reachable while scrolled AND visibly connect trigger → destination (GPU trajectory/flight + receiver spring feedback + in-place state confirmation).
-2. **Style-Matched Alive GPU Motion:** Pick the motion archetype that fits the brand (*Editorial Glide*, *Mechanical Snap*, or *Tactile Instrument*), strictly on GPU `transform`/`opacity`/`clip-path` (`60–144 FPS` Chrome & Edge). Honor `prefers-reduced-motion`.
-3. **Human-First Visual Data Clarity:** Lead with a 2-second verdict; encode thresholds visually (runway meters, target markers, semantic status dots); wire chart/category clicks to cross-filter detail tables; highlight live cause-and-effect deltas.
-4. **Lossless Multi-Tab Mobile UX (`375×812`):** Wide desktop tables default to scannable **Stacked Mobile Cards** below `md` (zero clipped columns); cap sticky mobile chrome `<= 108px`; every interactive control across the full page & every tab `>= 44×44px`; all mobile inputs `>= 16px`.
-5. **Authentic Product Copy & Chrome Only:** Zero QA/demo reset buttons, test drawers, or `(Mock)`/`synthetic` scaffolding leaked onto user-facing buttons and product titles. Authentically cover `Populated`, `Loading`, `Empty` (with reset CTA), `Offline` (`navigator.onLine`), and reversible `Undo`.
-6. **Bespoke Brand Mark + Synced Favicon:** Use a custom geometric SVG emblem or crisp typographic wordmark synced into `<link rel="icon" type="image/svg+xml">` (`0` `/favicon.ico` 404s).
-7. **WebKit, Edge & Overlay Hygiene:** `100svh`/`100dvh` + `viewport-fit=cover` + safe areas; portal or viewport-clamp custom `Combobox` listboxes (ban raw `<select>`, and `stopPropagation` on `Escape` so nested menus never dismiss parent drawers/modals); `<= 1–2` visible `backdrop-filter` layers (`<= 12px`, never scrolling); explicit locale (`en-US` / `vi-VN`) formatting.
-8. **Mandatory Depth-2 Multi-Tab Proof:** Build -> `scripts/audit_ui.py` (`0E/0W`) -> `scripts/benchmark_ui.py` (Chrome + Edge, `4x CPU`, top-level AND nested sub-tabs, desktop + mobile) -> visually inspect screenshots across primary & data views -> fix every defect before sign-off.
+Keep a short `design-log.md`: per round, what the critic said, what you changed, what you chose not to change and why.
+
+## Judging taste
+Ask these of the screen, not of the plan:
+- **Peak.** What will someone remember tomorrow? One thing should be clearly larger, stranger or more alive than everything else. If all parts carry the same weight, there is no peak.
+- **Belonging.** Which decisions here would be wrong on any other site? Count them. Photos and headlines do not count; they are swapped in a minute.
+- **Structure.** Blur the photos and grey out the words. Does the shape alone still hint at the subject?
+- **Motion.** What does the movement say that a still picture cannot? If the answer is "it responds", it is feedback, which is needed but is not expression.
+- **Proof.** Does the screen show the promise being kept, or only claim it in words?
+- **The hundredth visit.** How often will the same person see this screen? What delights once can tire on the hundredth time. Let that decide how much moves, not the category of site.
+
+## The floor
+These protect the person using the page. They are never a reason to make it plainer.
+- Text contrast at least 4.5:1 (3:1 for large text); touch targets at least 44×44px and inputs at least 16px on mobile; no hidden columns or clipped controls.
+- Every action shows its result inside the current view.
+- Loading, empty, error and offline states say what happened in the product's own voice. Destructive actions can be undone.
+- `prefers-reduced-motion` gets a finished, still version, not a broken one.
+- No test panels, mock labels or developer language on screen. No two parts of the page make different promises.
+- Numbers, dates and currency use one explicit locale and one format.

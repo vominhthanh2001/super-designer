@@ -457,17 +457,20 @@ def diagnose_run(engine: str, viewport: str, m: dict[str, Any]) -> tuple[list[st
         fx_bad.append(f"mixBlendMode={m['blendCount']}")
     if m.get("fixedBgCount", 0) > 0:
         fx_bad.append(f"fixedBg={m['fixedBgCount']}")
-    if m.get("infiniteAnimations", 0) > 0:
+    # Looping motion is a design choice. It is only named here when the frame rate really suffers,
+    # and then the frame-rate rule above is what fails the page.
+    if m.get("infiniteAnimations", 0) > 0 and (avg_fps < fps_min or long_50 > 0):
         fx_bad.append(f"idleInfiniteAnims={m['infiniteAnimations']}")
     if not fx_bad:
-        passed.append("Ngân sách hiệu ứng & 0 animation chạy ngầm lúc nghỉ")
+        loops = int(m.get("infiniteAnimations", 0))
+        passed.append("Ngân sách hiệu ứng" + (f" ({loops} chuyển động lặp, vẫn đủ FPS)" if loops else ""))
     else:
         issues.append(Issue(
-            "FAIL" if (m.get("heavyBlurs", 0) > 0 or m.get("scrollingBlurs", 0) > 0 or m.get("infiniteAnimations", 0) > 0) else "WARN",
+            "FAIL" if (m.get("heavyBlurs", 0) > 0 or m.get("scrollingBlurs", 0) > 0) else "WARN",
             "visual-effects-budget", engine, viewport,
             ", ".join(fx_bad),
             "Hiệu ứng blur nặng/chồng lớp, `will-change` tràn lan hoặc animation vô hạn lúc nghỉ làm tụt FPS đặc biệt rõ trên Edge và Safari.",
-            "Giới hạn <= 2 lớp `backdrop-filter` (<= 12px, không đặt trên vùng cuộn), bỏ `blur-3xl`/`mix-blend-mode`/`background-attachment: fixed`, và dừng hẳn rAF/CSS animation khi không tải."
+            "Giới hạn <= 2 lớp `backdrop-filter` (<= 12px, không đặt trên vùng cuộn), bỏ `blur-3xl`/`mix-blend-mode`/`background-attachment: fixed`, dựng lại chuyển động lặp bằng `transform`/`opacity` và tạm dừng khi ra khỏi màn hình; chỉ bỏ khi đã thử cách khác."
         ))
 
     # 4. Horizontal Overflow
@@ -795,6 +798,12 @@ def run_self_test() -> None:
     _, edge_issues = diagnose_run("msedge", "desktop", edge_slow)
     rule_ids = {i.rule_id for i in edge_issues}
     assert "fps-or-frame-jank" in rule_ids and "visual-effects-budget" in rule_ids, f"Missed Edge FPS/blur: {rule_ids}"
+
+    # Ambient loops pass at full frame rate and are named only when frames drop
+    _, loop_ok = diagnose_run("chrome", "desktop", dict(clean_metrics, infiniteAnimations=3))
+    assert not loop_ok, f"Looping motion at 60 FPS must pass: {loop_ok}"
+    _, loop_bad = diagnose_run("chrome", "desktop", dict(clean_metrics, infiniteAnimations=3, avgFps=38.0, p95FrameMs=33.4))
+    assert any(i.severity == "FAIL" for i in loop_bad) and any("idleInfiniteAnims" in i.metric for i in loop_bad)
 
     cmp_issue = compare_edge_vs_chrome({"chrome": {"desktop": clean_metrics}, "msedge": {"desktop": edge_slow}}, "desktop")
     assert cmp_issue is not None and cmp_issue.rule_id == "edge-vs-chrome-fps-drop" and cmp_issue.severity == "FAIL"

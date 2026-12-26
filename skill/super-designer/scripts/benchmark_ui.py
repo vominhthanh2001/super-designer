@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.1 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
+"""Super-Designer v0.4.2 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
 Combines Google Chrome + Microsoft Edge (4x CPU) FPS & layout stress with trap-free live checks:
   1. Depth-2 BFS tab & same-origin multi-route <a href> crawl (top-level tabs, sidebar/drawer <Link>s,
      explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (375x812).
   2. Full-page mobile ergonomics scan (<44x44px touch targets, <16px inputs) + silent right-edge blowout
      detection under overflow-x:clip (mobile-right-edge-clipped, exempting bounded horizontal scrollers & maps).
   3. Narrow corner position:fixed FAB occlusion detection on 375px (mobile-fixed-fab-occlusion) +
-     live clipped-table detection + computed scrolling-blur check."""
+     live clipped-table detection + computed scrolling-blur check.
+  4. Text contrast on solid grounds (text over pictures or gradients is left to the eye) and words that
+     look meant for developers (a warning only: an API product may use them on purpose)."""
 
 from __future__ import annotations
 
@@ -301,7 +303,53 @@ TAB_FULL_PROBE_JS = r"""
     }
   }
 
+  // Text contrast (WCAG AA) where the ground is a solid colour we can work out
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const memo = new Map();
+  const rgba = (c) => {
+    if (memo.has(c)) return memo.get(c);
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data, v = [d[0], d[1], d[2], d[3] / 255];
+    memo.set(c, v); return v;
+  };
+  const over = (t, b) => [0, 1, 2].map((i) => t[i] * t[3] + b[i] * (1 - t[3]));
+  const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const lowContrast = [], devWords = [];
+  const DEV = /\b(localhost|endpoint|mock data|lorem ipsum|TODO|undefined|NaN|null)\b|\[object Object\]|\b(?:GET|POST|PUT|PATCH)\b(?= )|dữ liệu giả|máy chủ thật|bản chạy trình duyệt/;
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const raw = texts.currentNode.textContent.trim(), el = texts.currentNode.parentElement;
+    if (raw.length < 2 || !el || el.closest('script,style,noscript,svg,[aria-hidden="true"],[inert]') || !isVis(el)) continue;
+    const m = raw.match(DEV);
+    if (m && !el.closest('code,pre,kbd,samp') && devWords.length < 6) devWords.push(raw.slice(0, 60));
+    if (el.closest(':disabled,[aria-disabled="true"]')) continue;
+    const s = getComputedStyle(el);
+    if (s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || s.backgroundClip === 'text' || s.mixBlendMode !== 'normal') continue;
+    const layers = []; let q = el, ok = true, fade = 1, base = null;
+    while (q) {
+      const qs = getComputedStyle(q);
+      if (qs.backgroundImage !== 'none' || qs.filter !== 'none') { ok = false; break; }
+      fade *= parseFloat(qs.opacity);
+      const b = rgba(qs.backgroundColor);
+      if (b[3] >= 0.99) { base = b.slice(0, 3); break; }
+      if (b[3] > 0) layers.push(b);
+      if (/absolute|fixed/.test(qs.position)) { ok = false; break; }
+      q = q.parentElement;
+    }
+    if (!ok || fade < 0.99) continue;
+    let bg = base || [255, 255, 255];
+    for (const l of layers.reverse()) bg = over(l, bg);
+    const fg = over(rgba(s.color), bg), a = lum(fg), b2 = lum(bg);
+    const ratio = (Math.max(a, b2) + 0.05) / (Math.min(a, b2) + 0.05);
+    const px = parseFloat(s.fontSize), large = px >= 24 || (px >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
+    if (ratio < (large ? 3 : 4.5) - 0.05) lowContrast.push({ text: raw.slice(0, 28), ratio: Math.round(ratio * 100) / 100 });
+  }
+
   return {
+    lowContrastCount: lowContrast.length,
+    lowContrastSamples: lowContrast.sort((a, b) => a.ratio - b.ratio).slice(0, 4),
+    devWords,
     overflowPx,
     scrollingBlurCount: scrollingBlurs.length,
     clippedTables,
@@ -483,6 +531,10 @@ def _record_probe(
         issues.append({"severity": "FAIL", "rule_id": f"{'mobile' if is_mobile else 'desktop'}-tab-horizontal-overflow", "tab": f"{engine_name}:{label}", "metric": f"overflow={res['overflowPx']}px at {target_w}px"})
     if res["scrollingBlurCount"] > 0:
         issues.append({"severity": "FAIL", "rule_id": "scrolling-blur-trap", "tab": f"{engine_name}:{label}", "metric": f"{res['scrollingBlurCount']} scrolling containers with backdrop-filter"})
+    if res["lowContrastCount"] > 0:
+        issues.append({"severity": "FAIL", "rule_id": "text-contrast", "tab": f"{engine_name}:{label}", "metric": f"{res['lowContrastCount']} texts under WCAG AA at {target_w}px (samples: {res['lowContrastSamples'][:3]})"})
+    if res["devWords"]:
+        issues.append({"severity": "WARN", "rule_id": "developer-words-on-screen", "tab": f"{engine_name}:{label}", "metric": f"visible text that looks meant for developers: {res['devWords'][:3]}"})
     if is_mobile:
         if res["rightEdgeClippedCount"] > 0:
             issues.append({
@@ -673,11 +725,11 @@ def run_self_test() -> None:
     benchmark_core.run_self_test()
     audit_ui.run_self_test()
     assert json.dumps("Đi chợ", ensure_ascii=False) == '"Đi chợ"'
-    print("SELF-TEST PASSED: Super-Designer v0.4.1 benchmark_ui.py ready (Chrome+Edge + Depth-2 Multi-Route + Right-Edge Clip & FAB Occlusion).")
+    print("SELF-TEST PASSED: benchmark_ui.py v0.4.2 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Super-Designer v0.4.1 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
+    parser = argparse.ArgumentParser(description="Super-Designer v0.4.2 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")
@@ -736,10 +788,11 @@ def main() -> int:
             print(f"- **{u}** Desktop views ({len(d_names)}): {', '.join(d_names[:14])}{'...' if len(d_names) > 14 else ''}")
             print(f"- **{u}** Mobile views ({len(m_names)}): {', '.join(m_names[:14])}{'...' if len(m_names) > 14 else ''}")
             if not mt["issues"]:
-                print("  - PASS: 0 right-edge clips, 0 FAB occlusions, 0 clipped tables, 0 <44x44px buttons, 0 <16px inputs, 0 scrolling blurs, 0px overflow across ALL views.")
+                print("  - PASS: no clipping, occlusion, clipped tables, small targets, small inputs, scrolling blurs, low contrast or overflow in any view.")
             else:
                 for iss in mt["issues"]:
                     print(f"  - [{iss['severity']}] `{iss['rule_id']}` (view `{iss['tab']}`): {iss['metric']}")
+        print("\nThis measures engineering only. Design is judged by /super-designer-critique, usefulness by walking 3 real tasks.")
     return 1 if any_fail else 0
 
 

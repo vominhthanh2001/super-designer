@@ -1,28 +1,47 @@
-# Craft, Spatial Feedback, Alive Motion & Mobile Ergonomics
+# Craft and motion
 
-## 1. Full-Width Craft & Visual Integrity
-- **Tailored Architecture (Not One Admin/Store Mold):** Invent navigation, panes, and section structure directly from the product's workflow — never copy a fixed 4-tab console or uniform card grid from app to app. On desktop (`1280–1440px`), fill the canvas intentionally with asymmetric splits, full-bleed stages, or sticky multi-pane desks.
-- **Differentiate Catalog Media:** Use bespoke domain photography (`object-cover`) or distinct geometric/technical emblems per category — **never clone one identical photo across unrelated categories**. For dense SKU catalogs, prefer compact scannable rows/cards rather than tall repeated banners.
-- **Chart & Numeric Precision:** Format numbers with explicit locales (`'en-US'` for English UIs, `'vi-VN'` for Vietnamese UIs) and `whitespace-nowrap` on unit prices & short atomic IDs so `₫/kg` or `ORD-001` never breaks mid-token. Use clean round Y-axis ticks, include a right-side `%` axis whenever plotting a dual-unit line over bars, guarantee `>= 6px` SVG label clearance off reference lines, and prevent X-axis tick collisions on `375px` mobile.
+Use this while building. The first two sections are questions about expression; the rest is engineering that keeps the idea intact on real devices.
 
-## 2. Action-to-Target Spatial Causality & Alive Motion (60–144 FPS)
-Choose the **Motion Archetype** that belongs to the brand — never force one uniform animation template:
-- **Editorial Glide:** Soft `clip-path` reveals, masked headline entrances, gentle `IntersectionObserver` (`once: true`) staging on architectural bands.
-- **Mechanical Snap:** Crisp detents, precision sliding rail/tab indicators, taut tactile press feedback, sharp ledger pulses — zero floaty parallax.
-- **Tactile Instrument:** Physical inertia on dials/platters/sliders, live curve scrubbing, acoustic/meter ripples, rolling numeric readouts.
+## 1. Composition
+- Give each kind of content the form it has in its own world. If products, orders, policies and people all end up as the same rounded box, the content has not been designed yet.
+- Set the difference between the largest and the smallest thing on purpose. Timid scale reads as a template.
+- Break the rhythm at least once per page, where the subject gives a reason.
+- Repeating units (catalogues, lists, orders) need a way in: a lead item, a grouping people really use, or a density made for scanning. Ask what the tenth row looks like.
+- Admin and tools have subjects too. Lead with the decision the person came to make today, not with a row of totals.
 
-**Universal Spatial & GPU Choreography Principles (Outcome-Driven — Design Your Own Timing & Feel):**
-- **Reachable Receivers While Scrolled:** Keep active destinations (cart/tray, batch bar, saved queue) visible without duplicating competing buttons — e.g. one sticky desktop receiver and a compact thumb-zone bottom bar on mobile (rendered outside transformed page wrappers, with page-enter keyframes ending at `transform: none` so `position: fixed` never breaks). Always offset `Undo` banners cleanly above bottom docks and above open drawer z-indices when triggered inside a drawer.
-- **Visible Trigger-to-Receiver Flight:** When an add/save/transfer action updates a distant destination, visually link the clicked trigger to the visible receiver via a brief GPU-only (`transform`/`opacity`) flying token (or spatial pulse) that lands with a tactile receiver bounce and rolling count/subtotal update. Never show redundant duplicate "in cart" badges on the same card — one clear inline state or stepper is enough.
-- **Local-to-Global Causality (Zero Toast Spam):** Confirm actions in-place (stepper/state morph), briefly highlight newly arrived rows via an opacity-only overlay pulse, and place subtle live-sync dots/`+delta` cues on affected downstream tabs, KPIs, and chart buckets. Reserve floating bars strictly for reversible `Undo`.
-- **Smooth Overlays, Charts & Edge Guard:** Enter overlays cleanly (double-`rAF`), retain payload across exit (`useRetainedValue`), and collapse JS unmount timers under `prefers-reduced-motion`. Guard WAAPI and smooth scrolling with `prefers-reduced-motion`. Never transition `grid-template-rows` inside dense card grids or SVG `r`/`left`/`right` on pointer scrub (use GPU `scale`/`translate3d` + `transform-box: fill-box`). Cap `backdrop-filter <= 12px` (`<= 1–2` visible layers, never scrolling) and `<canvas>` DPR `<= 1.5`.
+## 2. Motion
+Start from the thing, not from a list of effects:
+- How does it move outside the screen? How heavy is it, what drives it, how does it settle, what sound would it make?
+- What is irregular about it? Real processes stall, bunch up and overshoot. Even timing is what makes motion look generated.
+- Where does motion carry information: a wait, a weight, a cause, a change of state? Put your effort there first.
+- What stays still so that this can be seen?
 
-## 3. Visual Data Clarity & Cause-Effect Affordances
-- **Encode Thresholds Visually:** Pair stock levels, SLA times, and margin-vs-target metrics with inline runway meters, target-referenced delta bars, and semantic color dots inside status controls so anomalies scan in `< 1s`.
-- **Interactive Discovery & Cross-Filtering:** Pin a default active chart datum (or visible scrub hint), add hover/chevron cues on clickable/expandable rows, and wire chart bar or category clicks to cross-filter detail tables below (never leaving empty vertical voids inside stretched chart cards).
+Kinds of motion, all optional: **ambient** (the place is alive while nobody touches it), **entrance**, **response** to a hand, **travel** between two places, **progress** of something real. A fly-to-cart, a bounce or a shimmer is one answer among many; use it only when the subject would do that.
 
-## 4. Lossless Multi-Tab Mobile & High-Density UX (`375×812`)
-- **Zero Hidden Columns:** Default multi-column desktop `<table>` views to **Stacked Mobile Cards** below `md` surfacing all essential fields and direct `>= 44×44px` actions (or add `data-scroll-hint="true"` with a visible swipe cue + sticky first column if the user toggles table mode).
-- **Compact Sticky Budget (`<= 108px`):** Pin one slim top bar on mobile; never stack tall headers + 2-row sticky filter bars eating 20%+ of the viewport. Keep mobile filter pills & tabs discoverable (visible right-edge fade cue or clean wrap — never silently clip the 4th tab or filter pill off-screen).
-- **Zero Right-Edge Blowout & FAB Occlusion:** Set `min-width: 0` (and `minmax(0, 1fr)` grid tracks) on shells/cards wrapping horizontal scrollers so `overflow-x: clip` never silently chops right-edge actions; stack title + `>=2` `44px` actions into 2 tiers below `sm` rather than squeezing them onto one row; never float narrow corner `position: fixed` widgets over mobile prices, totals, or footers (use full-width docked bars with matching bottom padding).
-- **Portal/Clamp Dropdowns & Ergonomics:** Portal `Combobox` menus to `document.body` (or clamp to viewport bounds outside `overflow-hidden` cards/modals) so mobile options never clip off-screen, and stop `Escape` propagation inside open menus so parent Drawers/Modals stay open. Keep every visible control `>= 44×44px` full-page, inputs `>= 16px`, zero truncated placeholders/titles, generous `leading-[1.35]` on accented/Vietnamese badges, mirrored mobile admin badges, and one `<footer>` per mode.
+**Ambient loops are allowed.** Build them from `transform`, `opacity` or `clip-path`; pause them off screen and in hidden tabs; stop them under `prefers-reduced-motion`; and if one runs longer than 5 seconds next to text people read, give it a pause control (WCAG 2.2.2). The benchmark judges them by measured frame rate.
+
+Sequences matter more than single effects. For the peak, write the timeline down: what starts it, what overlaps, what holds, what the last frame leaves behind.
+
+## 3. Cause and effect
+- After every action the result is visible where the person is looking. If it lands elsewhere (a cart, a filtered list, an error at the top of a form), bring it into view or show it in place.
+- Search shows results next to the field. A failed submit moves to the first wrong field; a corrected field clears its message at once. A confirmation page already knows the order it confirms.
+- Confirm in place before reaching for a toast. Keep floating bars for undo, clear of docks and drawers.
+
+## 4. Data
+- Lead with the sentence the numbers add up to, then show them. Mark targets and limits on the chart itself.
+- Round axis ticks, explicit locale (`vi-VN`, `en-US`), `white-space: nowrap` on prices and short IDs. A range called "7 days" shows 7 days.
+- An empty meter is empty. Zero never keeps a sliver of colour.
+
+## 5. Phone (375×812)
+- Wide tables become stacked records with every field, or scroll with `data-scroll-hint="true"` and a visible cue.
+- Sticky chrome at most 108px. No floating button over prices, totals or footers.
+- `min-width: 0` on flex and grid children around horizontal scrollers, so `overflow-x: clip` never hides an action.
+- The peak must exist on the phone in its own form. Shrinking it is not designing it.
+
+## 6. Engine notes
+- `100svh`/`100dvh` instead of `100vh`; `viewport-fit=cover` with safe areas; page-enter keyframes end at `transform: none` so `position: fixed` keeps working.
+- Custom listboxes render in a portal or stay inside the viewport, and `Escape` closes only the innermost layer. Closing overlays keep their content until they are gone.
+- Animate `transform`, `opacity`, `clip-path`. Never `transition: all`. For anything that needs to repaint (a glow, a background shift), try a second layer whose opacity changes; if you keep the repaint, the benchmark must still hold its frame rate.
+- `backdrop-filter` at most 12px, at most 2 visible layers, never on a scroller. Canvas DPR at most 1.5.
+- Vietnamese and other stacked diacritics need `line-height` of at least 1.16 in display sizes and 1.35 in buttons and badges.
+- Request the `opsz` axis only from fonts that have one. Ship an SVG favicon drawn from the same mark as the logo.

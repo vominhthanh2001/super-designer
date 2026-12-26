@@ -1,16 +1,29 @@
-# Super-Designer v0.4.1
+# Super-Designer v0.4.2
 
-> **Docs:** [🇬🇧 English](./docs/en/README.md) ([Review](./docs/en/review.md)) · [🇻🇳 Tiếng Việt](./docs/vi/README.md) ([Review](./docs/vi/review.md)) · [🇨🇳 中文](./docs/zh/README.md) ([评测](./docs/zh/review.md)) · [📊 Benchmark](./docs/benchmarks/v0.3.0-vs-v0.4.0.md) · [🎬 HD Video](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+> **Docs:** [🇬🇧 English](./docs/en/README.md) · [🇻🇳 Tiếng Việt](./docs/vi/README.md) · [🇨🇳 中文](./docs/zh/README.md)
 
-Ultra-lean UI/UX design skill (**3.5K tokens**, `-93%` vs `v0.3.0`) and **Depth-2 Multi-Route Chrome + Microsoft Edge** verification harness for **Claude Code**, **OpenAI Codex**, and **Google Gemini / Antigravity**.
+A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. It makes the AI study a subject before drawing it, sketch structures instead of colourways, and face an independent critic who sees only the screen. Engineering checks come last.
 
-![Super-Designer v0.3.0 vs v0.4.0 Real Benchmark](docs/media/benchmark-v03-vs-v04.png)
+A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changes what gets judged, and in what order.
 
-*Same 10 Web, Desktop & Mobile apps measured before (`v0.3.0`) and after (`v0.4.0`) renewal across 292 Chrome + Edge tabs (`4× CPU`). See full per-app numbers in [docs/benchmarks/v0.3.0-vs-v0.4.0.md](./docs/benchmarks/v0.3.0-vs-v0.4.0.md).*
+## How it works
 
-## Quick Start
+1. **Study.** Which version of the subject, 20 things found only in that world with sources, the promise to be shown on screen.
+2. **Direct.** Three directions with different structures. Any that still works with another trade's brand on it is a template and is dropped.
+3. **Build** the part people will remember first.
+4. **Critique.** A fresh AI session gets screenshots, a wordless version, motion strips and a strip of someone using the page. It names what is missing. Round 1 never passes.
+5. **Rework** until two fresh critics in a row find nothing important, or 5 rounds.
+6. **Verify.** Three real tasks end to end, then Chrome and Edge.
 
-**1. Install once:**
+## A trial run
+
+One sentence went in: *"make a hacker-style site for a 24-hour CTF in Hanoi"*. The sign-up field on this page behaves like a 16-byte buffer: a team name that is too long overwrites the return address, crashes the page, and the crash hands over the first flag.
+
+![Trial page: at rest, after a team name overflows the buffer, and on a phone](./docs/media/trial-ctf.jpg)
+
+Five different AI sessions judged it from screenshots only. The first three asked for rework; the last two, in a row, found nothing important missing. Things the builder had missed and a critic caught: no way to submit a flag, no board of challenges, no schedule, contest dates that fell on a Sunday and Monday, and standings that contradicted the solve counts. At the end: 60 FPS on desktop and phone (Chrome, 4x CPU slowdown), 0 errors and 0 warnings. This is one subject, tried once; it shows how the loop works, not that it always wins.
+
+## Quick start
 
 ```powershell
 # Windows (PowerShell)
@@ -26,38 +39,29 @@ cd super-designer
 bash ./install.sh --verify
 ```
 
-**2. Run in IDE chat or Terminal:**
-
 ```text
-# IDE / AI Chat (Claude Code · Codex · Gemini · Antigravity)
-/super-designer-build modern barbershop booking web app
-/super-designer-renew ./my-app
-/super-designer-review ./my-app
-/super-designer-fix ./my-app
+# In your AI chat
+/super-designer-build website for a tyre repair shop
+/super-designer-critique http://127.0.0.1:5173/
 ```
 
 ```bash
-# Terminal CLI (requires `pip install playwright` for live browser benchmarks)
-sd verify ./my-app http://127.0.0.1:5173/                   # Static audit + Chrome & Edge Depth-2 crawl
-sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin # Multi-route Next.js / Router verification
-sd help                                                     # List all CLI & IDE commands
+# Terminal (needs: pip install playwright)
+sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
+sd fingerprint check http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
 ```
 
 ## Commands
 
-| Command | Mode | What it does |
-|---|---|---|
-| `/super-designer-build <idea>` | Create | 5-Axis identity → spatial GPU motion → static audit → Chrome + Edge Depth-2 verification |
-| `/super-designer-renew <dir>` | Redesign | Preserves brand soul while upgrading full-width layout, spatial causality, Portal `Combobox`, lossless mobile cards |
-| `/super-designer-review <dir> [url]` | Read-only | Full FE source review + static audit + Chrome/Edge Depth-2 benchmark → `/100` score & root-cause report |
-| `/super-designer-fix <dir> [url]` | Fix + Verify | Patches Edge FPS drops, clipped mobile tables/Comboboxes, Escape leaks & `<44px` targets until PASS |
+| Command | What it does |
+|---|---|
+| `/super-designer-build <idea>` | Study, three directions, build, critic loop, verify |
+| `/super-designer-renew <dir>` | New structure for an existing product; facts and functions kept |
+| `/super-designer-critique <url>` | Independent critic from images only. Run it in a fresh session |
+| `/super-designer-review <dir> [url]` | Read-only: design, real tasks, then engineering |
+| `/super-designer-fix <dir> [url]` | Repairs broken tasks and defects without changing the direction |
 
-## 10 Renewed Showcases (`v0.4.0`)
+## Showcases
 
-![Super-Designer v0.4.0 — 10 Renewed Showcases](docs/media/00-showcase-collage.png)
-
-```bash
-python serve_all.py   # Launch all 10 live showcases locally (ports 4191-4195 & 4201-4205)
-```
-
-Read per-app breakdowns in [English](./docs/en/review.md) · [Tiếng Việt](./docs/vi/review.md) · [中文](./docs/zh/review.md).
+The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness v0.4.2 is meant to end. [Review of v0.4](./docs/en/review.md) · [Benchmark v0.3 to v0.4](./docs/benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.

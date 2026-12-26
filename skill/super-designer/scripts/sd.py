@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Super-Designer CLI (`sd`) — thin wrapper over audit_ui.py and benchmark_ui.py.
+"""Super-Designer CLI (`sd`): one entry for the scripts next to this file.
 
-Usage:
+  sd shots <url> [--out DIR] [--routes /,/admin] [--use "type #name Ana | press Enter"]
+  sd fingerprint check|save|list|forget ...
   sd audit <project-dir> [--json]
-  sd bench <url...> [--routes /,/admin] [--engines chrome,msedge] [--viewports desktop,mobile] [--cpu-throttle 4]
-  sd verify <project-dir> <url> [--routes /,/admin] [extra benchmark flags...]
-  sd help
-  sd --self-test
+  sd bench <url...> [--routes ...] [--engines chrome,msedge] [--viewports desktop,mobile]
+  sd verify <project-dir> <url> [--routes ...]
+  sd help | sd --self-test
 """
 
 from __future__ import annotations
@@ -18,22 +18,30 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 AUDIT = SCRIPTS_DIR / "audit_ui.py"
 BENCH = SCRIPTS_DIR / "benchmark_ui.py"
+SHOTS = SCRIPTS_DIR / "shots.py"
+FINGERPRINT = SCRIPTS_DIR / "fingerprint.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle"}
 
-HELP_TEXT = """Super-Designer v0.4.1 CLI (sd)
+HELP_TEXT = """Super-Designer v0.4.2 CLI (sd)
 ------------------------------
-Terminal CLI (PowerShell / Bash):
-  sd audit <dir>                  Trap-free static engineering UI audit (audit_ui.py)
-  sd bench <url...> [--routes …]  Live Chrome + Microsoft Edge Depth-2 benchmark (4x CPU)
-  sd verify <dir> <url> [flags]   Combined static audit + Chrome & Edge Depth-2 benchmark
-  sd help                         Show this help message
+See (before judging)
+  sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
+           --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
+  sd fingerprint check <url>                  Is this page a sibling of an earlier project?
+  sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
 
-IDE / AI Chat (Claude Code · OpenAI Codex · Gemini · Antigravity):
-  /super-designer-build <idea>        Build original UI + spatial motion + Chrome/Edge verify
-  /super-designer-renew <dir>         Redesign & elevate existing UI + Depth-2 verify
-  /super-designer-review <dir> [url]  Read-only FE code + static + Chrome/Edge Depth-2 review (/100)
-  /super-designer-fix <dir> [url]     Review, fix every root cause & re-verify until PASS
+Check (after the critic is done)
+  sd audit <dir>                              Static engineering audit
+  sd bench <url...> [--routes ...]            Live Chrome + Edge run at 4x CPU
+  sd verify <dir> <url> [--routes ...]        Both
+
+In your AI chat (Claude Code, Codex, Gemini / Antigravity)
+  /super-designer-build <idea>                Study, three directions, build, critic loop, verify
+  /super-designer-renew <dir>                 New structure for an existing product
+  /super-designer-critique <url>              Independent critic, images only (use a fresh session)
+  /super-designer-review <dir> [url]          Read-only: design, tasks, engineering
+  /super-designer-fix <dir> [url]             Repair without changing the direction
 """
 
 
@@ -67,6 +75,10 @@ def build_command(argv: list[str]) -> list[str]:
     if not argv or argv[0] in ("help", "-h", "--help"):
         return []
     cmd, rest = argv[0].lower(), argv[1:]
+    if cmd == "shots":
+        return [sys.executable, str(SHOTS), *rest]
+    if cmd == "fingerprint":
+        return [sys.executable, str(FINGERPRINT), *rest]
     if cmd in ("audit", "check"):
         if not rest:
             raise ValueError("Missing directory path: sd audit <project-dir>")
@@ -110,9 +122,11 @@ def run_self_test() -> None:
     assert "--project-dir" in v and "./app" in v
     assert v[v.index("--routes") + 1] == "/,/admin/orders"
     assert v[v.index("--engines") + 1] == "chrome"
+    assert build_command(["shots", "http://x/", "--out", "o"]) == [sys.executable, str(SHOTS), "http://x/", "--out", "o"]
+    assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
-    print("SELF-TEST PASSED: sd CLI dispatcher (audit / bench / verify + --routes option pairs) verified.")
+    print("SELF-TEST PASSED: sd CLI dispatcher (shots / fingerprint / audit / bench / verify) verified.")
 
 
 def main() -> int:
