@@ -185,7 +185,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -196,7 +196,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -207,7 +207,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -218,7 +218,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -310,7 +310,7 @@
 
 .combobox-menu[data-state='open'] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
 }
 
 /* OverlaySurface modal-center + mobile sheet mounted transitions */
@@ -347,7 +347,7 @@
 
 .overlay-panel[data-state='open'] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
 }
 
 /* In-frame plate optical zoom & click cue */
@@ -369,6 +369,61 @@
 .thermal-bar-fill {
   transform-origin: left center;
   transition: transform 320ms var(--ease-style), background-color 180ms var(--ease-style);
+}
+
+/* Editorial Glide GPU solar beam pivot & diurnal thermal curve tracking */
+.solar-beam-glide {
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms var(--ease-style);
+}
+
+.solar-curve-glide {
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms var(--ease-style);
+}
+
+/* Folio receiver tactile settle when a bookmarked plate lands (GPU transform/opacity only) */
+@keyframes folio-receiver-settle {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.folio-receiver-pulse {
+  animation: folio-receiver-settle 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Opacity-only arrival highlight for newly saved plates in the Reading Folio */
+@keyframes folio-arrived-fade {
+  0% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.folio-arrived-overlay {
+  animation: folio-arrived-fade 780ms var(--ease-style) forwards;
+}
+
+@keyframes undo-bar-glide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.undo-bar-enter {
+  animation: undo-bar-glide 200ms var(--ease-style) backwards;
 }
 
 /* Anchor scroll margin accounting for sticky masthead */

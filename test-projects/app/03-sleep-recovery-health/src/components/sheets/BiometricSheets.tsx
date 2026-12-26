@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import {
-  formatDuration,
   type HeartHighlight,
   type NightRecord,
   type PeriodId,
@@ -11,86 +10,6 @@ import { CopyableValue } from '../ui/CopyableValue';
 import { OverlaySurface } from '../ui/OverlaySurface';
 import { StatusBadge } from '../ui/StatusBadge';
 import { useRetainedValue } from '../ui/useRetainedValue';
-
-interface NightPickerSheetProps {
-  open: boolean;
-  nights: NightRecord[];
-  selectedNightId: PeriodId;
-  privacyLocked: boolean;
-  onSelect: (periodId: PeriodId) => void;
-  onClose: () => void;
-}
-
-export function NightPickerSheet({
-  open,
-  nights,
-  selectedNightId,
-  privacyLocked,
-  onSelect,
-  onClose,
-}: NightPickerSheetProps) {
-  return (
-    <OverlaySurface
-      open={open}
-      onClose={onClose}
-      title="Time window"
-      subtitle="Switch between last night and rolling trends"
-    >
-      <div className="space-y-2">
-        {nights.map((item) => {
-          const active = item.id === selectedNightId;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                onSelect(item.id);
-                onClose();
-              }}
-              className={[
-                'flex w-full min-h-[60px] items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left',
-                'transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] touch-manipulation',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70',
-                active
-                  ? 'bg-elevated border-accent-line specular-top-subtle'
-                  : 'bg-canvas border-line hover:bg-elevated/70',
-              ].join(' ')}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[14px] font-semibold leading-[1.4] text-ink">
-                    {item.selectorLabel}
-                  </span>
-                  <span className="text-[12px] text-ink-3 leading-[1.4]">
-                    {item.selectorMeta}
-                  </span>
-                  {active && (
-                    <Check
-                      className="h-4 w-4 text-accent shrink-0"
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-                <p className="mt-0.5 text-[12.5px] leading-[1.4] text-ink-2 truncate">
-                  {item.verdictHeadline}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="font-mono text-[13px] font-semibold tabular-nums text-ink">
-                  {privacyLocked ? '••h ••m' : formatDuration(item.sleepDurationMin)}
-                </p>
-                <p className="text-[11.5px] leading-[1.4] text-ink-3">
-                  {item.sleepDurationVerdict}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </OverlaySurface>
-  );
-}
 
 interface MetricsExplainerSheetProps {
   night: NightRecord | null;

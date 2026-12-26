@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 
 interface MaterialSwitchProps {
   checked: boolean;
-  onChange: () => void;
+  onChange: (triggerEl?: HTMLButtonElement) => void;
   ariaLabel: string;
   locked?: boolean;
   disabled?: boolean;
@@ -30,7 +30,7 @@ export const MaterialSwitch: React.FC<MaterialSwitchProps> = ({
       onClick={(e) => {
         if (stopPropagation) e.stopPropagation();
         if (isDisabled) return;
-        onChange();
+        onChange(e.currentTarget);
       }}
       className={`inline-flex min-h-[48px] min-w-[52px] items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
         isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer active:scale-[0.96]'

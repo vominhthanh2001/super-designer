@@ -1,7 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownRight, Plus, RefreshCw, RotateCcw, Search, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowDownRight,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import {
   type BranchInfo,
+  type CartItem,
   type DrinkCategory,
   type DrinkItem,
   SIGNATURE_DRINKS,
@@ -14,11 +24,13 @@ import { SegmentedTabs, type SegmentedTabItem } from './ui/SegmentedTabs';
 
 interface MenuTabProps {
   branch: BranchInfo;
+  cart: CartItem[];
   isLoadingBranch: boolean;
   hasLoadError: boolean;
   onRetryLoad: () => void;
   onSelectDrink: (drink: DrinkItem) => void;
-  onQuickAddDrink: (drink: DrinkItem) => void;
+  onQuickAddDrink: (drink: DrinkItem, triggerEl?: HTMLElement | null) => void;
+  onDecrementDrink: (drink: DrinkItem) => void;
 }
 
 const CATEGORY_TABS: SegmentedTabItem<DrinkCategory>[] = [
@@ -30,24 +42,34 @@ const CATEGORY_TABS: SegmentedTabItem<DrinkCategory>[] = [
 
 export const MenuTab: React.FC<MenuTabProps> = ({
   branch,
+  cart,
   isLoadingBranch,
   hasLoadError,
   onRetryLoad,
   onSelectDrink,
   onQuickAddDrink,
+  onDecrementDrink,
 }) => {
   const [category, setCategory] = useState<DrinkCategory>('all');
   const [query, setQuery] = useState('');
-  const [quickAddMap, setQuickAddMap] = useState<Record<string, ButtonActionState>>({});
   const [usualState, setUsualState] = useState<ButtonActionState>('idle');
-  const timersRef = useRef<number[]>([]);
+  const usualTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-      timersRef.current = [];
+      if (usualTimerRef.current !== null) {
+        window.clearTimeout(usualTimerRef.current);
+      }
     };
   }, []);
+
+  const qtyByDrinkId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of cart) {
+      counts[item.drinkId] = (counts[item.drinkId] ?? 0) + item.quantity;
+    }
+    return counts;
+  }, [cart]);
 
   const featuredDrink =
     SIGNATURE_DRINKS.find((d) => d.id === 'citrus-honey-cold-brew') ?? SIGNATURE_DRINKS[0];
@@ -73,27 +95,16 @@ export const MenuTab: React.FC<MenuTabProps> = ({
     setQuery('');
   };
 
-  const triggerQuickAdd = (drink: DrinkItem) => {
-    if (drink.availabilityTone === 'sold-out') return;
-    if (quickAddMap[drink.id] && quickAddMap[drink.id] !== 'idle') return;
-    onQuickAddDrink(drink);
-    setQuickAddMap((prev) => ({ ...prev, [drink.id]: 'success' }));
-    const id = window.setTimeout(() => {
-      setQuickAddMap((prev) => {
-        const next = { ...prev };
-        delete next[drink.id];
-        return next;
-      });
-    }, 1000);
-    timersRef.current.push(id);
-  };
-
-  const triggerUsualReorder = () => {
-    if (usualState !== 'idle') return;
-    onQuickAddDrink(usualDrink);
+  const triggerUsualReorder = (event: React.MouseEvent<HTMLButtonElement>) => {
+    onQuickAddDrink(usualDrink, event.currentTarget);
     setUsualState('success');
-    const id = window.setTimeout(() => setUsualState('idle'), 1100);
-    timersRef.current.push(id);
+    if (usualTimerRef.current !== null) {
+      window.clearTimeout(usualTimerRef.current);
+    }
+    usualTimerRef.current = window.setTimeout(() => {
+      setUsualState('idle');
+      usualTimerRef.current = null;
+    }, 900);
   };
 
   return (
@@ -124,12 +135,15 @@ export const MenuTab: React.FC<MenuTabProps> = ({
             </p>
           </RevealRegion>
 
-          <RevealRegion
-            direction="from-right"
-            delayMs={45}
-            className="w-[96px] sm:w-[104px] shrink-0 aspect-[5/6] rounded-2xl overflow-hidden border border-line-strong bg-[#EAE0CF] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
-          >
-            <CoffeeArtwork vessel={featuredDrink.artwork} framed="hero" />
+          <RevealRegion direction="from-right" delayMs={45} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectDrink(featuredDrink)}
+              aria-label={`Customize ${featuredDrink.name}`}
+              className="block w-[96px] sm:w-[104px] aspect-[5/6] rounded-2xl overflow-hidden border border-line-strong bg-[#EAE0CF] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:scale-[0.985] transition-transform duration-150"
+            >
+              <CoffeeArtwork vessel={featuredDrink.artwork} framed="hero" />
+            </button>
           </RevealRegion>
         </div>
 
@@ -138,7 +152,7 @@ export const MenuTab: React.FC<MenuTabProps> = ({
             variant="primary"
             size="sm"
             className="tabular-nums px-4"
-            onClick={() => onSelectDrink(featuredDrink)}
+            onClick={(e) => onQuickAddDrink(featuredDrink, e.currentTarget)}
           >
             Order · {formatUsd(featuredDrink.basePrice)}
           </Button>
@@ -215,7 +229,7 @@ export const MenuTab: React.FC<MenuTabProps> = ({
         />
       </div>
 
-      {/* Signature Everyday Menu List (Tier 2 Functional: 3-cue horizontal cards, instant filter) */}
+      {/* Signature Everyday Menu List (Tier 2 Functional: CSS-contained 3-cue cards + inline steppers) */}
       <section id="signature-menu" aria-label="Today's menu" className="space-y-3 pt-1">
         <div className="flex items-baseline justify-between gap-2 px-0.5">
           <h2 className="font-display-editorial text-[18px] font-medium text-ink">
@@ -249,9 +263,9 @@ export const MenuTab: React.FC<MenuTabProps> = ({
             {[0, 1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="rounded-card bg-surface-elevated border border-line p-3 flex items-center gap-3"
+                className="menu-card-contain rounded-card bg-surface-elevated border border-line p-3 flex items-center gap-3"
               >
-                <div className="w-[78px] h-[78px] shrink-0 rounded-xl skeleton-shimmer" />
+                <div className="w-[76px] h-[76px] shrink-0 rounded-xl skeleton-shimmer" />
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="h-4 w-3/4 rounded skeleton-shimmer" />
                   <div className="h-3.5 w-11/12 rounded skeleton-shimmer" />
@@ -278,51 +292,57 @@ export const MenuTab: React.FC<MenuTabProps> = ({
           <div className="space-y-2.5">
             {filteredDrinks.map((drink) => {
               const isSoldOut = drink.availabilityTone === 'sold-out';
-              const quickState = quickAddMap[drink.id] ?? 'idle';
+              const qty = qtyByDrinkId[drink.id] ?? 0;
 
               return (
                 <article
                   key={drink.id}
                   className={[
-                    'rounded-card bg-surface-elevated border border-line p-3 flex items-center gap-3 transition-colors duration-150',
+                    'menu-card-contain rounded-card bg-surface-elevated border border-line p-3 flex items-start gap-3 transition-colors duration-150',
                     isSoldOut ? 'opacity-70' : 'hover:border-line-strong',
                   ].join(' ')}
                 >
-                  {/* Tap-to-customize area (artwork + <= 3 human cues) */}
-                  <button
-                    type="button"
-                    disabled={isSoldOut}
-                    onClick={() => onSelectDrink(drink)}
+                  {/* Arched coffee artwork plate */}
+                  <div
+                    onClick={isSoldOut ? undefined : () => onSelectDrink(drink)}
+                    aria-hidden="true"
                     className={[
-                      'group flex-1 min-w-0 flex items-center gap-3 text-left rounded-xl',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                      'w-[76px] h-[76px] shrink-0 aspect-square rounded-xl overflow-hidden border border-line bg-[#ECE3D4]',
                       isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer',
                     ].join(' ')}
                   >
-                    <div className="w-[78px] h-[78px] shrink-0 aspect-square rounded-xl overflow-hidden border border-line bg-[#ECE3D4]">
-                      <div
-                        className={`w-full h-full ed-media-zoom ${
-                          isSoldOut ? 'opacity-75' : 'group-hover:scale-[1.04]'
-                        }`}
-                      >
-                        <CoffeeArtwork vessel={drink.artwork} />
-                      </div>
+                    <div
+                      className={`w-full h-full ed-media-zoom ${
+                        isSoldOut ? 'opacity-75' : 'hover:scale-[1.04]'
+                      }`}
+                    >
+                      <CoffeeArtwork vessel={drink.artwork} />
                     </div>
+                  </div>
 
-                    <div className="flex-1 min-w-0 space-y-1">
-                      {/* Cue 1: Drink name */}
+                  {/* Right column: customize trigger + bottom price & inline - qty + stepper */}
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <button
+                      type="button"
+                      disabled={isSoldOut}
+                      onClick={() => onSelectDrink(drink)}
+                      className={[
+                        'group w-full min-h-[44px] text-left rounded-lg flex flex-col justify-center',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                        isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer',
+                      ].join(' ')}
+                    >
                       <h3 className="text-[15px] font-semibold text-ink leading-[1.35] group-hover:text-accent transition-colors duration-150 truncate">
                         {drink.name}
                       </h3>
-
-                      {/* Cue 2: Plain everyday flavor note */}
-                      <p className="text-[12.5px] text-ink-secondary leading-[1.45] line-clamp-1">
+                      <p className="text-[12.5px] text-ink-secondary leading-[1.4] line-clamp-1">
                         {drink.tasteLine}
                       </p>
+                    </button>
 
-                      {/* Cue 3: Price + quiet harmonized availability note */}
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <span className="font-mono text-[14px] font-semibold text-ink tabular-nums leading-[1.4]">
+                    <div className="flex items-center justify-between gap-2 min-h-[44px]">
+                      <div className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <span className="font-mono text-[14px] font-semibold text-ink tabular-nums leading-[1.4] whitespace-nowrap">
                           {formatUsd(drink.basePrice)}
                         </span>
                         {drink.availabilityLabel && (
@@ -339,25 +359,53 @@ export const MenuTab: React.FC<MenuTabProps> = ({
                           </span>
                         )}
                       </div>
-                    </div>
-                  </button>
 
-                  {/* Non-overlapping sibling quick-add button */}
-                  {isSoldOut ? (
-                    <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-surface-muted border border-line text-[11.5px] font-medium text-ink-tertiary leading-[1.4]">
-                      Tomorrow
-                    </span>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      actionState={quickState}
-                      leadingIcon={<Plus className="h-4 w-4 text-accent" strokeWidth={1.8} />}
-                      aria-label={`Quick add ${drink.name}`}
-                      onClick={() => triggerQuickAdd(drink)}
-                      className="shrink-0"
-                    />
-                  )}
+                      {isSoldOut ? (
+                        <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-surface-muted border border-line text-[11.5px] font-medium text-ink-tertiary leading-[1.4]">
+                          Tomorrow
+                        </span>
+                      ) : qty > 0 ? (
+                        <div
+                          role="group"
+                          aria-label={`${drink.name} quantity`}
+                          className="shrink-0 inline-flex items-center rounded-xl bg-canvas border border-accent-border"
+                        >
+                          <button
+                            type="button"
+                            aria-label={`Remove one ${drink.name}`}
+                            onClick={() => onDecrementDrink(drink)}
+                            className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-l-xl inline-flex items-center justify-center text-accent hover:bg-accent-soft active:scale-[0.95] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          >
+                            <Minus className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                          </button>
+                          <span
+                            aria-live="polite"
+                            className="min-w-[22px] text-center font-mono text-[14px] font-semibold text-ink tabular-nums leading-[1.4] select-none"
+                          >
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Add one more ${drink.name}`}
+                            disabled={qty >= 10}
+                            onClick={(e) => onQuickAddDrink(drink, e.currentTarget)}
+                            className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-r-xl inline-flex items-center justify-center text-accent hover:bg-accent-soft active:scale-[0.95] disabled:opacity-45 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          >
+                            <Plus className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          leadingIcon={<Plus className="h-4 w-4 text-accent" strokeWidth={1.85} />}
+                          aria-label={`Quick add ${drink.name}`}
+                          onClick={(e) => onQuickAddDrink(drink, e.currentTarget)}
+                          className="shrink-0"
+                        />
+                      )}
+                    </div>
+                  </div>
                 </article>
               );
             })}

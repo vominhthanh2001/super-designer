@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatClockFromOffset,
   formatDuration,
@@ -13,11 +13,11 @@ interface HypnogramCanvasProps {
 }
 
 const TRACK_ORDER: SleepStage[] = ['awake', 'rem', 'light', 'deep'];
-const CANVAS_HEIGHT = 172;
-const PAD_LEFT = 54;
-const PAD_RIGHT = 6;
-const PAD_TOP = 14;
-const PAD_BOTTOM = 28;
+const CANVAS_HEIGHT = 176;
+const PAD_LEFT = 56;
+const PAD_RIGHT = 14;
+const PAD_TOP = 16;
+const PAD_BOTTOM = 30;
 
 function drawCapsulePath(
   ctx: CanvasRenderingContext2D,
@@ -41,18 +41,35 @@ function drawCapsulePath(
   ctx.closePath();
 }
 
+function getDefaultScrubMin(night: NightRecord): number {
+  const deepSegments = night.hypnogram.filter((s) => s.stage === 'deep');
+  const pool = deepSegments.length > 0 ? deepSegments : night.hypnogram;
+  if (pool.length === 0) return 0;
+  let longest = pool[0];
+  for (const seg of pool) {
+    if (seg.endMin - seg.startMin > longest.endMin - longest.startMin) {
+      longest = seg;
+    }
+  }
+  return Math.round((longest.startMin + longest.endMin) / 2);
+}
+
 export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(312);
-  const [scrubMin, setScrubMin] = useState<number | null>(null);
+  const [scrubMin, setScrubMin] = useState<number>(() => getDefaultScrubMin(night));
+  const [isDragging, setIsDragging] = useState(false);
+  const [userScrubbed, setUserScrubbed] = useState(false);
 
   const totalMin = night.timeInBedMin;
-  const deepStage = night.stages.find((s) => s.stage === 'deep');
 
+  // Reset to pinned peak restorative deep-sleep stage whenever the period changes
   useEffect(() => {
-    setScrubMin(null);
-  }, [night.id]);
+    setScrubMin(getDefaultScrubMin(night));
+    setUserScrubbed(false);
+    setIsDragging(false);
+  }, [night]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -67,19 +84,32 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
     return () => ro.disconnect();
   }, []);
 
-  const activeSegment =
-    scrubMin !== null
-      ? night.hypnogram.find((seg) => scrubMin >= seg.startMin && scrubMin <= seg.endMin) ??
-        night.hypnogram[night.hypnogram.length - 1]
-      : null;
+  const activeSegIndex = useMemo(() => {
+    const found = night.hypnogram.findIndex(
+      (seg) => scrubMin >= seg.startMin && scrubMin <= seg.endMin
+    );
+    return found >= 0 ? found : Math.max(0, night.hypnogram.length - 1);
+  }, [night.hypnogram, scrubMin]);
 
+  const activeSegment = night.hypnogram[activeSegIndex] ?? night.hypnogram[0];
+
+  const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
+  const plotH = CANVAS_HEIGHT - PAD_TOP - PAD_BOTTOM;
+  const rowStep = plotH / TRACK_ORDER.length;
+
+  const scrubX = PAD_LEFT + (Math.max(0, Math.min(totalMin, scrubMin)) / Math.max(1, totalMin)) * plotW;
+  const scrubY = activeSegment
+    ? PAD_TOP + STAGE_META[activeSegment.stage].rowIndex * rowStep + rowStep / 2
+    : PAD_TOP + plotH / 2;
+
+  // Base hypnogram canvas only repaints when layout, period, or active stage segment changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(CANVAS_HEIGHT * dpr);
     canvas.style.width = `${width}px`;
@@ -88,12 +118,8 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, CANVAS_HEIGHT);
 
-    const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
-    const plotH = CANVAS_HEIGHT - PAD_TOP - PAD_BOTTOM;
-    const rowStep = plotH / TRACK_ORDER.length;
     const barH = 10;
-
-    const xForMin = (min: number) => PAD_LEFT + (min / totalMin) * plotW;
+    const xForMin = (min: number) => PAD_LEFT + (min / Math.max(1, totalMin)) * plotW;
     const yCenterForStage = (stage: SleepStage) =>
       PAD_TOP + STAGE_META[stage].rowIndex * rowStep + rowStep / 2;
 
@@ -115,31 +141,35 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
     TRACK_ORDER.forEach((stage, idx) => {
       const cy = PAD_TOP + idx * rowStep + rowStep / 2;
       const lineY = Math.round(cy) + 0.5;
+      const isActiveTrack = activeSegment?.stage === stage;
 
-      // Quiet horizontal hairline track across plot width
       ctx.strokeStyle =
-        stage === 'deep' ? 'rgba(78, 134, 184, 0.16)' : 'rgba(255, 255, 255, 0.055)';
+        stage === 'deep'
+          ? 'rgba(78, 134, 184, 0.18)'
+          : isActiveTrack
+            ? 'rgba(255, 255, 255, 0.1)'
+            : 'rgba(255, 255, 255, 0.055)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(PAD_LEFT, lineY);
       ctx.lineTo(PAD_LEFT + plotW, lineY);
       ctx.stroke();
 
-      // Stage color dot + crisp label
+      // Stage color dot + crisp label with clear spacing off plot area
       ctx.fillStyle = STAGE_META[stage].color;
-      ctx.globalAlpha = stage === 'light' ? 0.8 : 0.95;
+      ctx.globalAlpha = isActiveTrack ? 1 : stage === 'light' ? 0.78 : 0.9;
       ctx.beginPath();
-      ctx.arc(3, cy, 2.5, 0, Math.PI * 2);
+      ctx.arc(4, cy, isActiveTrack ? 3 : 2.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      ctx.fillStyle = stage === 'deep' ? '#D2DAE6' : '#96A1B2';
-      ctx.fillText(STAGE_META[stage].label, 11, cy);
+      ctx.fillStyle = isActiveTrack ? '#F2F4F7' : stage === 'deep' ? '#C5CFDE' : '#96A1B2';
+      ctx.fillText(STAGE_META[stage].label, 12, cy);
     });
 
     // Hairline bottom axis rule
-    const axisY = Math.round(PAD_TOP + plotH + 3) + 0.5;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+    const axisY = Math.round(PAD_TOP + plotH + 4) + 0.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(PAD_LEFT, axisY);
@@ -159,7 +189,7 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
       grad.addColorStop(0, STAGE_META[a.stage].color);
       grad.addColorStop(1, STAGE_META[b.stage].color);
       ctx.strokeStyle = grad;
-      ctx.globalAlpha = scrubMin === null ? 0.3 : 0.16;
+      ctx.globalAlpha = i === activeSegIndex || i + 1 === activeSegIndex ? 0.42 : 0.2;
       ctx.beginPath();
       ctx.moveTo(tx, ya);
       ctx.lineTo(tx, yb);
@@ -168,7 +198,7 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
     ctx.globalAlpha = 1;
 
     // Smooth rounded stage capsules with subtle top-to-bottom dark-surface luminance
-    night.hypnogram.forEach((seg) => {
+    night.hypnogram.forEach((seg, idx) => {
       const rawX1 = xForMin(seg.startMin);
       const rawX2 = xForMin(seg.endMin);
       const rawW = rawX2 - rawX1;
@@ -178,29 +208,29 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
       const x = Math.max(PAD_LEFT, Math.min(PAD_LEFT + plotW - w, rawLeft));
       const cy = yCenterForStage(seg.stage);
       const y = cy - barH / 2;
-      const isActive = activeSegment === seg;
+      const isActive = idx === activeSegIndex;
       const meta = STAGE_META[seg.stage];
 
       const fillGrad = ctx.createLinearGradient(x, y, x, y + barH);
       fillGrad.addColorStop(0, meta.colorTop);
       fillGrad.addColorStop(1, meta.color);
 
-      ctx.globalAlpha = scrubMin === null ? 0.94 : isActive ? 1 : 0.34;
+      ctx.globalAlpha = isActive ? 1 : 0.46;
       ctx.fillStyle = fillGrad;
       drawCapsulePath(ctx, x, y, w, barH, barH / 2);
       ctx.fill();
 
-      if (w >= 7 && (scrubMin === null || isActive)) {
+      if (w >= 7) {
         ctx.strokeStyle = isActive
-          ? 'rgba(255, 255, 255, 0.34)'
-          : 'rgba(255, 255, 255, 0.13)';
-        ctx.lineWidth = 0.85;
+          ? 'rgba(255, 255, 255, 0.42)'
+          : 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = isActive ? 1 : 0.75;
         ctx.stroke();
       }
     });
     ctx.globalAlpha = 1;
 
-    // Balanced nocturnal clock ticks (Start · Midpoint · Wake)
+    // Balanced nocturnal clock ticks (Start · Midpoint · Wake) with crisp axis clearance
     const tickFractions = [0, 0.5, 1];
     ctx.font = '500 10.5px "JetBrains Mono", monospace';
     ctx.fillStyle = '#8C97A8';
@@ -217,96 +247,92 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
             : formatClockFromOffset(night.startClockMin, min);
       ctx.textAlign =
         idx === 0 ? 'left' : idx === tickFractions.length - 1 ? 'right' : 'center';
-      ctx.fillText(label, tx, axisY + 7);
+      ctx.fillText(label, tx, axisY + 9);
     });
-
-    // Interactive scrub crosshair
-    if (scrubMin !== null && activeSegment) {
-      const sx = Math.round(xForMin(scrubMin)) + 0.5;
-      const sy = yCenterForStage(activeSegment.stage);
-
-      ctx.strokeStyle = 'rgba(242, 244, 247, 0.38)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([2.5, 3]);
-      ctx.beginPath();
-      ctx.moveTo(sx, PAD_TOP - 2);
-      ctx.lineTo(sx, axisY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#11141A';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(242, 244, 247, 0.6)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = STAGE_META[activeSegment.stage].colorTop;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }, [width, night, totalMin, scrubMin, activeSegment]);
+  }, [width, night, totalMin, activeSegIndex, activeSegment, plotW, plotH, rowStep]);
 
   const handlePointer = useCallback(
     (clientX: number) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const plotW = Math.max(80, rect.width - PAD_LEFT - PAD_RIGHT);
+      const currentPlotW = Math.max(80, rect.width - PAD_LEFT - PAD_RIGHT);
       const relX = clientX - rect.left - PAD_LEFT;
-      const clamped = Math.max(0, Math.min(plotW, relX));
-      setScrubMin(Math.round((clamped / plotW) * totalMin));
+      const clamped = Math.max(0, Math.min(currentPlotW, relX));
+      setScrubMin(Math.round((clamped / currentPlotW) * totalMin));
+      setUserScrubbed(true);
     },
     [totalMin]
   );
 
+  const stepSegment = useCallback(
+    (delta: number) => {
+      const nextIdx = Math.max(
+        0,
+        Math.min(night.hypnogram.length - 1, activeSegIndex + delta)
+      );
+      const seg = night.hypnogram[nextIdx];
+      if (!seg) return;
+      setScrubMin(Math.round((seg.startMin + seg.endMin) / 2));
+      setUserScrubbed(true);
+    },
+    [activeSegIndex, night.hypnogram]
+  );
+
+  const segDurationMin = activeSegment
+    ? Math.max(1, activeSegment.endMin - activeSegment.startMin)
+    : 0;
+  const activeColor = activeSegment ? STAGE_META[activeSegment.stage].color : '#4E86B8';
+  const activeColorTop = activeSegment ? STAGE_META[activeSegment.stage].colorTop : '#6BA2D4';
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 min-h-[20px]">
-        <div className="flex items-center gap-2 min-w-0">
-          {activeSegment && scrubMin !== null ? (
-            <>
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: STAGE_META[activeSegment.stage].color }}
-                aria-hidden="true"
-              />
-              <span className="font-mono text-[12px] tabular-nums text-ink font-medium">
-                {formatClockFromOffset(night.startClockMin, scrubMin)}
-              </span>
-              <span className="text-[12px] text-ink-2 truncate">
-                {STAGE_META[activeSegment.stage].label}
-              </span>
-            </>
-          ) : (
-            <span className="text-[11.5px] leading-[1.4] text-ink-3">
-              Touch to inspect timeline
+      {/* Pinned Default Active Stage Readout (always populated, updates live on scrub) */}
+      <div className="flex items-center justify-between gap-2 min-h-[22px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className="h-2 w-2 rounded-full shrink-0 transition-transform duration-150"
+            style={{
+              backgroundColor: activeColor,
+              transform: isDragging ? 'scale(1.25)' : 'scale(1)',
+            }}
+            aria-hidden="true"
+          />
+          <span className="font-mono text-[12px] tabular-nums text-ink font-medium whitespace-nowrap">
+            {formatClockFromOffset(night.startClockMin, scrubMin)}
+          </span>
+          {activeSegment && (
+            <span className="text-[12px] font-medium text-ink-2 whitespace-nowrap">
+              {STAGE_META[activeSegment.stage].label}
             </span>
           )}
+          <span className="font-mono text-[11px] tabular-nums text-ink-3 truncate">
+            · {privacyLocked ? '••m' : formatDuration(segDurationMin)}
+            {!userScrubbed ? ' · Peak' : ''}
+          </span>
         </div>
 
-        <span className="font-mono text-[11.5px] tabular-nums text-ink-2 shrink-0">
+        <span className="font-mono text-[11.5px] tabular-nums text-ink-2 shrink-0 whitespace-nowrap">
           {activeSegment
             ? privacyLocked
-              ? '•• bpm'
-              : `${activeSegment.hr} bpm`
+              ? '•• bpm · •• ms'
+              : `${activeSegment.hr} bpm · ${activeSegment.hrv} ms`
             : privacyLocked
-              ? '•• deep · ••%'
-              : `${deepStage ? formatDuration(deepStage.minutes) : '1h 54m'} deep · ${night.efficiencyPct}%`}
+              ? '••%'
+              : `${night.efficiencyPct}%`}
         </span>
       </div>
 
-      <div ref={wrapRef} className="w-full select-none">
+      <div ref={wrapRef} className="relative w-full select-none">
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Sleep stages from ${night.bedtimeLabel} to ${night.waketimeLabel}`}
+          tabIndex={0}
+          aria-label={`Sleep stages from ${night.bedtimeLabel} to ${night.waketimeLabel}. Currently inspecting ${activeSegment ? STAGE_META[activeSegment.stage].label : 'sleep'} at ${formatClockFromOffset(night.startClockMin, scrubMin)}. Use left or right arrow keys or drag to scrub.`}
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
+            setIsDragging(true);
             handlePointer(e.clientX);
           }}
           onPointerMove={(e) => {
@@ -314,9 +340,61 @@ export function HypnogramCanvas({ night, privacyLocked }: HypnogramCanvasProps) 
               handlePointer(e.clientX);
             }
           }}
-          onPointerLeave={() => setScrubMin(null)}
-          className="block w-full cursor-crosshair rounded-lg"
+          onPointerUp={() => setIsDragging(false)}
+          onPointerCancel={() => setIsDragging(false)}
+          onPointerLeave={() => setIsDragging(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              stepSegment(1);
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              stepSegment(-1);
+            }
+          }}
+          className="block w-full cursor-crosshair rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
         />
+
+        {/* GPU-composited scrub beam & tactile stage beacon (translate3d/scale only, zero reflow) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg"
+        >
+          <span
+            data-dragging={isDragging ? 'true' : 'false'}
+            className="tactile-scrub-beam absolute left-0 top-0 w-px will-change-transform"
+            style={{
+              height: `${plotH + 6}px`,
+              backgroundImage:
+                'repeating-linear-gradient(to bottom, rgba(242,244,247,0.42) 0px, rgba(242,244,247,0.42) 3px, transparent 3px, transparent 6px)',
+              transform: `translate3d(${Math.round(scrubX)}px, ${PAD_TOP - 2}px, 0)`,
+            }}
+          />
+
+          <span
+            data-dragging={isDragging ? 'true' : 'false'}
+            className="tactile-scrub-node absolute left-0 top-0 -ml-[7px] -mt-[7px] flex h-[14px] w-[14px] items-center justify-center will-change-transform"
+            style={{
+              transform: `translate3d(${Math.round(scrubX)}px, ${Math.round(scrubY)}px, 0) scale(${
+                isDragging ? 1.2 : 1
+              })`,
+            }}
+          >
+            <span
+              key={`${night.id}-${activeSegIndex}`}
+              className="tactile-beacon-pulse absolute inset-0 rounded-full"
+              style={{ border: `1.5px solid ${activeColorTop}` }}
+            />
+            <span
+              className="flex h-[12px] w-[12px] items-center justify-center rounded-full bg-surface border border-white/60"
+            >
+              <span
+                className="h-[6px] w-[6px] rounded-full"
+                style={{ backgroundColor: activeColorTop }}
+              />
+            </span>
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import {
   MASTERING_FORMATS,
@@ -8,12 +8,21 @@ import { BrandLogo } from './ui/BrandLogo';
 import { Button } from './ui/Button';
 import { Combobox, type ComboboxOption } from './ui/Combobox';
 import { OverlaySurface } from './ui/OverlaySurface';
+import { prefersReducedMotion, pulseElement } from './ui/tactileFeedback';
 import { smoothScrollTo } from './ui/useSmoothScroll';
+
+export interface HeldBookingSummary {
+  code: string;
+  packageId: string;
+  packageName: string;
+  count: number;
+}
 
 interface HeaderProps {
   selectedFormat: MasteringFormatId;
   onFormatChange: (format: MasteringFormatId) => void;
-  onOpenBooking: () => void;
+  onOpenBooking: (triggerEl?: HTMLElement | null) => void;
+  heldBooking?: HeldBookingSummary | null;
 }
 
 const NAV_LINKS = [
@@ -35,10 +44,23 @@ export function Header({
   selectedFormat,
   onFormatChange,
   onOpenBooking,
+  heldBooking = null,
 }: HeaderProps) {
   const [stuck, setStuck] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('tone');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const desktopCtaRef = useRef<HTMLSpanElement>(null);
+  const mobileCtaRef = useRef<HTMLSpanElement>(null);
+  const prevBookingCountRef = useRef(0);
+
+  useEffect(() => {
+    const nextCount = heldBooking?.count ?? 0;
+    if (nextCount > prevBookingCountRef.current) {
+      pulseElement(desktopCtaRef.current, 'receiver');
+      pulseElement(mobileCtaRef.current, 'receiver');
+    }
+    prevBookingCountRef.current = nextCount;
+  }, [heldBooking?.count]);
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -83,7 +105,7 @@ export function Header({
           <a
             href="#top"
             aria-label="Kestrel Mastering — Back to top"
-            className="min-h-[44px] h-11 sm:min-h-0 sm:h-9 inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
+            className="min-h-[44px] min-w-[44px] h-11 sm:min-h-0 sm:min-w-0 sm:h-9 inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
           >
             <BrandLogo />
           </a>
@@ -128,29 +150,54 @@ export function Header({
               />
             </div>
 
-            <Button
-              variant="primary"
-              size="md"
-              onClick={onOpenBooking}
-              className="hidden sm:inline-flex"
-            >
-              Book a Session
-            </Button>
+            <span ref={desktopCtaRef} data-booking-target="true" className="hidden sm:inline-flex">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={(event) => onOpenBooking(event.currentTarget)}
+              >
+                {heldBooking ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-canvas shrink-0"
+                    />
+                    <span>Session Held</span>
+                    <span className="font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-[2px] bg-canvas/20 leading-none">
+                      {heldBooking.count}
+                    </span>
+                  </span>
+                ) : (
+                  'Book a Session'
+                )}
+              </Button>
+            </span>
 
-            <Button
-              variant="primary"
-              size="md"
-              onClick={onOpenBooking}
-              className="sm:hidden px-3"
-            >
-              Book
-            </Button>
+            <span ref={mobileCtaRef} data-booking-target="true" className="sm:hidden inline-flex">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={(event) => onOpenBooking(event.currentTarget)}
+                className="px-3"
+              >
+                {heldBooking ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>Held</span>
+                    <span className="font-mono text-[11px] tabular-nums px-1 py-0.5 rounded-[2px] bg-canvas/20 leading-none">
+                      {heldBooking.count}
+                    </span>
+                  </span>
+                ) : (
+                  'Book'
+                )}
+              </Button>
+            </span>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[4px] bg-surface-elevated border border-[rgba(255,255,255,0.1)] text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
+              className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[4px] bg-surface-elevated border border-[rgba(255,255,255,0.1)] text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
             >
               <Menu
                 className="w-4 h-4"
@@ -224,10 +271,11 @@ export function Header({
               className="w-full"
               onClick={() => {
                 setMobileMenuOpen(false);
-                window.setTimeout(() => onOpenBooking(), 230);
+                const delay = prefersReducedMotion() ? 0 : 230;
+                window.setTimeout(() => onOpenBooking(), delay);
               }}
             >
-              Book a Session
+              {heldBooking ? `Book Another (${heldBooking.code} Held)` : 'Book a Session'}
             </Button>
           </div>
         </div>

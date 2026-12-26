@@ -7,9 +7,15 @@ import {
 
 interface CommuteStoryChartProps {
   filter: 'all' | TransitMode;
+  activeWeekFilter: number | null;
+  onToggleWeekFilter: (weekIdx: number | null) => void;
 }
 
-export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) => {
+export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({
+  filter,
+  activeWeekFilter,
+  onToggleWeekFilter,
+}) => {
   const [selectedIdx, setSelectedIdx] = useState(WEEKLY_COMMUTE_SERIES.length - 1);
 
   const chartModel = useMemo(() => {
@@ -94,13 +100,14 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
     return { points, maxVal, refValue, headline, subline, refLabel };
   }, [filter]);
 
-  const activePoint = chartModel.points[selectedIdx] ?? chartModel.points[chartModel.points.length - 1];
+  const displayIdx = activeWeekFilter ?? selectedIdx;
+  const activePoint = chartModel.points[displayIdx] ?? chartModel.points[chartModel.points.length - 1];
   const refBottomPct = Math.min(92, Math.max(12, Math.round((chartModel.refValue / chartModel.maxVal) * 100)));
 
   return (
     <section
       aria-label="Commute activity overview"
-      className="rounded-[16px] border border-line-strong bg-card p-4 space-y-3 shadow-card"
+      className="rounded-[16px] border border-line-strong bg-card p-3.5 space-y-3 shadow-card"
     >
       {/* Story-first declarative takeaway headline */}
       <div className="space-y-1">
@@ -112,9 +119,12 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
         </p>
       </div>
 
-      {/* Zero-gridline bar chart with 1 accurately-scaled reference line & tap-to-inspect */}
+      {/* Zero-gridline bar chart with 1 accurately-scaled reference line & tap-to-filter */}
       <div className="space-y-1.5 pt-1">
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-ink-muted leading-[1.35]">
+            Tap a bar to filter trips
+          </span>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-ink tabular-nums leading-[1.35]">
             <span className="w-3.5 border-t border-dashed border-accent" aria-hidden="true" />
             <span>{chartModel.refLabel}</span>
@@ -122,7 +132,7 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
         </div>
 
         {/* Shared plot area: bar height % and reference bottom % share the exact same 0..maxVal scale */}
-        <div className="relative h-[96px] flex items-end justify-between gap-2 px-1">
+        <div className="relative h-[96px] flex items-end justify-between gap-1">
           <div
             className="absolute inset-x-0 pointer-events-none z-20"
             style={{ bottom: `${refBottomPct}%` }}
@@ -132,7 +142,8 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
           </div>
 
           {chartModel.points.map((pt, idx) => {
-            const isSelected = idx === selectedIdx;
+            const isSelected = idx === displayIdx;
+            const isCrossFiltered = idx === activeWeekFilter;
             const heightPct =
               pt.value === 0
                 ? 6
@@ -141,15 +152,22 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
               <button
                 key={pt.id}
                 type="button"
-                onClick={() => setSelectedIdx(idx)}
-                aria-pressed={isSelected}
-                aria-label={`${pt.periodTitle}: ${pt.value} ${pt.unit}, ${formatUsdPlain(pt.spend)}`}
-                className="relative z-10 flex-1 h-full flex items-end justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[6px]"
+                onClick={() => {
+                  setSelectedIdx(idx);
+                  onToggleWeekFilter(activeWeekFilter === idx ? null : idx);
+                }}
+                aria-pressed={isCrossFiltered}
+                aria-label={`${pt.periodTitle}: ${pt.value} ${pt.unit}, ${formatUsdPlain(pt.spend)}${
+                  isCrossFiltered ? ' (filtering trip list)' : ''
+                }`}
+                className="relative z-10 flex-1 min-w-[44px] h-full min-h-[44px] flex items-end justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[6px]"
               >
                 <span
                   className={[
                     'w-full max-w-[34px] rounded-t-[7px] transition-[background-color,opacity,transform] duration-150',
-                    isSelected
+                    isCrossFiltered
+                      ? 'bg-graphite ring-2 ring-accent/60'
+                      : isSelected
                       ? 'bg-graphite'
                       : pt.value >= chartModel.refValue
                       ? 'bg-accent/85 group-hover:bg-accent'
@@ -163,9 +181,9 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
         </div>
 
         {/* Aligned week X-axis labels */}
-        <div className="grid grid-cols-6 gap-2 px-1 text-center">
+        <div className="grid grid-cols-6 gap-1 text-center">
           {chartModel.points.map((pt, idx) => {
-            const isSelected = idx === selectedIdx;
+            const isSelected = idx === displayIdx;
             return (
               <span
                 key={pt.id}
@@ -183,11 +201,18 @@ export const CommuteStoryChart: React.FC<CommuteStoryChartProps> = ({ filter }) 
       {/* Tap-to-inspect readout */}
       <div className="rounded-[10px] bg-subtle/80 border border-line px-3 py-2.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[12.5px] font-semibold text-ink leading-[1.4]">
-            {activePoint.periodTitle} ·{' '}
-            <span className="font-mono tabular-nums">
-              {activePoint.value} {activePoint.unit}
+          <div className="text-[12.5px] font-semibold text-ink leading-[1.4] flex items-center gap-1.5 flex-wrap">
+            <span>
+              {activePoint.periodTitle} ·{' '}
+              <span className="font-mono tabular-nums">
+                {activePoint.value} {activePoint.unit}
+              </span>
             </span>
+            {activeWeekFilter !== null && (
+              <span className="px-1.5 py-0.5 rounded-[5px] bg-accent-soft text-accent-ink text-[10.5px] font-semibold leading-[1.35]">
+                Filtered
+              </span>
+            )}
           </div>
           <p className="text-[12px] text-ink-muted leading-[1.45] mt-0.5">
             {activePoint.note}

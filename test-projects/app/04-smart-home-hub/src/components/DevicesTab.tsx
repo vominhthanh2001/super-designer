@@ -16,7 +16,7 @@ interface DevicesTabProps {
   devices: SmartDevice[];
   guestLocked: boolean;
   onToggleGuestLock: () => void;
-  onToggleDevice: (deviceId: string) => void;
+  onToggleDevice: (deviceId: string, triggerEl?: HTMLElement) => void;
   onOpenDevice: (deviceId: string) => void;
 }
 
@@ -196,7 +196,7 @@ export const DevicesTab: React.FC<DevicesTabProps> = ({
                         checked={device.isOn}
                         locked={isLocked}
                         stopPropagation
-                        onChange={() => onToggleDevice(device.id)}
+                        onChange={(triggerEl) => onToggleDevice(device.id, triggerEl)}
                         ariaLabel={`Toggle ${device.name}`}
                       />
                     </div>

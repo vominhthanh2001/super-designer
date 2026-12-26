@@ -88,7 +88,7 @@
     opacity var(--dur-micro) var(--ease-style);
 }
 
-/* Quiet functional view/state crossfade (<= 140ms, <= 4px settle, backwards => transform: none) */
+/* Quiet functional view/state crossfade (<= 140ms, <= 4px settle, ends at transform: none) */
 @keyframes optical-page-enter {
   from {
     opacity: 0;
@@ -96,11 +96,11 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
-/* Ephemeral Undo / error toast entrance */
+/* Ephemeral Undo / error toast entrance (ends at transform: none) */
 @keyframes optical-toast-enter {
   from {
     opacity: 0;
@@ -108,7 +108,93 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
+  }
+}
+
+/* Active station pin GPU spring ring (strictly transform + opacity) */
+@keyframes pin-spring-ring {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(-50%, -50%, 0) scale3d(0.65, 0.65, 1);
+  }
+  65% {
+    opacity: 0.24;
+    transform: translate3d(-50%, -50%, 0) scale3d(2.8, 2.8, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale3d(3.4, 3.4, 1);
+  }
+}
+
+/* Tactile pin capsule selection bounce (ends at transform: none) */
+@keyframes pin-capsule-spring {
+  0% {
+    transform: scale3d(0.92, 0.92, 1);
+  }
+  55% {
+    transform: scale3d(1.05, 1.05, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Live charging badge GPU pulse ring (strictly transform + opacity) */
+@keyframes live-badge-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale3d(1, 1, 1);
+  }
+  70% {
+    opacity: 0;
+    transform: scale3d(2.35, 2.35, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale3d(2.35, 2.35, 1);
+  }
+}
+
+/* Receiver tab tactile spring bounce when session starts or receipt lands */
+@keyframes receiver-spring-pop {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  40% {
+    transform: scale3d(1.12, 1.12, 1);
+  }
+  75% {
+    transform: scale3d(0.97, 0.97, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* One-shot opacity-only arrival highlight for History receipts, Charging hero & Map peek card */
+@keyframes arrival-highlight-pulse {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* GPU SVG recenter beacon ring */
+@keyframes recenter-beacon-ring {
+  0% {
+    opacity: 0.62;
+    transform: scale3d(0.75, 0.75, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale3d(2.4, 2.4, 1);
   }
 }
 
@@ -118,6 +204,32 @@
 
 .toast-enter {
   animation: optical-toast-enter 180ms var(--ease-style) backwards;
+}
+
+.pin-spring-ring {
+  animation: pin-spring-ring 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pin-capsule-spring {
+  animation: pin-capsule-spring 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.live-badge-pulse {
+  animation: live-badge-pulse 1.4s cubic-bezier(0.22, 1, 0.36, 1) 2 forwards;
+}
+
+.receiver-spring-pop {
+  animation: receiver-spring-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.arrival-highlight-overlay {
+  animation: arrival-highlight-pulse 1050ms var(--ease-style) forwards;
+}
+
+.recenter-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: recenter-beacon-ring 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* GPU-only translateX shimmer for geometry-matched loading skeletons */
@@ -184,7 +296,11 @@
     scroll-behavior: auto !important;
   }
 
-  .shimmer-bar::after {
+  .shimmer-bar::after,
+  .live-badge-pulse,
+  .pin-spring-ring,
+  .arrival-highlight-overlay,
+  .recenter-beacon-ring {
     animation: none !important;
     opacity: 0;
   }

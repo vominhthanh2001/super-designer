@@ -98,7 +98,7 @@ export function HeartTab({
             options={RANGE_OPTIONS}
             onChange={setRange}
             ariaLabel="Chart time window"
-            className="w-[172px] shrink-0"
+            className="w-[184px] shrink-0"
           />
         </div>
 

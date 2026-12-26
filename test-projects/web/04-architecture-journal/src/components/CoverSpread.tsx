@@ -8,6 +8,8 @@ interface CoverSpreadProps {
   issue: JournalIssue;
   coverPlate: ArchivalPlate;
   onInspectPlate: (plate: ArchivalPlate) => void;
+  isCoverSaved: boolean;
+  onToggleSavePlate: (plate: ArchivalPlate, triggerEl: HTMLElement) => void;
   onReturnToCurrentIssue?: () => void;
 }
 
@@ -15,6 +17,8 @@ export const CoverSpread: React.FC<CoverSpreadProps> = ({
   issue,
   coverPlate,
   onInspectPlate,
+  isCoverSaved,
+  onToggleSavePlate,
   onReturnToCurrentIssue,
 }) => {
   return (
@@ -140,6 +144,8 @@ export const CoverSpread: React.FC<CoverSpreadProps> = ({
               sensoryCue={coverPlate.sensoryCue}
               locationShort={coverPlate.locationShort}
               onInspect={() => onInspectPlate(coverPlate)}
+              saved={isCoverSaved}
+              onToggleSave={(el) => onToggleSavePlate(coverPlate, el)}
               priority
             />
           </RevealRegion>

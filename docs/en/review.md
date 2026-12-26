@@ -1,98 +1,77 @@
-# Full 10-Project Showcase Review & Chrome/Edge Benchmark — Super-Designer v0.3.0 (English)
+# 10-Project Showcase Review — Super-Designer v0.4.0 (English)
 
-> **Switch Review Language:**
-> [🇻🇳 Tiếng Việt](../vi/review.md) |
-> **🇬🇧 English** |
-> [🇨🇳 中文评测](../zh/review.md) |
-> [📊 25-App Benchmark](../benchmarks/2026-12-26-real-benchmark.md) |
-> [English Overview](./README.md) |
-> [Repo Root](../../README.md)
+> **Language:** **🇬🇧 English** · [🇻🇳 Tiếng Việt](../vi/review.md) · [🇨🇳 中文评测](../zh/review.md) · [📊 Benchmark](../benchmarks/v0.3.0-vs-v0.4.0.md) · [English Overview](./README.md) · [Repo Root](../../README.md)
 
-## Full v0.3.0 HD Review Video (Web · Desktop · Mobile · Chrome + Edge Benchmark)
+All 10 showcase applications (`3 Web`, `2 Desktop`, `5 Mobile`) were renewed with **`Super-Designer v0.4.0`** and verified sequentially on **Google Chrome `159.0.8154.113`** and **Microsoft Edge `159.0.4402.78`** (`4× CPU`, `1440×900` & `375×812`, **292 Depth-2 tabs crawled**).
 
-[![Watch Super-Designer v0.3.0 Review Video (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+- **Full-Suite Pass:** **10/10 (`100%`)** vs `5/10` on `v0.3.0` (`34 → 0` static + Depth-2 defects).
+- **Performance:** **141.6 FPS** mean across Chrome & Edge (`1.0 FPS` worst Edge delta vs `8.3 FPS` on `v0.3.0`), **`0` frames `>50ms`**, `0px` horizontal overflow, `0` `<44×44px` controls, `100%` Portal `Combobox` & spatial feedback coverage.
+- **HD Review Video (MP4):** [Watch / Download](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-- **Watch / Download HD 1280×720 MP4:** [super-designer-review.mp4 (Release v0.3.0)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+![Super-Designer v0.3.0 vs v0.4.0 Real Benchmark](../media/benchmark-v03-vs-v04.png)
 
-![Super-Designer v0.3.0 10 Live Showcases](../media/00-showcase-collage.png)
+![Super-Designer v0.4.0 — 10 Renewed Showcases](../media/00-showcase-collage.png)
 
 ---
 
-## Live Dual-Engine Benchmark: Google Chrome vs Microsoft Edge (`4× CPU` Stress)
-
-Measured with [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) on **Google Chrome `159.0.8154.113`** and **Microsoft Edge `159.0.4402.78`** using native mouse-wheel & pointer sweeps at `4× CPU` slowdown across `1440×900` & `375×812` ([full 25-app table](../benchmarks/2026-12-26-real-benchmark.md)):
-
-- **48-Rule Static Audit (`audit_ui.py`):** **10/10 projects pass with `0 ERROR / 0 WARN`** (vs `0/5` clean and `22.2` avg issues/app without the skill).
-- **Chrome vs Edge Runtime Parity:** **141.5 Chrome / 141.6 Edge avg FPS**, **`0` runtime FAILs**, `0px` horizontal overflow, `0` overlapping controls, `0` clipped badges, `0` buttons `<44px`, objective average score **`99.4 / 100`** (vs **`24.6 / 100`** without skill).
-
-![No-Skill vs Super-Designer v0.3.0 Web & Desktop Head-to-Head](../media/h2h-web-desktop-en.png)
-
----
-
-## 1. Web Experiences & Editorial (`test-projects/web/` — 3 Projects)
+## 1. Web Experiences (`test-projects/web/` — 3 Projects)
 
 ### 01 · Kiri Counter — Seasonal Omakase, Portland (`http://127.0.0.1:4191/`)
-- Opens with a serene 2-second seating verdict (*"3 seats open — 2 together at 6:00 PM, 1 at 8:30 PM"*) anchored by a crisp 2px vertical accent rule and Newsreader display typography.
-- Features an **interactive 8-seat walnut counter map**, a 6-course tasting intensity arc with a single reference balance line, `$165 / guest` clarity upfront, and zero QA chrome.
+- Fixed invalid Google Fonts `opsz` axis (`1E → 0E`) and mobile Edge blur parity (`-8.3 → -0.1 FPS`); added interactive 8-seat walnut counter selection with GPU trajectory tokens flying to the sticky Reserve anchor + spring badge bounce.
 
-![Kiri Counter v0.3.0](../media/01-web-omakase.png)
+![Kiri Counter v0.4.0](../media/01-web-omakase.png)
 
-### 02 · Kestrel Mastering — Class-A Analog Studio, Nashville & London (`http://127.0.0.1:4192/`)
-- Keeps authentic analog mastering instrumentation while surfacing a **live sonic verdict** above the frequency curve (*"Warm vocals, silky top end — ready for Spotify & Apple Music"*), a `±1.5 dB` reference band, and interactive **Web Audio tone audition**.
-- Pairs every EQ band and `-13.5 LUFS / +0.92 CORR / 0.28% THD` readout with crisp 1-line musical meanings.
+### 02 · Kestrel Mastering — Class-A Analog Studio (`http://127.0.0.1:4192/`)
+- Eliminated all `14` Depth-2 mobile `<44×44px` failures; upgraded frequency curve with GPU-smooth analog preset morphing, interactive Web Audio tone audition, and portaled `Combobox` pickers with `Escape` guards.
 
-![Kestrel Mastering v0.3.0](../media/02-web-analog-studio.png)
+![Kestrel Mastering v0.4.0](../media/02-web-analog-studio.png)
 
-### 03 · Monolith — Issue 14 · Rammed Earth, Daylight & Thermal Calm (`http://127.0.0.1:4194/`)
-- Opens with sensory architecture prose paired with lived comfort outcomes (`3–7°C cooler indoors without mechanical air`) and an architectural 2×2 hairline metadata grid.
-- Includes a story-first thermal insulation comparison chart (`Standard Brick · 0.81` reference line), interactive sun-angle architectural section drawings, and distraction-free `65ch` reading flow.
+### 03 · Monolith — Architecture & Climate Monograph (`http://127.0.0.1:4194/`)
+- Fixed invalid `opsz` font axis and all `6` mobile footnote `[1]/[2]/[3]` `<44×44px` touch failures; added GPU sundial beam sweep, plate-to-Folio flying bookmark tokens, and a viewport-clamped Portal `Combobox`.
 
-![Monolith Journal v0.3.0](../media/03-web-architecture-journal.png)
+![Monolith v0.4.0](../media/03-web-architecture-journal.png)
 
 ---
 
-## 2. Desktop Operational Workspaces (`test-projects/desktop/` — 2 Projects)
+## 2. Desktop Workspaces (`test-projects/desktop/` — 2 Projects)
 
 ### 04 · Alder Clinical — Outpatient Queue & Lab Triage (`http://127.0.0.1:4193/`)
-- Strips all developer/QA state dropdowns from the top bar, leaving only genuine shift (`Morning · 07:30–12:00`) and clinical role pickers.
-- Anchors 4 urgency-ordered KPI cards, consolidates table tools into `Display` + `Export / Import ▾` + `+ Admit`, eliminates truncation in the `Immediate Attention` rail, and frames hourly arrivals around a clear **15-minute SLA Target** line.
+- Cleared all `10` mobile `Lab Results` `<44×44px` touch failures; upgraded to lossless stacked mobile cards, click-to-cross-filter arrival chart, portaled `Combobox`es with `Escape` isolation, and spring arrival flashes on patient admission & lab sign-off.
 
-![Alder Clinical v0.3.0](../media/04-desktop-clinical-os.png)
+![Alder Clinical v0.4.0](../media/04-desktop-clinical-os.png)
 
-### 05 · Ledgerline — Personal Wealth & Cashflow Workspace (`http://127.0.0.1:4195/`)
-- Simplifies the header to period picker + `View Only` lock + `Sync`; leads cleanly with **immediately spendable cash (`$184,200`)** separated from total net worth (`$2,486,500`) and a 1-click `2 pending items` shortcut.
-- Story-first net-worth and cashflow chart with a single goal dashed line (`Year-end plan · $2.38M`), plain liquidity cues on asset allocation rows, hover-only copy buttons, and live **USD-to-words confirmation** with upfront `$0.00` fee clarity.
+### 05 · Ledgerline — Personal Wealth & Cashflow (`http://127.0.0.1:4195/`)
+- Cleared all `10` Depth-2 mobile `<44×44px` tab failures and tightened mobile sticky header to `103px`; added GPU `clip-path` mechanical tab rail, live transfer delta cues, arrival row highlights, and reversible `Undo` rollback.
 
-![Ledgerline v0.3.0](../media/05-desktop-wealth-os.png)
+![Ledgerline v0.4.0](../media/05-desktop-wealth-os.png)
 
 ---
 
-## 3. Everyday Consumer Mobile Apps (`test-projects/app/` — 5 Projects)
+## 3. Consumer Mobile Apps (`test-projects/app/` — 5 Projects)
 
-![5 Human-First Mobile Apps v0.3.0](../media/00-mobile-showcase-strip.png)
+![5 Consumer Mobile Apps — Super-Designer v0.4.0](../media/00-mobile-showcase-strip.png)
 
-### 06 · VoltWay — Full-Bleed EV Charging Map, San Francisco (`http://127.0.0.1:4201/`)
-- Replaces "Map-in-a-Box" with an **edge-to-edge vector city map**, 1 floating search pill + locate action + 3 unclipped 1-tap filter chips (`All`, `Open now`, `Fast ~20m`).
-- Displays human-outcome pins (`3 open · 4m`, `5 open · 9m`, `Full`) instead of raw `120kW` telemetry, paired with a smooth GPU **3-detent bottom sheet** (`peek → half → full`).
+### 06 · VoltWay — Full-Bleed EV Charging Map (`http://127.0.0.1:4201/`)
+- Full-bleed vector San Francisco map with 3-detent GPU sheet, spring pin capsules, session-to-History arrival causality, finite 2-beat live beacons (`0` idle infinite animations), and portaled `Combobox` filters (`144.0 / 144.0 FPS`).
 
-![VoltWay v0.3.0](../media/06-app-ev-map.png)
+![VoltWay v0.4.0](../media/06-app-ev-map.png)
 
-### 07 · Alder Roasters — Specialty Coffee Ordering & Rewards (`http://127.0.0.1:4202/`)
-- Clean 1-row mobile header with a pickup-bar pill (`SoHo · ~4 min ▾`), single-line roasted-today eyebrow, framed roastery cup art, 1-tap favorite reorder, 3-cue menu cards, and a **Rewards** tab with savings trend and pickup QR pass.
+### 07 · Alder Roasters — Specialty Coffee Ordering (`http://127.0.0.1:4202/`)
+- Parabolic GPU fly-to-bag tokens, thumb-zone Floating Cart Dock, `>=44×44px` inline `− qty +` menu steppers, and viewport-clamped Portal store picker (`144.0 FPS` desktop Chrome & Edge across 44 crawled tabs).
 
-![Alder Roasters v0.3.0](../media/07-app-specialty-coffee.png)
+![Alder Roasters v0.4.0](../media/07-app-specialty-coffee.png)
 
-### 08 · Duskline — Sleep, Heart & Recovery Companion (`http://127.0.0.1:4203/`)
-- Clean 1-line header (`Duskline` + `Last Night ▾`); leads with a **2-second readiness verdict** anchored to a soft personal steady-range band (`86/100`), tucks raw `HRV / RHR / SpO2` one tap deeper with plain explanations, and renders smooth rounded nocturnal sleep-stage capsules (`Awake / REM / Light / Deep`).
+### 08 · Duskline — Sleep, Heart & Recovery (`http://127.0.0.1:4203/`)
+- Tactile GPU hypnogram scrubbing, rolling readiness metrics, beacon pulses on period switches, and portaled `Last Night` period selector (`0E/0W`, `40` Depth-2 tabs clean).
 
-![Duskline v0.3.0](../media/08-app-sleep-recovery.png)
+![Duskline v0.4.0](../media/08-app-sleep-recovery.png)
 
-### 09 · Hearth Home — Family Smart Home & Bill Guard (`http://127.0.0.1:4204/`)
-- Warm family stone palette with a header **`Large Text` toggle** for older household members; leads with comfort & hourly USD spend verdict (`$1.85 / $3.00`, `About $0.28/hr`) instead of raw `kW` wattage, and clean single-line 48dp device tiles (`Living AC`, `Ceiling Light`, `Air Purifier`, `Water Heater`).
+### 09 · Hearth Home — Family Smart Home & Energy (`http://127.0.0.1:4204/`)
+- Warm family stone UI with `Large Text` toggle, WAAPI energy-arc flight feedback when toggling devices/scenes, and portaled room/home selectors (`0E/0W`, `32` Depth-2 tabs clean).
 
-![Hearth Home v0.3.0](../media/09-app-smart-home.png)
+![Hearth Home v0.4.0](../media/09-app-smart-home.png)
 
-### 10 · Waypass — Flight, Metro & Rail Ticket Wallet (`http://127.0.0.1:4205/`)
-- Single-row header (`Waypass` + `+ Add Pass`) with 3 clean unclipped mode chips (`Flight`, `Metro Line 1`, `Rail`), temporal boarding verdict right at the top (**"Head to Gate 14B before 2:25 PM · About 33 min left"**), high-contrast gate QR sheet, complete unclipped timeline, and an edge-to-edge interactive **Metro Line 1 spatial map**.
+### 10 · Waypass — Flight, Metro & Rail Wallet (`http://127.0.0.1:4205/`)
+- Anodized ticket token flights into Wallet on pass creation/mode switch, arrival detent sheen + reversible `Undo`, `>=48px` cross-filtering commute bars, and portaled station search (`144.0 / 144.0 FPS`).
 
-![Waypass v0.3.0](../media/10-app-transit-wallet.png)
+![Waypass v0.4.0](../media/10-app-transit-wallet.png)

@@ -12,6 +12,13 @@ interface OverlaySurfaceProps {
   children: React.ReactNode;
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   open,
   onClose,
@@ -27,15 +34,29 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const reduced = prefersReducedMotion();
     if (open) {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       setMounted(true);
-      const raf = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
+      if (reduced) {
+        setVisible(true);
+        return;
+      }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
       });
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
     } else {
       setVisible(false);
+      if (reduced) {
+        setMounted(false);
+        previousFocusRef.current?.focus?.();
+        return;
+      }
       const timer = window.setTimeout(() => {
         setMounted(false);
         previousFocusRef.current?.focus?.();
@@ -47,6 +68,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();

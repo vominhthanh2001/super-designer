@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   CalendarDays,
-  ChevronDown,
   Moon,
   RefreshCw,
   Sun,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_HABITS,
+  formatDuration,
   NIGHT_RECORDS,
   type HeartHighlight,
   type NavTab,
@@ -22,7 +22,6 @@ import {
   HighlightDetailSheet,
   JournalSheet,
   MetricsExplainerSheet,
-  NightPickerSheet,
 } from './components/sheets/BiometricSheets';
 import { HeartTab } from './components/tabs/HeartTab';
 import { ProfileTab } from './components/tabs/ProfileTab';
@@ -30,6 +29,7 @@ import { SleepTab } from './components/tabs/SleepTab';
 import { TodayTab } from './components/tabs/TodayTab';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { Button, type ButtonActionState } from './components/ui/Button';
+import { Combobox, type ComboboxOption } from './components/ui/Combobox';
 import { PageTransition } from './components/ui/PageTransition';
 import { SyncingFeedSkeleton } from './components/ui/Skeleton';
 import { ToastHost, type ToastPayload } from './components/ui/ToastHost';
@@ -69,7 +69,6 @@ export default function App() {
   const [journals, setJournals] = useState<Record<string, string>>(buildInitialJournals);
   const [journalDraft, setJournalDraft] = useState<string>(NIGHT_RECORDS[0].defaultNote);
 
-  const [nightPickerOpen, setNightPickerOpen] = useState<boolean>(false);
   const [metricsSheetOpen, setMetricsSheetOpen] = useState<boolean>(false);
   const [journalOpen, setJournalOpen] = useState<boolean>(false);
   const [selectedHighlight, setSelectedHighlight] = useState<HeartHighlight | null>(null);
@@ -85,6 +84,25 @@ export default function App() {
   const night = useMemo(
     () => NIGHT_RECORDS.find((n) => n.id === selectedNightId) ?? NIGHT_RECORDS[0],
     [selectedNightId]
+  );
+
+  const periodOptions = useMemo<ComboboxOption<PeriodId>[]>(
+    () =>
+      NIGHT_RECORDS.map((item) => ({
+        value: item.id,
+        label: item.shortPillLabel,
+        meta: item.selectorMeta,
+        hint: item.verdictHeadline,
+        trailing: privacyLocked ? '••h ••m' : formatDuration(item.sleepDurationMin),
+        trailingSub: item.sleepDurationVerdict,
+        dotColor: item.readinessTone === 'sage' ? '#5CC49E' : '#D9A45B',
+      })),
+    [privacyLocked]
+  );
+
+  const activeTabIndex = Math.max(
+    0,
+    NAV_TABS.findIndex((t) => t.id === activeTab)
   );
 
   // Passive real connectivity listener (zero QA state controls in consumer header)
@@ -164,24 +182,23 @@ export default function App() {
         <header className="relative z-30 flex-none bg-surface border-b border-line specular-top px-3.5 pb-2.5 safe-top-bar">
           <div className="flex items-center justify-between gap-2">
             <BrandLogo compact />
-            <button
-              type="button"
-              onClick={() => setNightPickerOpen(true)}
-              aria-label={`Choose time window, currently viewing ${night.selectorLabel}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-elevated border border-line-strong specular-top-subtle px-3 py-1.5 text-[13px] font-medium leading-[1.4] text-ink hover:bg-hover active:scale-[0.98] transition-[transform,background-color] duration-150 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              <CalendarDays
-                className="h-3.5 w-3.5 text-accent shrink-0"
-                strokeWidth={1.55}
-                aria-hidden="true"
-              />
-              <span className="whitespace-nowrap">{night.shortPillLabel}</span>
-              <ChevronDown
-                className="h-3.5 w-3.5 text-ink-3 shrink-0"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </button>
+            <Combobox
+              value={night.id}
+              options={periodOptions}
+              onChange={(nextId) => {
+                setSelectedNightId(nextId);
+                if (syncState === 'unworn') setSyncState('synced');
+              }}
+              align="right"
+              ariaLabel={`Choose time window, currently viewing ${night.selectorLabel}`}
+              leadingIcon={
+                <CalendarDays
+                  className="h-3.5 w-3.5 text-accent shrink-0"
+                  strokeWidth={1.55}
+                  aria-hidden="true"
+                />
+              }
+            />
           </div>
         </header>
 
@@ -271,7 +288,7 @@ export default function App() {
               </div>
             </section>
           ) : (
-            <PageTransition viewKey={`${activeTab}-${night.id}`}>
+            <PageTransition viewKey={activeTab}>
               {activeTab === 'today' && (
                 <TodayTab
                   night={night}
@@ -321,7 +338,18 @@ export default function App() {
           aria-label="Primary navigation"
           className="relative z-20 flex-none min-h-[56px] bg-surface border-t border-line specular-top px-2 pt-1.5 safe-bottom-bar"
         >
-          <div className="grid grid-cols-4 gap-1">
+          <div className="relative grid grid-cols-4">
+            {/* GPU-composited sliding accent rail across primary tabs */}
+            <span
+              aria-hidden="true"
+              className="tactile-glide pointer-events-none absolute top-0 left-0 z-20 flex w-1/4 justify-center will-change-transform"
+              style={{
+                transform: `translate3d(${activeTabIndex * 100}%, 0, 0)`,
+              }}
+            >
+              <span className="h-[2px] w-6 rounded-full bg-accent" />
+            </span>
+
             {NAV_TABS.map(({ id, label, Icon }) => {
               const active = activeTab === id;
               return (
@@ -331,18 +359,12 @@ export default function App() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => handleTabChange(id)}
                   className={[
-                    'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5',
+                    'relative mx-0.5 flex min-h-[48px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5',
                     'transition-[color,background-color,transform] duration-150 active:scale-[0.97] touch-manipulation',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70',
                     active ? 'text-accent bg-elevated/70' : 'text-ink-3 hover:text-ink-2',
                   ].join(' ')}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-6 rounded-full bg-accent"
-                    />
-                  )}
                   <Icon className="h-[18px] w-[18px]" strokeWidth={1.45} aria-hidden="true" />
                   <span className="text-[11px] font-medium leading-[1.4]">{label}</span>
                 </button>
@@ -352,18 +374,6 @@ export default function App() {
         </nav>
 
         {/* Content-Retaining Bottom Sheets & Undo Toast strictly inside phone shell */}
-        <NightPickerSheet
-          open={nightPickerOpen}
-          nights={NIGHT_RECORDS}
-          selectedNightId={night.id}
-          privacyLocked={privacyLocked}
-          onSelect={(nextId) => {
-            setSelectedNightId(nextId);
-            if (syncState === 'unworn') setSyncState('synced');
-          }}
-          onClose={() => setNightPickerOpen(false)}
-        />
-
         <MetricsExplainerSheet
           night={metricsSheetOpen ? night : null}
           privacyLocked={privacyLocked}

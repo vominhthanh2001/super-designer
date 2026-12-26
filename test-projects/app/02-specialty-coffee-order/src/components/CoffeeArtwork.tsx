@@ -298,7 +298,7 @@ const VesselIllustration: React.FC<{ vessel: VesselArtworkId }> = ({ vessel }) =
   </>
 );
 
-export const CoffeeArtwork: React.FC<CoffeeArtworkProps> = ({
+export const CoffeeArtwork: React.FC<CoffeeArtworkProps> = React.memo(({
   vessel,
   framed = 'card',
   className = '',
@@ -357,4 +357,4 @@ export const CoffeeArtwork: React.FC<CoffeeArtworkProps> = ({
       </svg>
     </div>
   );
-};
+});

@@ -15,6 +15,7 @@ import { StatusBadge } from './ui/StatusBadge';
 
 interface ChargingSessionTabProps {
   session: ActiveChargeSession | null;
+  arrivalTick?: number;
   lastStoppedSummary: { stationName: string; addedMi: number; totalUsd: number } | null;
   onChangeTarget: (target: 80 | 90 | 100) => void;
   onStopSession: () => void;
@@ -29,6 +30,7 @@ const TARGET_OPTIONS: { value: '80' | '90' | '100'; label: string }[] = [
 
 export function ChargingSessionTab({
   session,
+  arrivalTick = 0,
   lastStoppedSummary,
   onChangeTarget,
   onStopSession,
@@ -115,7 +117,14 @@ export function ChargingSessionTab({
   return (
     <div className="px-4 py-3.5 space-y-3.5">
       {/* Verdict-First Live Charging Hero */}
-      <div className="rounded-2xl border border-line-strong bg-surface p-4 shadow-card space-y-4">
+      <div className="relative overflow-hidden rounded-2xl border border-line-strong bg-surface p-4 shadow-card space-y-4">
+        {arrivalTick > 0 && (
+          <span
+            key={`session-arrival-${session.sessionCode}-${arrivalTick}`}
+            aria-hidden="true"
+            className="arrival-highlight-overlay pointer-events-none absolute inset-0 rounded-2xl bg-accent/15"
+          />
+        )}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[12.5px] font-medium text-ink-muted leading-[1.4]">
@@ -125,7 +134,11 @@ export function ChargingSessionTab({
               {formatForgivingEta(remainingMin, session.targetPercent)}
             </h2>
           </div>
-          <StatusBadge tone="ok" label={isDone ? 'Complete' : session.humanSpeedLabel} />
+          <StatusBadge
+            tone="ok"
+            label={isDone ? 'Complete' : session.humanSpeedLabel}
+            livePulse={!isDone}
+          />
         </div>
 
         {/* Big Human Battery % + Driving Range (mi) */}

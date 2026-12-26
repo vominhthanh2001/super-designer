@@ -145,7 +145,12 @@ export const MemberTab: React.FC<MemberTabProps> = ({
         </div>
 
         <div className="pt-2 border-t border-line">
-          <Button variant="secondary" fullWidth onClick={onOpenBranchPicker}>
+          <Button
+            variant="secondary"
+            fullWidth
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onOpenBranchPicker}
+          >
             Switch Alder Roasters bar
           </Button>
         </div>

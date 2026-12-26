@@ -12,6 +12,11 @@ interface OverlaySurfaceProps {
 
 const EXIT_MS = 240;
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   open,
   onClose,
@@ -33,17 +38,27 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
     if (open) {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       setMounted(true);
-      raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          setVisible(true);
+      if (prefersReducedMotion()) {
+        setVisible(true);
+      } else {
+        raf1 = window.requestAnimationFrame(() => {
+          raf2 = window.requestAnimationFrame(() => {
+            setVisible(true);
+          });
         });
-      });
+      }
     } else if (mounted) {
       setVisible(false);
-      timer = window.setTimeout(() => {
+      const exitDelay = prefersReducedMotion() ? 0 : EXIT_MS;
+      if (exitDelay === 0) {
         setMounted(false);
         previousFocusRef.current?.focus();
-      }, EXIT_MS);
+      } else {
+        timer = window.setTimeout(() => {
+          setMounted(false);
+          previousFocusRef.current?.focus();
+        }, exitDelay);
+      }
     }
 
     return () => {

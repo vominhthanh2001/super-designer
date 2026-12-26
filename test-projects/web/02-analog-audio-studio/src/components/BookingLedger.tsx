@@ -13,10 +13,16 @@ import { Collapsible } from './ui/Collapsible';
 import { Combobox, type ComboboxOption } from './ui/Combobox';
 import { PageTransition } from './ui/PageTransition';
 import { SegmentedTabs, type SegmentedTabItem } from './ui/SegmentedTabs';
+import { pulseElement } from './ui/tactileFeedback';
 
 interface BookingLedgerProps {
   isOnline: boolean;
-  onSelectPackage: (pkg: SessionPackage, preferredBranch?: 'nashville' | 'london') => void;
+  bookedSlots?: Record<string, string>;
+  onSelectPackage: (
+    pkg: SessionPackage,
+    preferredBranch?: 'nashville' | 'london',
+    triggerEl?: HTMLElement | null,
+  ) => void;
 }
 
 type FilterKey = 'all' | PackageCategory;
@@ -79,7 +85,11 @@ function AvailabilityTag({
   );
 }
 
-export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps) {
+export function BookingLedger({
+  isOnline,
+  bookedSlots = {},
+  onSelectPackage,
+}: BookingLedgerProps) {
   const [filter, setFilter] = useState<FilterKey>('all');
   const [branch, setBranch] = useState<StudioBranchId>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -184,7 +194,10 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                 key={st.id}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setBranch(isSelected ? 'all' : st.id)}
+                onClick={(event) => {
+                  pulseElement(event.currentTarget, 'detent');
+                  setBranch(isSelected ? 'all' : st.id);
+                }}
                 className={`text-left surface-panel rounded-[6px] p-5 border-l-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
                   isSelected
                     ? 'border-l-tube-bright bg-surface-elevated'
@@ -335,16 +348,28 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                         ))
                       : visiblePackages.map((pkg) => {
                           const isFull = pkg.availabilityTone === 'full';
+                          const bookedCode = bookedSlots[pkg.id];
                           return (
                             <tr
                               key={pkg.id}
-                              onClick={() => onSelectPackage(pkg, preferredBranch)}
-                              className="group cursor-pointer hover:bg-surface-hover/70 transition-colors duration-150"
+                              onClick={(event) =>
+                                onSelectPackage(pkg, preferredBranch, event.currentTarget)
+                              }
+                              className={`group cursor-pointer hover:bg-surface-hover/70 transition-colors duration-150 ${
+                                bookedCode ? 'bg-tube/[0.04]' : ''
+                              }`}
                             >
                               <td className="py-5 px-5 align-top">
-                                <p className="font-display text-base font-semibold text-ink-primary group-hover:text-tube-bright transition-colors duration-150 leading-[1.35]">
-                                  {pkg.name}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-display text-base font-semibold text-ink-primary group-hover:text-tube-bright transition-colors duration-150 leading-[1.35]">
+                                    {pkg.name}
+                                  </p>
+                                  {bookedCode && (
+                                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-[2px] bg-tube/15 border border-tube/40 text-tube-bright whitespace-nowrap">
+                                      Held · {bookedCode}
+                                    </span>
+                                  )}
+                                </div>
                                 <p className="mt-1 text-xs text-ink-muted leading-[1.5]">
                                   {pkg.branchLabel} · {pkg.durationNote}
                                 </p>
@@ -372,10 +397,10 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                                   size="sm"
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    onSelectPackage(pkg, preferredBranch);
+                                    onSelectPackage(pkg, preferredBranch, event.currentTarget);
                                   }}
                                 >
-                                  {isFull ? 'Waitlist' : 'Select'}
+                                  {bookedCode ? 'Booked' : isFull ? 'Waitlist' : 'Select'}
                                 </Button>
                               </td>
                             </tr>
@@ -407,8 +432,21 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                   ))
                 : visiblePackages.map((pkg) => {
                     const isFull = pkg.availabilityTone === 'full';
+                    const bookedCode = bookedSlots[pkg.id];
                     return (
-                      <article key={pkg.id} className="surface-card rounded-[6px] p-5 space-y-3.5">
+                      <article
+                        key={pkg.id}
+                        className={`relative surface-card rounded-[6px] p-5 space-y-3.5 overflow-hidden ${
+                          bookedCode ? 'border-tube/45' : ''
+                        }`}
+                      >
+                        {bookedCode && (
+                          <span
+                            key={`card-pulse-${bookedCode}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 bg-tube/25 relay-pulse-overlay"
+                          />
+                        )}
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="font-display text-lg font-semibold text-ink-primary leading-[1.3]">
@@ -419,8 +457,8 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                             </p>
                           </div>
                           <AvailabilityTag
-                            label={pkg.availabilityLabel}
-                            tone={pkg.availabilityTone}
+                            label={bookedCode ? `Held · ${bookedCode}` : pkg.availabilityLabel}
+                            tone={bookedCode ? 'open' : pkg.availabilityTone}
                           />
                         </div>
 
@@ -451,9 +489,11 @@ export function BookingLedger({ isOnline, onSelectPackage }: BookingLedgerProps)
                                 strokeLinejoin="miter"
                               />
                             }
-                            onClick={() => onSelectPackage(pkg, preferredBranch)}
+                            onClick={(event) =>
+                              onSelectPackage(pkg, preferredBranch, event.currentTarget)
+                            }
                           >
-                            {isFull ? 'Join Waitlist' : 'Book Session'}
+                            {bookedCode ? 'Book Another' : isFull ? 'Join Waitlist' : 'Book Session'}
                           </Button>
                         </div>
                       </article>

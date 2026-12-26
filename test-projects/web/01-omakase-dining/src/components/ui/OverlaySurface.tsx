@@ -41,10 +41,11 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       return () => window.cancelAnimationFrame(raf);
     }
     setVisible(false);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setMounted(false);
       previousFocusRef.current?.focus();
-    }, 220);
+    }, reduced ? 0 : 220);
     return () => window.clearTimeout(timer);
   }, [open]);
 
@@ -61,6 +62,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (event.defaultPrevented) return;
         event.preventDefault();
         onCloseRef.current();
         return;
@@ -113,7 +115,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
         className={[
           'overlay-panel-center relative z-10 w-full flex flex-col',
           'max-h-[90dvh] rounded-t-[14px] sm:rounded-[12px] border border-hairline-strong',
-          'bg-paper-elevated shadow-[0_24px_60px_rgba(26,24,22,0.18)] overflow-hidden',
+          'bg-paper-elevated shadow-[0_14px_32px_rgba(26,24,22,0.14)] overflow-hidden',
           maxWidthClass,
         ].join(' ')}
       >

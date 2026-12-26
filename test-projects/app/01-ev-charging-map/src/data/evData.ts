@@ -644,15 +644,32 @@ export const VEHICLE_PROFILE: VehicleProfile = {
   batteryHealthPct: 98,
 };
 
+export const PAYMENT_METHODS: { value: string; label: string; dotClass: string }[] = [
+  { value: 'Apple Pay · Chase ••4912', label: 'Apple Pay · Chase ••4912', dotClass: 'bg-accent' },
+  { value: 'Visa ••8814', label: 'Visa ••8814', dotClass: 'bg-ink-muted' },
+  { value: 'VoltWay Wallet · $42.50', label: 'VoltWay Wallet · $42.50', dotClass: 'bg-status-ok' },
+];
+
+const USD_FORMATTER = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const COMPACT_USD_FORMATTER = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
 export function formatUsd(amount: number): string {
-  const abs = Math.abs(amount).toFixed(2);
-  if (amount < 0) return `-$${abs}`;
-  return `$${abs}`;
+  return USD_FORMATTER.format(amount);
 }
 
 export function formatCompactUsd(amount: number): string {
   if (amount <= 0) return '$0';
-  return `$${Math.round(amount)}`;
+  return COMPACT_USD_FORMATTER.format(Math.round(amount));
 }
 
 export function rangeMiFromPercent(percent: number): number {

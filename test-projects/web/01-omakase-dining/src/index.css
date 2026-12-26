@@ -66,17 +66,18 @@
   scroll-margin-top: calc(var(--header-h) + 12px);
 }
 
-/* Sticky top header: opaque fallback + calibrated <= 10px WebKit-safe blur */
+/* Sticky top header: opaque archival paper on mobile (zero Edge scroll blur readback), calibrated <= 8px blur on desktop */
 .editorial-header {
-  background-color: rgba(247, 245, 240, 0.96);
-  transform: translateZ(0);
+  background-color: rgba(247, 245, 240, 0.97);
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .editorial-header {
-    background-color: rgba(247, 245, 240, 0.88);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+@media (min-width: 768px) {
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .editorial-header {
+      background-color: rgba(247, 245, 240, 0.9);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
   }
 }
 
@@ -96,7 +97,7 @@
   background-color: var(--hairline-strong);
 }
 
-/* Architectural Editorial Directional & Curtain Reveals */
+/* Architectural Editorial Directional & Curtain Reveals (all end at transform: none) */
 @keyframes ed-from-top {
   from {
     opacity: 0;
@@ -104,7 +105,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -115,7 +116,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -126,7 +127,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -137,7 +138,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -159,7 +160,7 @@
   to {
     opacity: 1;
     clip-path: inset(0 0 0 0);
-    transform: scale(1);
+    transform: none;
   }
 }
 
@@ -191,7 +192,7 @@
   animation: ed-curtain var(--dur-curtain) var(--ease-style) backwards;
 }
 
-/* Tier 2 Functional / Tab / Filter / Season crossfade (<= 4px, backwards fill -> transform: none) */
+/* Tier 2 Functional / Tab / Filter / Season crossfade (<= 4px, ends at transform: none) */
 @keyframes ed-page-settle {
   from {
     opacity: 0;
@@ -199,11 +200,12 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
-.page-transition-enter {
+.page-transition-enter,
+.page-enter {
   animation: ed-page-settle 140ms var(--ease-style) backwards;
 }
 
@@ -211,15 +213,24 @@
   animation: ed-fade 200ms var(--ease-style) backwards;
 }
 
-/* Interactive Media Card: calm in-frame optical zoom & quiet sliding cue */
-.media-card-img {
-  transform: scale(1) translateZ(0);
-  transition: transform 440ms var(--ease-style);
+/* Layout & style containment for dense cards (prevents Edge scroll invalidation spread) */
+.card-contain {
+  contain: layout style;
 }
 
-.group:hover .media-card-img,
-.group:focus-visible .media-card-img {
-  transform: scale(1.04) translateZ(0);
+/* Interactive Media Card: calm in-frame optical zoom scoped to hover-capable devices */
+.media-card-img {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .media-card-img {
+    transition: transform 420ms var(--ease-style);
+  }
+  .group:hover .media-card-img,
+  .group:focus-visible .media-card-img {
+    transform: scale(1.04);
+  }
 }
 
 .media-card-cue {
@@ -231,17 +242,50 @@
 .group:hover .media-card-cue,
 .group:focus-visible .media-card-cue {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
 .folio-card-arrow {
-  transform: translate3d(0, 0, 0);
+  transform: none;
   transition: transform 240ms var(--ease-style), color 180ms var(--ease-style);
 }
 
 .group:hover .folio-card-arrow,
 .group:focus-visible .folio-card-arrow {
   transform: translate3d(2px, -2px, 0);
+}
+
+/* GPU-scaled SVG Tasting Arc node (avoids animating SVG radius) */
+.arc-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 160ms var(--ease-style);
+}
+
+/* GPU-only WAAPI spatial feedback token */
+.spatial-flight-token {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  pointer-events: none;
+  contain: layout style;
+  will-change: transform, opacity;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: #FCFBF8;
+  border: 1px solid rgba(252, 251, 248, 0.45);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(140, 61, 40, 0.28);
 }
 
 @media (hover: none) {
@@ -420,12 +464,16 @@ button, a {
   }
   .media-card-img,
   .media-card-cue,
+  .arc-node,
   .overlay-scrim,
   .overlay-panel-center,
   .combobox-menu,
   .collapsible-body,
   .editorial-header::after {
     transition-duration: 0.01ms !important;
+  }
+  .spatial-flight-token {
+    display: none !important;
   }
   .craft-curtain-2,
   .craft-curtain-3 {

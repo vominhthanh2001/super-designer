@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, Sun, WifiOff } from 'lucide-react';
 import { Button, ButtonActionState } from './ui/Button';
 import { CopyableValue } from './ui/CopyableValue';
@@ -42,6 +42,8 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
   // Retain last non-null payload so sheet exits intact in one rigid motion
   const displayPass = useRetainedValue(pass);
   const [saveState, setSaveState] = useState<ButtonActionState>('idle');
+  const saveTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (pass) {
@@ -49,14 +51,33 @@ export const QrPassSheet: React.FC<QrPassSheetProps> = ({
     }
   }, [pass]);
 
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
   const handleSaveOffline = () => {
     if (!displayPass || saveState === 'loading') return;
-    setSaveState('loading');
-    window.setTimeout(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
       onSavedOffline(displayPass.id);
       setSaveState('success');
-      window.setTimeout(() => setSaveState('idle'), 1400);
-    }, 480);
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => setSaveState('idle'), 900);
+      return;
+    }
+    setSaveState('loading');
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      onSavedOffline(displayPass.id);
+      setSaveState('success');
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => setSaveState('idle'), 1400);
+    }, 360);
   };
 
   return (

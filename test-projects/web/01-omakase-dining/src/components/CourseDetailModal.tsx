@@ -9,7 +9,7 @@ import { useRetainedValue } from './ui/useRetainedValue';
 interface CourseDetailModalProps {
   course: CourseItem | null;
   onClose: () => void;
-  onBookFromCourse: () => void;
+  onBookFromCourse: (course: CourseItem, triggerEl?: HTMLElement | null) => void;
 }
 
 export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
@@ -39,9 +39,10 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
             <Button
               variant="primary"
               size="standard"
-              onClick={() => {
+              onClick={(e) => {
+                const triggerEl = e.currentTarget;
                 onClose();
-                onBookFromCourse();
+                onBookFromCourse(displayCourse, triggerEl);
               }}
             >
               Reserve this tasting
@@ -57,6 +58,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <img
                 src={displayCourse.image}
                 alt={displayCourse.name}
+                decoding="async"
                 style={{ objectPosition: displayCourse.objectPosition || '50% 50%' }}
                 className="h-full w-full object-cover"
               />

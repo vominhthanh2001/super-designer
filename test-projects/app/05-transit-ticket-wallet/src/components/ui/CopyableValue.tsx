@@ -65,7 +65,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
       aria-label={label ? `Copy ${label}: ${value}` : `Copy code ${value}`}
       title="Copy code"
       className={[
-        'group inline-flex items-center gap-1.5 min-h-[44px] px-0.5 py-1 bg-transparent border-0 text-left',
+        'group inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-0.5 py-1 bg-transparent border-0 text-left',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[4px]',
         tone === 'dark' ? 'text-graphite-ink' : 'text-ink',
         className,

@@ -105,6 +105,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ menu, onOpenReservatio
                 <img
                   src={MEDIA_ASSETS.heroCounter}
                   alt="Eight-seat black walnut and honed travertine counter at Kiri Counter in Portland bathed in soft morning light"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               </div>

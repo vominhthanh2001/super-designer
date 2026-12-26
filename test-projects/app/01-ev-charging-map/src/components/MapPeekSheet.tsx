@@ -8,6 +8,7 @@ import { StatusBadge } from './ui/StatusBadge';
 interface MapPeekSheetProps {
   stations: EvStation[];
   highlightedStationId: string | null;
+  pinSelectTick?: number;
   detent: MapSheetDetent;
   onDetentChange: (next: MapSheetDetent) => void;
   onSelectStation: (station: EvStation) => void;
@@ -28,6 +29,7 @@ function stationTone(station: EvStation): 'ok' | 'warn' | 'bad' {
 export function MapPeekSheet({
   stations,
   highlightedStationId,
+  pinSelectTick = 0,
   detent,
   onDetentChange,
   onSelectStation,
@@ -36,6 +38,7 @@ export function MapPeekSheet({
 }: MapPeekSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const lastHeightRef = useRef<number>(660);
   const [stageHeight, setStageHeight] = useState(660);
   const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null);
   const [animateTransition, setAnimateTransition] = useState(false);
@@ -63,9 +66,11 @@ export function MapPeekSheet({
     const parent = sheetRef.current?.parentElement;
     if (!parent) return;
     const sync = () => {
-      if (parent.clientHeight > 0) {
+      const nextH = parent.clientHeight;
+      if (nextH > 0 && nextH !== lastHeightRef.current) {
+        lastHeightRef.current = nextH;
         setAnimateTransition(false);
-        setStageHeight(parent.clientHeight);
+        setStageHeight(nextH);
       }
     };
     sync();
@@ -228,7 +233,7 @@ export function MapPeekSheet({
             aria-label={
               detent === 'full' ? 'Collapse list back to map' : 'Expand charging stations list'
             }
-            className="min-h-[44px] px-2.5 -mr-1.5 rounded-xl inline-flex items-center gap-1 text-[12.5px] font-semibold leading-[1.4] text-accent hover:bg-surface-hover transition-colors duration-150 shrink-0 tabular-nums"
+            className="min-h-[44px] min-w-[44px] px-2.5 -mr-1.5 rounded-xl inline-flex items-center justify-center gap-1 text-[12.5px] font-semibold leading-[1.4] text-accent hover:bg-surface-hover transition-colors duration-150 shrink-0 tabular-nums"
           >
             <span>
               {detent === 'peek'
@@ -303,13 +308,20 @@ export function MapPeekSheet({
                 type="button"
                 onClick={() => onSelectStation(station)}
                 className={[
-                  'w-full min-h-[76px] text-left rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3',
+                  'relative overflow-hidden w-full min-h-[76px] text-left rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3',
                   'transition-[transform,background-color,border-color] duration-150 active:scale-[0.99]',
                   isHighlighted && detent !== 'peek'
                     ? 'bg-accent-soft/45 border-accent'
                     : 'bg-canvas border-line hover:border-line-strong hover:bg-surface-hover',
                 ].join(' ')}
               >
+                {isHighlighted && pinSelectTick > 0 && (
+                  <span
+                    key={`peek-arrival-${station.id}-${pinSelectTick}`}
+                    aria-hidden="true"
+                    className="arrival-highlight-overlay pointer-events-none absolute inset-0 rounded-2xl bg-accent/15"
+                  />
+                )}
                 {/* Strictly 3 scannable human cues: (1) Station name, (2) Availability, (3) Drive + charge outcome */}
                 <div className="min-w-0 space-y-1.5">
                   <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink leading-[1.35] truncate">

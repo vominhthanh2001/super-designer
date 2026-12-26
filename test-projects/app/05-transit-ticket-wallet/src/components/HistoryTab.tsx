@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpDown,
   ChevronRight,
   Plane,
   RotateCcw,
@@ -13,12 +14,21 @@ import {
   PAST_TRIPS,
   PastTrip,
   TransitMode,
+  WEEKLY_COMMUTE_SERIES,
 } from '../data/transitData';
 import { CommuteStoryChart } from './CommuteStoryChart';
 import { Button } from './ui/Button';
+import { Combobox, ComboboxOption } from './ui/Combobox';
 import { SegmentedTabs } from './ui/SegmentedTabs';
 
 type HistoryFilter = 'all' | TransitMode;
+type HistorySort = 'recent' | 'fare' | 'distance';
+
+const SORT_OPTIONS: ComboboxOption<HistorySort>[] = [
+  { value: 'recent', label: 'Recent first', meta: 'Newest trips at top' },
+  { value: 'fare', label: 'Highest fare', meta: 'Largest expense first' },
+  { value: 'distance', label: 'Longest trip', meta: 'Most miles first' },
+];
 
 interface HistoryTabProps {
   onSelectTrip: (trip: PastTrip) => void;
@@ -33,11 +43,14 @@ function TripIcon({ mode }: { mode: TransitMode }) {
 export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [sortBy, setSortBy] = useState<HistorySort>('recent');
+  const [weekFilter, setWeekFilter] = useState<number | null>(null);
 
   const filteredTrips = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PAST_TRIPS.filter((trip) => {
+    const list = PAST_TRIPS.filter((trip) => {
       if (filter !== 'all' && trip.mode !== filter) return false;
+      if (weekFilter !== null && trip.weekIndex !== weekFilter) return false;
       if (!q) return true;
       return (
         trip.routeTitle.toLowerCase().includes(q) ||
@@ -46,12 +59,26 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
         trip.operator.toLowerCase().includes(q)
       );
     });
-  }, [query, filter]);
+    if (sortBy === 'fare') {
+      return [...list].sort((a, b) => b.fareUsd - a.fareUsd);
+    }
+    if (sortBy === 'distance') {
+      return [...list].sort((a, b) => b.distanceMi - a.distanceMi);
+    }
+    return list;
+  }, [query, filter, sortBy, weekFilter]);
+
+  const activeWeekLabel =
+    weekFilter !== null ? WEEKLY_COMMUTE_SERIES[weekFilter]?.periodTitle : null;
 
   return (
     <div className="space-y-3.5">
-      {/* Story-first consumer commute chart with 1 reference line */}
-      <CommuteStoryChart filter={filter} />
+      {/* Story-first consumer commute chart with 1 reference line & cross-filtering */}
+      <CommuteStoryChart
+        filter={filter}
+        activeWeekFilter={weekFilter}
+        onToggleWeekFilter={setWeekFilter}
+      />
 
       {/* Clean Search Input (16px text-base) */}
       <div className="relative">
@@ -93,6 +120,36 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
         ]}
       />
 
+      {/* Sort & Week Cross-Filter Row (Portaled Combobox + 44px reset chip) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[12.5px] font-semibold text-ink-secondary tabular-nums leading-[1.4] min-w-0 truncate">
+          {filteredTrips.length} {filteredTrips.length === 1 ? 'trip' : 'trips'}
+          {activeWeekLabel ? ` · ${activeWeekLabel}` : ''}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activeWeekLabel && (
+            <button
+              type="button"
+              onClick={() => setWeekFilter(null)}
+              className="h-11 min-h-[44px] min-w-[44px] px-2.5 rounded-[10px] bg-accent-soft border border-accent/35 text-[12px] font-semibold text-accent-ink inline-flex items-center gap-1 hover:bg-accent/20 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span>All wks</span>
+              <X className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+            </button>
+          )}
+          <Combobox
+            ariaLabel="Sort trip history"
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={setSortBy}
+            align="right"
+            menuMinWidth={204}
+            prefixIcon={<ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />}
+            className="w-[156px]"
+          />
+        </div>
+      </div>
+
       {/* Strict 3-Cue Resting Trip Cards */}
       {filteredTrips.length === 0 ? (
         <div className="page-settle rounded-[14px] border border-line bg-card p-6 text-center space-y-3">
@@ -108,6 +165,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onSelectTrip }) => {
             onClick={() => {
               setQuery('');
               setFilter('all');
+              setWeekFilter(null);
             }}
           >
             Show All Trips

@@ -12,12 +12,14 @@ import {
 import {
   formatAvailabilityCue,
   formatUsd,
+  PAYMENT_METHODS,
   VEHICLE_PROFILE,
   type EvStation,
   type StationConnector,
 } from '../data/evData';
 import { Button, type ButtonActionState } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
+import { Combobox } from './ui/Combobox';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { StatusBadge } from './ui/StatusBadge';
@@ -27,6 +29,8 @@ interface StationSheetProps {
   station: EvStation | null;
   isOffline: boolean;
   guestLocked: boolean;
+  paymentMethod: string;
+  onChangePaymentMethod: (method: string) => void;
   onClose: () => void;
   onStartSession: (station: EvStation, connector: StationConnector, manualCode?: string) => void;
   onOpenSecurityTab: () => void;
@@ -44,6 +48,8 @@ export function StationSheet({
   station,
   isOffline,
   guestLocked,
+  paymentMethod,
+  onChangePaymentMethod,
   onClose,
   onStartSession,
   onOpenSecurityTab,
@@ -298,6 +304,23 @@ export function StationSheet({
           </div>
         </div>
 
+        {/* Payment method selector (Portal Combobox with nested Escape isolation) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-ink leading-[1.4]">Pay with</span>
+            <span className="text-[12px] text-ink-muted leading-[1.4]">
+              {guestLocked ? 'Locked by owner' : 'Auto-pay after unplug'}
+            </span>
+          </div>
+          <Combobox
+            value={paymentMethod}
+            options={PAYMENT_METHODS}
+            onChange={onChangePaymentMethod}
+            disabled={guestLocked || isBusy}
+            ariaLabel="Payment method for this session"
+          />
+        </div>
+
         {/* Multi-stage hardware handshake progress */}
         {stage !== 'idle' && (
           <div className="rounded-xl border border-line-strong bg-canvas p-3 space-y-2.5">
@@ -335,11 +358,18 @@ export function StationSheet({
                       />
                     ) : (
                       <span
-                        className={`w-2 h-2 mx-1 rounded-full shrink-0 ${
-                          current ? 'bg-accent' : 'bg-line-strong'
-                        }`}
+                        className="relative inline-flex w-2 h-2 mx-1 shrink-0"
                         aria-hidden="true"
-                      />
+                      >
+                        {current && (
+                          <span className="live-badge-pulse absolute inset-0 rounded-full bg-accent" />
+                        )}
+                        <span
+                          className={`relative w-2 h-2 rounded-full ${
+                            current ? 'bg-accent' : 'bg-line-strong'
+                          }`}
+                        />
+                      </span>
                     )}
                     <span className={done || current ? 'font-medium text-ink' : 'text-ink-subtle'}>
                       {step.label}
@@ -391,7 +421,7 @@ export function StationSheet({
             <button
               type="button"
               onClick={() => setShowManualFallback(true)}
-              className="min-h-[44px] py-1 inline-flex items-center gap-1.5 text-[13px] font-medium leading-[1.4] text-ink-muted hover:text-accent transition-colors duration-150"
+              className="min-h-[44px] min-w-[44px] py-1 inline-flex items-center gap-1.5 text-[13px] font-medium leading-[1.4] text-ink-muted hover:text-accent transition-colors duration-150"
             >
               <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
               Enter charger code manually

@@ -15,7 +15,7 @@ export function Footer() {
             <a
               href="#top"
               aria-label="Kestrel Mastering — Back to top"
-              className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright rounded-[2px]"
             >
               <BrandLogo />
             </a>

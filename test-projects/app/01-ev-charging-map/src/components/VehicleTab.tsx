@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { CarFront, CreditCard, Fingerprint, Lock, ShieldCheck } from 'lucide-react';
-import { VEHICLE_PROFILE, type PreviewMode } from '../data/evData';
+import { PAYMENT_METHODS, VEHICLE_PROFILE } from '../data/evData';
 import { Button, type ButtonActionState } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
+import { Combobox } from './ui/Combobox';
 import { CopyableValue } from './ui/CopyableValue';
 import { SegmentedTabs } from './ui/SegmentedTabs';
 import { StatusBadge } from './ui/StatusBadge';
@@ -12,8 +13,8 @@ interface VehicleTabProps {
   onToggleFaceIdLock: () => void;
   guestMode: boolean;
   onChangeGuestMode: (isGuest: boolean) => void;
-  previewMode: PreviewMode;
-  onChangePreviewMode: (mode: PreviewMode) => void;
+  paymentMethod: string;
+  onChangePaymentMethod: (method: string) => void;
 }
 
 const ROLE_OPTIONS: { value: 'owner' | 'guest'; label: string }[] = [
@@ -26,6 +27,8 @@ export function VehicleTab({
   onToggleFaceIdLock,
   guestMode,
   onChangeGuestMode,
+  paymentMethod,
+  onChangePaymentMethod,
 }: VehicleTabProps) {
   const [unlockState, setUnlockState] = useState<ButtonActionState>('idle');
 
@@ -160,25 +163,34 @@ export function VehicleTab({
 
       {/* Default Payment & Progressive Technical Specs */}
       <div className="rounded-2xl border border-line bg-surface px-4 py-2 space-y-1">
-        <div className="flex items-center justify-between gap-2 py-2 border-b border-line">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CreditCard
-              className="w-4 h-4 text-ink-subtle shrink-0"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <div className="text-[13.5px] font-semibold text-ink leading-[1.4]">
-                {VEHICLE_PROFILE.defaultPayment}
-              </div>
-              <div className="text-[12px] text-ink-muted leading-[1.4]">
-                {isRoleLocked ? 'Payment changes locked' : 'Auto-pay after unplugging'}
+        <div className="py-2.5 border-b border-line space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CreditCard
+                className="w-4 h-4 text-ink-subtle shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-semibold text-ink leading-[1.4]">
+                  Default payment
+                </div>
+                <div className="text-[12px] text-ink-muted leading-[1.4]">
+                  {isRoleLocked ? 'Payment changes locked' : 'Auto-pay after unplugging'}
+                </div>
               </div>
             </div>
+            <StatusBadge
+              tone={isRoleLocked ? 'neutral' : 'ok'}
+              label={isRoleLocked ? 'Locked' : 'Active'}
+            />
           </div>
-          <StatusBadge
-            tone={isRoleLocked ? 'neutral' : 'ok'}
-            label={isRoleLocked ? 'Locked' : 'Active'}
+          <Combobox
+            value={paymentMethod}
+            options={PAYMENT_METHODS}
+            onChange={onChangePaymentMethod}
+            disabled={isRoleLocked}
+            ariaLabel="Default payment method"
           />
         </div>
 

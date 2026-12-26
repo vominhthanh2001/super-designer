@@ -51,10 +51,13 @@ export function OverlaySurface({
       });
     } else {
       setVisible(false);
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       timer = window.setTimeout(() => {
         setMounted(false);
         lastFocusedRef.current?.focus({ preventScroll: true });
-      }, 260);
+      }, reduced ? 0 : 260);
     }
     return () => {
       window.cancelAnimationFrame(raf);
@@ -66,6 +69,7 @@ export function OverlaySurface({
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         e.stopPropagation();
         onClose();
         return;
@@ -133,8 +137,8 @@ export function OverlaySurface({
         className={[
           'optical-sheet relative z-10 w-full bg-surface border-line-strong shadow-sheet flex flex-col focus:outline-none',
           isSheet
-            ? 'max-h-[86%] rounded-t-[24px] border-t'
-            : 'max-w-[360px] max-h-[82%] rounded-[22px] border',
+            ? 'max-h-[min(86%,calc(100dvh-24px))] rounded-t-[24px] border-t'
+            : 'max-w-[min(360px,calc(100vw-32px))] max-h-[min(82%,calc(100dvh-32px))] rounded-[22px] border',
           visible
             ? 'opacity-100 translate-y-0 scale-100'
             : isSheet
@@ -161,7 +165,7 @@ export function OverlaySurface({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-11 h-11 min-h-[44px] -mr-2 -mt-1.5 rounded-xl inline-flex items-center justify-center text-ink-muted hover:bg-surface-sub hover:text-ink transition-colors duration-150 shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -mr-2 -mt-1.5 rounded-xl inline-flex items-center justify-center text-ink-muted hover:bg-surface-sub hover:text-ink transition-colors duration-150 shrink-0"
           >
             <X className="w-5 h-5" strokeWidth={1.5} />
           </button>

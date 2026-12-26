@@ -7,6 +7,7 @@ import {
 import { HypnogramCanvas } from '../charts/HypnogramCanvas';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
+import { useRollingNumber } from '../ui/useRollingNumber';
 
 interface TodayTabProps {
   night: NightRecord;
@@ -36,6 +37,8 @@ export function TodayTab({
   onUnlockPrivacy,
 }: TodayTabProps) {
   const doneCount = habits.filter((h) => habitMap[h.id]).length;
+  const rollingScore = useRollingNumber(night.readinessScore, 340);
+  const rollingSleepMin = useRollingNumber(night.sleepDurationMin, 340);
   const markerLeft = privacyLocked ? 50 : Math.max(8, Math.min(92, night.baselinePositionPct));
   const markerColor = night.readinessTone === 'sage' ? '#5CC49E' : '#D9A45B';
 
@@ -87,7 +90,7 @@ export function TodayTab({
                 <span className="text-ink-3">••/100</span>
               ) : (
                 <>
-                  <span className="font-semibold text-ink">{night.readinessScore}</span>
+                  <span className="font-semibold text-ink">{rollingScore}</span>
                   <span className="text-ink-3">/100</span>
                 </>
               )}
@@ -96,6 +99,7 @@ export function TodayTab({
 
           <div
             className="relative h-2.5 w-full rounded-full bg-canvas border border-line"
+            style={{ containerType: 'inline-size' }}
             role="img"
             aria-label={
               privacyLocked
@@ -109,13 +113,25 @@ export function TodayTab({
               style={{ left: '36%', width: '36%' }}
               aria-hidden="true"
             />
-            {/* Today's position bead */}
+            {/* GPU-composited sliding position bead (translate3d/scale, zero layout reflow) */}
             {!privacyLocked && (
               <span
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-4 rounded-full border-[2.5px] border-elevated ring-1 ring-white/20"
-                style={{ left: `${markerLeft}%`, backgroundColor: markerColor }}
+                className="tactile-glide absolute left-0 top-1/2 flex h-4 w-4 items-center justify-center will-change-transform"
+                style={{
+                  transform: `translate3d(calc(${markerLeft}cqw - 50%), -50%, 0)`,
+                }}
                 aria-hidden="true"
-              />
+              >
+                <span
+                  key={night.id}
+                  className="tactile-beacon-pulse absolute inset-0 rounded-full"
+                  style={{ border: `1.5px solid ${markerColor}` }}
+                />
+                <span
+                  className="relative h-4 w-4 rounded-full border-[2.5px] border-elevated ring-1 ring-white/20"
+                  style={{ backgroundColor: markerColor }}
+                />
+              </span>
             )}
           </div>
 
@@ -131,7 +147,7 @@ export function TodayTab({
           <div className="pr-2 min-w-0">
             <p className="text-[11px] text-ink-3 leading-[1.4]">{night.summaryDurationLabel}</p>
             <p className="mt-0.5 font-mono text-[13.5px] font-semibold tabular-nums text-ink leading-[1.35]">
-              {privacyLocked ? '••h ••m' : formatDuration(night.sleepDurationMin)}
+              {privacyLocked ? '••h ••m' : formatDuration(rollingSleepMin)}
             </p>
           </div>
           <div className="px-2.5 min-w-0">
@@ -178,7 +194,7 @@ export function TodayTab({
             <button
               type="button"
               onClick={onGoToSleepTab}
-              className="inline-flex min-h-[44px] -my-2 -mr-2 shrink-0 items-center gap-0.5 rounded-lg px-2 text-[12px] font-medium leading-[1.4] text-accent hover:text-accent-bright transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="inline-flex min-h-[44px] min-w-[44px] -my-2 -mr-2 shrink-0 items-center gap-0.5 rounded-lg px-2 text-[12px] font-medium leading-[1.4] text-accent hover:text-accent-bright transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <span>7 Days</span>
               <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -210,7 +226,7 @@ export function TodayTab({
             type="button"
             onClick={onResetHabits}
             disabled={doneCount === 0}
-            className="inline-flex min-h-[44px] -my-1.5 -mr-1.5 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium leading-[1.4] text-ink-3 hover:text-ink disabled:opacity-40 transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="inline-flex min-h-[44px] min-w-[44px] -my-1.5 -mr-1.5 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium leading-[1.4] text-ink-3 hover:text-ink disabled:opacity-40 transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.45} aria-hidden="true" />
             <span>Reset</span>

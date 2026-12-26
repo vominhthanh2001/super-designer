@@ -24,20 +24,37 @@ export function OverlaySurface({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (open) {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       setMounted(true);
-      const raf = requestAnimationFrame(() => {
+      if (reduced) {
         setVisible(true);
         closeBtnRef.current?.focus();
+        return;
+      }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setVisible(true);
+          closeBtnRef.current?.focus();
+        });
       });
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
     }
     setVisible(false);
-    const timer = window.setTimeout(() => {
-      setMounted(false);
-      previousFocusRef.current?.focus?.();
-    }, 240);
+    const timer = window.setTimeout(
+      () => {
+        setMounted(false);
+        previousFocusRef.current?.focus?.();
+      },
+      reduced ? 0 : 240
+    );
     return () => window.clearTimeout(timer);
   }, [open]);
 

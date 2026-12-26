@@ -24,7 +24,9 @@ interface JourneyTabProps {
   activePassId: string;
   networkState: WalletNetworkState;
   biometricLocked: boolean;
-  onSelectPass: (id: string) => void;
+  arrivalPulseKey: number;
+  activePassCardRef: React.RefObject<HTMLElement>;
+  onSelectPass: (id: string, sourceRect?: DOMRect) => void;
   onUnlockBiometric: () => void;
   onOpenQr: (pass: TransitPass) => void;
   onOpenAddBooking: () => void;
@@ -43,6 +45,8 @@ export const JourneyTab: React.FC<JourneyTabProps> = ({
   activePassId,
   networkState,
   biometricLocked,
+  arrivalPulseKey,
+  activePassCardRef,
   onSelectPass,
   onUnlockBiometric,
   onOpenQr,
@@ -304,9 +308,9 @@ export const JourneyTab: React.FC<JourneyTabProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onSelectPass(item.id)}
+                onClick={(e) => onSelectPass(item.id, e.currentTarget.getBoundingClientRect())}
                 className={[
-                  'h-11 min-h-[44px] px-3 py-1.5 rounded-full border shrink-0',
+                  'h-11 min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-full border shrink-0',
                   'inline-flex items-center gap-1.5 text-[12.5px] font-semibold leading-[1.4] whitespace-nowrap',
                   'transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98]',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
@@ -327,9 +331,20 @@ export const JourneyTab: React.FC<JourneyTabProps> = ({
 
       {/* VERDICT-FIRST ANODIZED GRAPHITE BOARDING PASS */}
       <section
+        ref={activePassCardRef}
+        key={`pass-card-${pass.id}-${arrivalPulseKey}`}
         aria-label={`${pass.humanTitle} pass`}
-        className="graphite-pass rounded-[18px] p-3.5 relative overflow-hidden"
+        className={`graphite-pass rounded-[18px] p-3.5 relative overflow-hidden ${
+          arrivalPulseKey > 0 ? 'mech-pass-arrive' : ''
+        }`}
       >
+        {/* Opacity-only warm amber arrival highlight pulse */}
+        {arrivalPulseKey > 0 && (
+          <span
+            aria-hidden="true"
+            className="mech-arrival-sheen absolute inset-0 pointer-events-none bg-gradient-to-b from-[#E8A34F]/20 via-[#C97A2B]/8 to-transparent"
+          />
+        )}
         {/* Subtle metallic amber top hairline accent */}
         <span
           className="metallic-amber-hairline absolute inset-x-0 top-0 h-[2px] pointer-events-none"

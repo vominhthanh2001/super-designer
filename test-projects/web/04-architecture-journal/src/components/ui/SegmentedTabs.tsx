@@ -52,7 +52,7 @@ export function SegmentedTabs<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`inline-flex min-h-[44px] sm:min-h-[34px] h-full items-center justify-center px-3 py-1.5 text-sm sm:text-xs font-medium leading-[1.42] whitespace-nowrap transition-colors duration-150 ${
+            className={`inline-flex min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-[34px] h-full items-center justify-center px-3 py-1.5 text-sm sm:text-xs font-medium leading-[1.42] whitespace-nowrap transition-colors duration-150 active:scale-[0.98] ${
               active
                 ? 'bg-ink-primary text-paper-mount'
                 : 'bg-paper-mount text-ink-secondary hover:bg-paper-folio hover:text-ink-primary'

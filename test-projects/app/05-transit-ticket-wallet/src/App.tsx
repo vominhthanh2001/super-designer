@@ -23,6 +23,7 @@ import { WalletTab } from './components/WalletTab';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { Button } from './components/ui/Button';
 import { PageTransition } from './components/ui/PageTransition';
+import { PassFlightPacket, SpatialPassFlight } from './components/ui/SpatialPassFlight';
 import { ToastHost, ToastNotice } from './components/ui/ToastHost';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 
@@ -70,10 +71,63 @@ export const App: React.FC = () => {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [toast, setToast] = useState<ToastNotice | null>(null);
 
+  const [flights, setFlights] = useState<PassFlightPacket[]>([]);
+  const [arrivalPulseKey, setArrivalPulseKey] = useState(0);
+  const [newlyArrivedPassId, setNewlyArrivedPassId] = useState<string | null>(null);
+  const [passesBadgePulse, setPassesBadgePulse] = useState(0);
+  const [walletBadgePulse, setWalletBadgePulse] = useState(0);
+
   const [phoneShellEl, setPhoneShellEl] = useState<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLElement>(null);
+  const passesNavRef = useRef<HTMLButtonElement>(null);
+  const walletNavRef = useRef<HTMLButtonElement>(null);
+  const activePassCardRef = useRef<HTMLElement>(null);
+  const walletStackRef = useRef<HTMLDivElement>(null);
+  const addPassBtnRef = useRef<HTMLButtonElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   useSmoothScroll(scrollContainerRef);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const launchPassFlight = useCallback(
+    (
+      pass: Pick<TransitPass, 'mode' | 'routeCode'>,
+      sourceRect: DOMRect | undefined,
+      targetEl: HTMLElement | null
+    ) => {
+      if (!targetEl) return;
+      const fallbackSrc =
+        sourceRect ?? addPassBtnRef.current?.getBoundingClientRect();
+      if (!fallbackSrc) return;
+      const targetRect = targetEl.getBoundingClientRect();
+      const id = `flt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setFlights((prev) => [
+        ...prev,
+        {
+          id,
+          mode: pass.mode,
+          label: pass.routeCode,
+          fromX: fallbackSrc.left + fallbackSrc.width * 0.5,
+          fromY: fallbackSrc.top + fallbackSrc.height * 0.5,
+          toX: targetRect.left + targetRect.width * 0.5,
+          toY:
+            targetEl === activePassCardRef.current
+              ? targetRect.top + Math.min(72, targetRect.height * 0.35)
+              : targetRect.top + targetRect.height * 0.45,
+        },
+      ]);
+    },
+    []
+  );
+
+  const handleFlightComplete = useCallback((id: string) => {
+    setFlights((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   useEffect(() => {
     const handleOnline = () => setIsDeviceOnline(true);
@@ -106,13 +160,32 @@ export const App: React.FC = () => {
   );
 
   const handleSelectPass = useCallback(
-    (id: string, jumpToJourney = false) => {
+    (id: string, jumpToJourney = false, sourceRect?: DOMRect) => {
+      const targetPass = passes.find((p) => p.id === id);
+      const isChanging = id !== activePassId || jumpToJourney;
       setActivePassId(id);
-      if (jumpToJourney) {
+
+      if (isChanging && targetPass) {
+        setNewlyArrivedPassId(id);
+        setArrivalPulseKey((n) => n + 1);
+        setPassesBadgePulse((n) => n + 1);
+        setWalletBadgePulse((n) => n + 1);
+
+        if (jumpToJourney) {
+          launchPassFlight(targetPass, sourceRect, passesNavRef.current);
+          handleTabChange('journey');
+        } else {
+          launchPassFlight(
+            targetPass,
+            sourceRect,
+            activePassCardRef.current ?? walletNavRef.current
+          );
+        }
+      } else if (jumpToJourney) {
         handleTabChange('journey');
       }
     },
-    [handleTabChange]
+    [passes, activePassId, handleTabChange, launchPassFlight]
   );
 
   const handleOpenTransitQr = useCallback(
@@ -127,11 +200,38 @@ export const App: React.FC = () => {
     setQrPass((curr) => (curr && curr.id === id ? { ...curr, offlineReady: true } : curr));
   }, []);
 
-  const handleAddPass = useCallback((newPass: TransitPass) => {
-    setPasses((prev) => [newPass, ...prev]);
-    setActivePassId(newPass.id);
-    setSavedOfflineIds((prev) => ({ ...prev, [newPass.id]: true }));
-  }, []);
+  const handleAddPass = useCallback(
+    (newPass: TransitPass, sourceRect?: DOMRect) => {
+      const prevActiveId = activePassId;
+      setPasses((prev) => [newPass, ...prev]);
+      setActivePassId(newPass.id);
+      setSavedOfflineIds((prev) => ({ ...prev, [newPass.id]: true }));
+      setNewlyArrivedPassId(newPass.id);
+      setArrivalPulseKey((n) => n + 1);
+      setWalletBadgePulse((n) => n + 1);
+      setPassesBadgePulse((n) => n + 1);
+
+      const receiverEl =
+        activeTab === 'wallet' && walletStackRef.current
+          ? walletStackRef.current
+          : walletNavRef.current;
+      launchPassFlight(newPass, sourceRect, receiverEl);
+
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      setToast({
+        id: `added-${newPass.id}`,
+        message: `Added ${newPass.shortChipLabel} (${newPass.pnr}) to Wallet`,
+        undoLabel: 'Undo',
+        onUndo: () => {
+          setPasses((prev) => prev.filter((p) => p.id !== newPass.id));
+          setActivePassId(prevActiveId);
+          setWalletBadgePulse((n) => n + 1);
+        },
+      });
+      toastTimerRef.current = window.setTimeout(() => setToast(null), 5000);
+    },
+    [activePassId, activeTab, launchPassFlight]
+  );
 
   const handleRestoreDefaults = useCallback(() => {
     setPasses(INITIAL_PASSES);
@@ -188,6 +288,7 @@ export const App: React.FC = () => {
             )}
 
             <Button
+              ref={addPassBtnRef}
               variant="secondary"
               icon={<Plus className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />}
               onClick={() => setAddSheetOpen(true)}
@@ -218,7 +319,9 @@ export const App: React.FC = () => {
                   activePassId={activePassId}
                   networkState={networkState}
                   biometricLocked={biometricLocked}
-                  onSelectPass={(id) => handleSelectPass(id, false)}
+                  arrivalPulseKey={arrivalPulseKey}
+                  activePassCardRef={activePassCardRef}
+                  onSelectPass={(id, rect) => handleSelectPass(id, false, rect)}
                   onUnlockBiometric={() => setBiometricLocked(false)}
                   onOpenQr={handleOpenTransitQr}
                   onOpenAddBooking={() => setAddSheetOpen(true)}
@@ -235,6 +338,9 @@ export const App: React.FC = () => {
                   passes={passes}
                   activePassId={activePassId}
                   biometricLocked={biometricLocked}
+                  newlyArrivedPassId={newlyArrivedPassId}
+                  arrivalPulseKey={arrivalPulseKey}
+                  passStackRef={walletStackRef}
                   onToggleBiometric={setBiometricLocked}
                   onSelectPass={handleSelectPass}
                   onOpenQr={handleOpenTransitQr}
@@ -253,14 +359,38 @@ export const App: React.FC = () => {
           <div className="grid grid-cols-4 gap-1">
             {navItems.map((item) => {
               const active = activeTab === item.key;
+              const isPassesTab = item.key === 'journey';
+              const isWalletTab = item.key === 'wallet';
+              const badgeText = isWalletTab
+                ? String(passes.length)
+                : isPassesTab && activePass
+                ? activePass.mode === 'flight'
+                  ? 'AIR'
+                  : activePass.mode === 'metro'
+                  ? 'M1'
+                  : 'RL'
+                : null;
+              const pulseKey = isWalletTab
+                ? walletBadgePulse
+                : isPassesTab
+                ? passesBadgePulse
+                : 0;
               return (
                 <button
                   key={item.key}
+                  ref={isPassesTab ? passesNavRef : isWalletTab ? walletNavRef : undefined}
                   type="button"
                   aria-current={active ? 'page' : undefined}
+                  aria-label={
+                    isWalletTab
+                      ? `Wallet, ${passes.length} saved passes`
+                      : isPassesTab && activePass
+                      ? `Passes, active ${activePass.shortChipLabel}`
+                      : item.label
+                  }
                   onClick={() => handleTabChange(item.key)}
                   className={[
-                    'relative min-h-[48px] px-1 py-1.5 rounded-[10px]',
+                    'relative min-h-[48px] min-w-[44px] px-1 py-1.5 rounded-[10px]',
                     'flex flex-col items-center justify-center gap-0.5',
                     'transition-[background-color,color,transform] duration-150 active:scale-[0.97]',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
@@ -279,6 +409,22 @@ export const App: React.FC = () => {
                   <span className="text-[11.5px] leading-[1.35] whitespace-nowrap">
                     {item.label}
                   </span>
+                  {badgeText !== null && (
+                    <span
+                      key={`${item.key}-badge-${pulseKey}`}
+                      aria-hidden="true"
+                      className={[
+                        'pointer-events-none absolute top-1 left-[calc(50%+10px)] min-w-[18px] h-[16px] px-1 rounded-full',
+                        'inline-flex items-center justify-center font-mono text-[9.5px] font-bold leading-none tabular-nums',
+                        active
+                          ? 'bg-graphite text-accent-bright border border-white/15'
+                          : 'bg-accent text-[#12151A]',
+                        pulseKey > 0 ? 'mech-badge-pop' : '',
+                      ].join(' ')}
+                    >
+                      {badgeText}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -313,6 +459,9 @@ export const App: React.FC = () => {
           onRestoreDefaults={handleRestoreDefaults}
           showRestoreOption={passes.length < INITIAL_PASSES.length}
         />
+
+        {/* GPU ACTION-TO-TARGET PASS FLIGHT LAYER */}
+        <SpatialPassFlight flights={flights} onComplete={handleFlightComplete} />
       </div>
     </div>
   );

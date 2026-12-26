@@ -22,8 +22,11 @@ interface WalletTabProps {
   passes: TransitPass[];
   activePassId: string;
   biometricLocked: boolean;
+  newlyArrivedPassId: string | null;
+  arrivalPulseKey: number;
+  passStackRef: React.RefObject<HTMLDivElement>;
   onToggleBiometric: (locked: boolean) => void;
-  onSelectPass: (id: string, jumpToJourney?: boolean) => void;
+  onSelectPass: (id: string, jumpToJourney?: boolean, sourceRect?: DOMRect) => void;
   onOpenQr: (pass: TransitPass) => void;
   onOpenAddBooking: () => void;
 }
@@ -38,6 +41,9 @@ export const WalletTab: React.FC<WalletTabProps> = ({
   passes,
   activePassId,
   biometricLocked,
+  newlyArrivedPassId,
+  arrivalPulseKey,
+  passStackRef,
   onToggleBiometric,
   onSelectPass,
   onOpenQr,
@@ -71,19 +77,27 @@ export const WalletTab: React.FC<WalletTabProps> = ({
             </Button>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div ref={passStackRef} className="space-y-2.5">
             {passes.map((pass) => {
               const isSelected = pass.id === activePassId;
+              const isFreshArrival = arrivalPulseKey > 0 && pass.id === newlyArrivedPassId;
               return (
                 <div
-                  key={pass.id}
+                  key={`${pass.id}-${isFreshArrival ? arrivalPulseKey : 0}`}
                   className={[
                     'rounded-[16px] p-3.5 relative overflow-hidden transition-[border-color,background-color] duration-150',
                     isSelected
                       ? 'graphite-pass'
                       : 'bg-card border border-line-strong shadow-card text-ink',
+                    isFreshArrival ? 'mech-pass-arrive' : '',
                   ].join(' ')}
                 >
+                  {isFreshArrival && (
+                    <span
+                      aria-hidden="true"
+                      className="mech-arrival-sheen absolute inset-0 pointer-events-none bg-gradient-to-r from-[#E8A34F]/22 via-[#C97A2B]/10 to-transparent"
+                    />
+                  )}
                   {isSelected && (
                     <span
                       className="metallic-amber-hairline absolute inset-x-0 top-0 h-[2px] pointer-events-none"
@@ -94,7 +108,9 @@ export const WalletTab: React.FC<WalletTabProps> = ({
                     {/* Tappable main area jumps straight to the pass in Passes tab */}
                     <button
                       type="button"
-                      onClick={() => onSelectPass(pass.id, true)}
+                      onClick={(e) =>
+                        onSelectPass(pass.id, true, e.currentTarget.getBoundingClientRect())
+                      }
                       className="flex items-start gap-2.5 text-left min-w-0 flex-1 min-h-[48px] py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[8px]"
                     >
                       <span

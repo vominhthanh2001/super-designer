@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { ArchivalPlate, PLATES } from '../data/journalData';
+import { ArrowRight, Bookmark, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArchivalPlate, PlateId, PLATES } from '../data/journalData';
 import { Button } from './ui/Button';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { useRetainedValue } from './ui/useRetainedValue';
@@ -10,6 +10,8 @@ interface PlateLightboxModalProps {
   plate: ArchivalPlate | null;
   onClose: () => void;
   onSelectPlate: (plate: ArchivalPlate) => void;
+  savedPlateIds: PlateId[];
+  onToggleSavePlate: (plate: ArchivalPlate, triggerEl: HTMLElement) => void;
 }
 
 /**
@@ -22,8 +24,11 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
   plate,
   onClose,
   onSelectPlate,
+  savedPlateIds,
+  onToggleSavePlate,
 }) => {
   const displayPlate = useRetainedValue(plate);
+  const isSaved = displayPlate ? savedPlateIds.includes(displayPlate.id) : false;
   const currentIndex = displayPlate
     ? PLATES.findIndex((item) => item.id === displayPlate.id)
     : 0;
@@ -190,15 +195,34 @@ export const PlateLightboxModal: React.FC<PlateLightboxModalProps> = ({
                 </div>
               </dl>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleJumpChapter(displayPlate.relatedChapterId)}
-                  className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 text-sm font-medium leading-[1.4] text-laterite hover:text-laterite-hover transition-colors duration-150"
-                >
-                  <span>{displayPlate.relatedChapterLabel}</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="secondary"
+                    size="compact"
+                    onClick={(e) => onToggleSavePlate(displayPlate, e.currentTarget)}
+                    aria-pressed={isSaved}
+                    icon={
+                      <Bookmark
+                        className={`h-3.5 w-3.5 ${
+                          isSaved ? 'fill-laterite text-laterite' : 'text-ink-primary'
+                        }`}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    {isSaved ? 'Saved to Folio' : 'Save Plate'}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpChapter(displayPlate.relatedChapterId)}
+                    className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 text-sm font-medium leading-[1.4] text-laterite hover:text-laterite-hover transition-colors duration-150"
+                  >
+                    <span>{displayPlate.relatedChapterLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                </div>
                 <span className="hidden sm:inline tabular-mono text-[11px] text-ink-muted">
                   ← / → switch plate
                 </span>

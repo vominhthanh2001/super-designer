@@ -7,6 +7,7 @@ import type {
 } from '../types';
 
 export const BLENDED_RATE_USD = 0.21;
+export const LIVE_COMFORT_CAP_USD_PER_HR = 0.75;
 
 export const ROOM_LABELS: Record<RoomId, string> = {
   living: 'Living Room',
@@ -173,7 +174,21 @@ export function getClimateComfortWord(tempF: number, humidityPct: number): strin
 }
 
 export function formatUsd(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+  return `$${amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function formatLiveHourlyUsd(usdPerHr: number): string {
+  const safe = Math.max(0, usdPerHr);
+  return `${formatUsd(safe)}/hr`;
+}
+
+export function formatSignedHourlyDelta(deltaUsdPerHr: number): string {
+  const sign = deltaUsdPerHr < 0 ? '-' : '+';
+  const abs = Math.abs(deltaUsdPerHr);
+  return `${sign}${formatUsd(abs)}/hr`;
 }
 
 export function formatApproxHourlyUsd(watts: number): string {

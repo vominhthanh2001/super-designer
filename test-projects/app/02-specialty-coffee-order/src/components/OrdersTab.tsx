@@ -19,7 +19,7 @@ interface OrdersTabProps {
   onAdvanceOrderStep: () => void;
   onCompleteActiveOrder: () => void;
   onStartNewOrder: () => void;
-  onReorderPast: (order: PastOrder) => void;
+  onReorderPast: (order: PastOrder, triggerEl?: HTMLElement | null) => void;
 }
 
 const PROGRESS_STEPS = [
@@ -392,7 +392,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                         variant="ghost"
                         size="sm"
                         leadingIcon={<RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                        onClick={() => onReorderPast(order)}
+                        onClick={(e) => onReorderPast(order, e.currentTarget)}
                       >
                         Reorder to bag
                       </Button>

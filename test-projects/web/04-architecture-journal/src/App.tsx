@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { ArchitecturalGallerySection } from './components/ArchitecturalGallerySection';
 import { ColophonFooter } from './components/ColophonFooter';
@@ -7,8 +7,10 @@ import { EditorialMasthead } from './components/EditorialMasthead';
 import { EssayWorkspace } from './components/EssayWorkspace';
 import { MaterialIndexSection } from './components/MaterialIndexSection';
 import { PlateLightboxModal } from './components/PlateLightboxModal';
+import { SavedFolioSheet } from './components/SavedFolioSheet';
 import { Button } from './components/ui/Button';
 import { PageTransition } from './components/ui/PageTransition';
+import { SpatialFlightItem, SpatialFlightLayer } from './components/ui/SpatialFlightLayer';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 import {
   ArchivalPlate,
@@ -16,8 +18,25 @@ import {
   FontScaleMode,
   ISSUES,
   IssueId,
+  PlateId,
   PLATES,
 } from './data/journalData';
+
+const SAVED_PLATES_KEY = 'monolith-saved-plates-v1';
+
+function loadSavedPlates(): PlateId[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_PLATES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid = new Set<string>(PLATES.map((p) => p.id));
+    return parsed.filter((id): id is PlateId => typeof id === 'string' && valid.has(id));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Geometry-matched CoverSpread loading skeleton using GPU translateX shimmer.
@@ -78,10 +97,29 @@ export const App: React.FC = () => {
   const [fontScale, setFontScale] = useState<FontScaleMode>('standard');
   const [selectedPlate, setSelectedPlate] = useState<ArchivalPlate | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string>('chapter-1');
+  const [savedPlateIds, setSavedPlateIds] = useState<PlateId[]>(loadSavedPlates);
+  const [folioOpen, setFolioOpen] = useState(false);
+  const [flights, setFlights] = useState<SpatialFlightItem[]>([]);
+  const [folioPulseActive, setFolioPulseActive] = useState(false);
+  const [lastArrivedPlateId, setLastArrivedPlateId] = useState<PlateId | null>(null);
+  const [undoPlate, setUndoPlate] = useState<ArchivalPlate | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
+
   const issueTimerRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const desktopFolioRef = useRef<HTMLButtonElement | null>(null);
+  const mobileFolioRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SAVED_PLATES_KEY, JSON.stringify(savedPlateIds));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [savedPlateIds]);
 
   useEffect(() => {
     const goOffline = () => setIsOffline(true);
@@ -96,9 +134,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     return () => {
-      if (issueTimerRef.current !== null) {
-        window.clearTimeout(issueTimerRef.current);
-      }
+      if (issueTimerRef.current !== null) window.clearTimeout(issueTimerRef.current);
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+      if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
     };
   }, []);
 
@@ -141,6 +179,118 @@ export const App: React.FC = () => {
     };
   }, [activeIssueId, issueLoading]);
 
+  const triggerFolioPulse = useCallback(() => {
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current);
+    }
+    setFolioPulseActive(false);
+    window.requestAnimationFrame(() => {
+      setFolioPulseActive(true);
+      pulseTimerRef.current = window.setTimeout(() => {
+        setFolioPulseActive(false);
+        pulseTimerRef.current = null;
+      }, 320);
+    });
+  }, []);
+
+  const queueUndo = useCallback((plate: ArchivalPlate) => {
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+    }
+    setUndoPlate(plate);
+    undoTimerRef.current = window.setTimeout(() => {
+      setUndoPlate(null);
+      undoTimerRef.current = null;
+    }, 5500);
+  }, []);
+
+  const handleToggleSavePlate = useCallback(
+    (plate: ArchivalPlate, triggerEl: HTMLElement) => {
+      const alreadySaved = savedPlateIds.includes(plate.id);
+      if (alreadySaved) {
+        setSavedPlateIds((prev) => prev.filter((id) => id !== plate.id));
+        queueUndo(plate);
+        return;
+      }
+
+      if (undoPlate?.id === plate.id) {
+        if (undoTimerRef.current !== null) {
+          window.clearTimeout(undoTimerRef.current);
+          undoTimerRef.current = null;
+        }
+        setUndoPlate(null);
+      }
+
+      setSavedPlateIds((prev) => (prev.includes(plate.id) ? prev : [...prev, plate.id]));
+      setLastArrivedPlateId(plate.id);
+
+      const desktopRect = desktopFolioRef.current?.getBoundingClientRect();
+      const mobileRect = mobileFolioRef.current?.getBoundingClientRect();
+      const targetRect =
+        desktopRect && desktopRect.width > 0
+          ? desktopRect
+          : mobileRect && mobileRect.width > 0
+            ? mobileRect
+            : null;
+      const fromRect = triggerEl.getBoundingClientRect();
+
+      if (targetRect && fromRect.width > 0) {
+        const flightId = `${plate.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setFlights((prev) => [
+          ...prev,
+          {
+            id: flightId,
+            label: plate.number.replace('Plate ', 'P.'),
+            fromX: fromRect.left + fromRect.width / 2,
+            fromY: fromRect.top + fromRect.height / 2,
+            toX: targetRect.left + targetRect.width / 2,
+            toY: targetRect.top + targetRect.height / 2,
+          },
+        ]);
+      } else {
+        triggerFolioPulse();
+      }
+    },
+    [savedPlateIds, undoPlate, queueUndo, triggerFolioPulse]
+  );
+
+  const handleFlightArrive = useCallback(
+    (flightId: string) => {
+      setFlights((prev) => prev.filter((item) => item.id !== flightId));
+      triggerFolioPulse();
+    },
+    [triggerFolioPulse]
+  );
+
+  const handleRemoveFromFolio = useCallback(
+    (plate: ArchivalPlate) => {
+      setSavedPlateIds((prev) => prev.filter((id) => id !== plate.id));
+      queueUndo(plate);
+    },
+    [queueUndo]
+  );
+
+  const handleUndoRemove = useCallback(() => {
+    if (!undoPlate) return;
+    const restored = undoPlate;
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoPlate(null);
+    setSavedPlateIds((prev) => (prev.includes(restored.id) ? prev : [...prev, restored.id]));
+    setLastArrivedPlateId(restored.id);
+    triggerFolioPulse();
+  }, [undoPlate, triggerFolioPulse]);
+
+  const handleDismissUndo = useCallback(() => {
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoPlate(null);
+  }, []);
+
   const handleIssueChange = (nextId: IssueId) => {
     if (nextId === activeIssueId) return;
     if (issueTimerRef.current !== null) {
@@ -157,6 +307,7 @@ export const App: React.FC = () => {
   const activeIssue = ISSUES.find((item) => item.id === activeIssueId) ?? ISSUES[0];
   const coverPlate =
     PLATES.find((item) => item.id === activeIssue.coverPlateId) ?? PLATES[0];
+  const savedPlates = PLATES.filter((plate) => savedPlateIds.includes(plate.id));
 
   return (
     <div
@@ -171,6 +322,11 @@ export const App: React.FC = () => {
         fontScale={fontScale}
         onFontScaleChange={setFontScale}
         activeSectionId={activeSectionId}
+        savedCount={savedPlates.length}
+        folioPulseActive={folioPulseActive}
+        onOpenFolio={() => setFolioOpen(true)}
+        desktopFolioRef={desktopFolioRef}
+        mobileFolioRef={mobileFolioRef}
       />
 
       {isOffline && (
@@ -204,6 +360,8 @@ export const App: React.FC = () => {
               issue={activeIssue}
               coverPlate={coverPlate}
               onInspectPlate={setSelectedPlate}
+              isCoverSaved={savedPlateIds.includes(coverPlate.id)}
+              onToggleSavePlate={handleToggleSavePlate}
               onReturnToCurrentIssue={() => handleIssueChange('issue-14')}
             />
           </PageTransition>
@@ -213,9 +371,15 @@ export const App: React.FC = () => {
           fontScale={fontScale}
           activeSectionId={activeSectionId}
           onInspectPlate={setSelectedPlate}
+          savedPlateIds={savedPlateIds}
+          onToggleSavePlate={handleToggleSavePlate}
         />
 
-        <ArchitecturalGallerySection onInspectPlate={setSelectedPlate} />
+        <ArchitecturalGallerySection
+          onInspectPlate={setSelectedPlate}
+          savedPlateIds={savedPlateIds}
+          onToggleSavePlate={handleToggleSavePlate}
+        />
 
         <MaterialIndexSection activeIssue={activeIssue} />
       </main>
@@ -226,7 +390,23 @@ export const App: React.FC = () => {
         plate={selectedPlate}
         onClose={() => setSelectedPlate(null)}
         onSelectPlate={setSelectedPlate}
+        savedPlateIds={savedPlateIds}
+        onToggleSavePlate={handleToggleSavePlate}
       />
+
+      <SavedFolioSheet
+        open={folioOpen}
+        onClose={() => setFolioOpen(false)}
+        savedPlates={savedPlates}
+        lastArrivedPlateId={lastArrivedPlateId}
+        onInspectPlate={setSelectedPlate}
+        onRemovePlate={handleRemoveFromFolio}
+        undoPlate={undoPlate}
+        onUndoRemove={handleUndoRemove}
+        onDismissUndo={handleDismissUndo}
+      />
+
+      <SpatialFlightLayer flights={flights} onArrive={handleFlightArrive} />
     </div>
   );
 };

@@ -10,10 +10,11 @@ import { useToneAudition } from '../hooks/useToneAudition';
 import { Button } from './ui/Button';
 import { RevealRegion } from './ui/RevealRegion';
 import { SegmentedTabs, type SegmentedTabItem } from './ui/SegmentedTabs';
+import { prefersReducedMotion, pulseElement } from './ui/tactileFeedback';
 
 interface HeroConsoleProps {
   selectedFormat: MasteringFormatId;
-  onOpenBooking: () => void;
+  onOpenBooking: (triggerEl?: HTMLElement | null) => void;
 }
 
 interface EqBands {
@@ -119,6 +120,10 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const hoverNormRef = useRef<number | null>(null);
+  const meterDeckRef = useRef<HTMLDivElement>(null);
+  const verdictBarRef = useRef<HTMLDivElement>(null);
+  const hasMountedRef = useRef(false);
+  const [relayPulseSeq, setRelayPulseSeq] = useState(0);
 
   const audition = useToneAudition({
     lowDb: eq.low,
@@ -187,14 +192,93 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
 
     return {
       verdict,
-      lufs: `${lufs.toFixed(1)} LUFS`,
+      lufsVal: lufs,
+      phaseVal: phase,
+      thdVal: thd,
       lufsMeaning,
-      phase: `+${phase.toFixed(2)} CORR`,
       phaseMeaning,
-      thd: `${thd.toFixed(2)}% THD`,
       thdMeaning,
     };
   }, [activeFormat, activeMode, eq, modeId, selectedFormat]);
+
+  // Smooth rolling LUFS / CORR / THD numeric readouts synchronized with analog meter response
+  const [displayMeters, setDisplayMeters] = useState({
+    lufs: liveReadout.lufsVal,
+    phase: liveReadout.phaseVal,
+    thd: liveReadout.thdVal,
+  });
+  const meterCurrentRef = useRef({
+    lufs: liveReadout.lufsVal,
+    phase: liveReadout.phaseVal,
+    thd: liveReadout.thdVal,
+  });
+  const meterRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (meterRafRef.current !== null) {
+      window.cancelAnimationFrame(meterRafRef.current);
+      meterRafRef.current = null;
+    }
+
+    const target = {
+      lufs: liveReadout.lufsVal,
+      phase: liveReadout.phaseVal,
+      thd: liveReadout.thdVal,
+    };
+
+    if (prefersReducedMotion()) {
+      meterCurrentRef.current = target;
+      setDisplayMeters(target);
+      return;
+    }
+
+    const start = { ...meterCurrentRef.current };
+    const startTime = performance.now();
+    const duration = 260;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const next = {
+        lufs: start.lufs + (target.lufs - start.lufs) * ease,
+        phase: start.phase + (target.phase - start.phase) * ease,
+        thd: start.thd + (target.thd - start.thd) * ease,
+      };
+      meterCurrentRef.current = next;
+      setDisplayMeters(next);
+
+      if (t < 1) {
+        meterRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        meterCurrentRef.current = target;
+        setDisplayMeters(target);
+        meterRafRef.current = null;
+      }
+    };
+
+    meterRafRef.current = window.requestAnimationFrame(step);
+    return () => {
+      if (meterRafRef.current !== null) {
+        window.cancelAnimationFrame(meterRafRef.current);
+        meterRafRef.current = null;
+      }
+    };
+  }, [liveReadout.lufsVal, liveReadout.phaseVal, liveReadout.thdVal]);
+
+  // Tactile WAAPI relay pulse when circuit voicing or target release format changes
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    setRelayPulseSeq((seq) => seq + 1);
+    pulseElement(verdictBarRef.current, 'meter');
+    pulseElement(meterDeckRef.current, 'meter');
+  }, [modeId, selectedFormat]);
+
+  const lufsRatio = Math.max(0.12, Math.min(1, (displayMeters.lufs + 20) / 11));
+  const phaseRatio = Math.max(0.15, Math.min(1, (displayMeters.phase - 0.78) / 0.22));
+  const thdRatio = Math.max(0.08, Math.min(1, displayMeters.thd / 0.52));
 
   const targetState = useMemo<CanvasAnimState>(() => {
     const energyBias = (eq.low * 0.35 + eq.mid * 0.4 + eq.high * 0.25) * 0.04;
@@ -228,7 +312,7 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
     const { width, height } = sizeRef.current;
     if (width < 10 || height < 10) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const backingW = Math.round(width * dpr);
     const backingH = Math.round(height * dpr);
     if (canvas.width !== backingW || canvas.height !== backingH) {
@@ -723,12 +807,16 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
 
             {/* Action strip with exact height parity */}
             <div className="flex flex-wrap items-center gap-3 pt-0.5">
-              <Button variant="primary" size="md" onClick={onOpenBooking}>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={(event) => onOpenBooking(event.currentTarget)}
+              >
                 Book a Session
               </Button>
               <a
                 href="#signal-chain"
-                className="h-11 sm:h-9 px-4 rounded-[4px] inline-flex items-center gap-2 text-sm font-medium leading-[1.4] py-1.5 text-ink-secondary bg-surface-elevated border border-[rgba(255,255,255,0.1)] hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
+                className="min-h-[44px] min-w-[44px] h-11 sm:min-h-0 sm:min-w-0 sm:h-9 px-4 rounded-[4px] inline-flex items-center gap-2 text-sm font-medium leading-[1.4] py-1.5 text-ink-secondary bg-surface-elevated border border-[rgba(255,255,255,0.1)] hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
               >
                 <span>Signal Chain</span>
                 <ArrowDown
@@ -756,7 +844,17 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
               />
 
               {/* Verdict-first chart header + unobstructed reference band legend */}
-              <div className="px-5 sm:px-6 py-4 border-b border-[rgba(255,255,255,0.09)] bg-surface-elevated/70 space-y-2">
+              <div
+                ref={verdictBarRef}
+                className="relative px-5 sm:px-6 py-4 border-b border-[rgba(255,255,255,0.09)] bg-surface-elevated/70 space-y-2 overflow-hidden"
+              >
+                {relayPulseSeq > 0 && (
+                  <span
+                    key={`verdict-pulse-${relayPulseSeq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-tube/35 relay-pulse-overlay"
+                  />
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2">
                     <span
@@ -799,16 +897,37 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                 />
               </div>
 
-              {/* Calibrated bottom metric strip with airy vertical rhythm, hairline dividers & 1-line musical subtitles */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(255,255,255,0.09)] border-t border-[rgba(255,255,255,0.1)] bg-surface-primary">
+              {/* Calibrated bottom metric strip with rolling readouts & GPU analog runway meters */}
+              <div
+                ref={meterDeckRef}
+                className="relative grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(255,255,255,0.09)] border-t border-[rgba(255,255,255,0.1)] bg-surface-primary overflow-hidden"
+              >
+                {relayPulseSeq > 0 && (
+                  <span
+                    key={`meter-pulse-${relayPulseSeq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-tube/25 relay-pulse-overlay"
+                  />
+                )}
                 <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
-                  <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
-                      Output Loudness
-                    </p>
-                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
-                      {liveReadout.lufs}
-                    </p>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 sm:block">
+                      <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                        Output Loudness
+                      </p>
+                      <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
+                        {displayMeters.lufs.toFixed(1)} LUFS
+                      </p>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2.5 h-[3px] w-full rounded-[1px] bg-[rgba(255,255,255,0.08)] overflow-hidden"
+                    >
+                      <div
+                        className="h-full w-full bg-tube-bright meter-bar-fill"
+                        style={{ transform: `scaleX(${lufsRatio.toFixed(3)})` }}
+                      />
+                    </div>
                   </div>
                   <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.lufsMeaning}
@@ -816,13 +935,24 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                 </div>
 
                 <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
-                  <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
-                      Stereo Phase
-                    </p>
-                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-tube-bright tabular-nums leading-none">
-                      {liveReadout.phase}
-                    </p>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 sm:block">
+                      <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                        Stereo Phase
+                      </p>
+                      <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-tube-bright tabular-nums leading-none">
+                        +{displayMeters.phase.toFixed(2)} CORR
+                      </p>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2.5 h-[3px] w-full rounded-[1px] bg-[rgba(255,255,255,0.08)] overflow-hidden"
+                    >
+                      <div
+                        className="h-full w-full bg-tube-bright meter-bar-fill"
+                        style={{ transform: `scaleX(${phaseRatio.toFixed(3)})` }}
+                      />
+                    </div>
                   </div>
                   <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.phaseMeaning}
@@ -830,13 +960,24 @@ export function HeroConsole({ selectedFormat, onOpenBooking }: HeroConsoleProps)
                 </div>
 
                 <div className="px-5 py-4 sm:py-5 flex flex-col justify-between">
-                  <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
-                      Tube Harmonics
-                    </p>
-                    <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
-                      {liveReadout.thd}
-                    </p>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 sm:block">
+                      <p className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
+                        Tube Harmonics
+                      </p>
+                      <p className="sm:mt-2 font-mono text-base sm:text-[17px] font-medium tracking-[-0.02em] text-ink-primary tabular-nums leading-none">
+                        {displayMeters.thd.toFixed(2)}% THD
+                      </p>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2.5 h-[3px] w-full rounded-[1px] bg-[rgba(255,255,255,0.08)] overflow-hidden"
+                    >
+                      <div
+                        className="h-full w-full bg-tube meter-bar-fill"
+                        style={{ transform: `scaleX(${thdRatio.toFixed(3)})` }}
+                      />
+                    </div>
                   </div>
                   <p className="mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)] text-xs leading-[1.4] text-ink-secondary">
                     {liveReadout.thdMeaning}

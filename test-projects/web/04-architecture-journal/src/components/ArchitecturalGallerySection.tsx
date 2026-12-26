@@ -1,11 +1,13 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { ArchivalPlate, PLATES } from '../data/journalData';
+import { ArchivalPlate, PlateId, PLATES } from '../data/journalData';
 import { InteractiveMediaCard } from './ui/InteractiveMediaCard';
 import { RevealRegion } from './ui/RevealRegion';
 
 interface ArchitecturalGallerySectionProps {
   onInspectPlate: (plate: ArchivalPlate) => void;
+  savedPlateIds: PlateId[];
+  onToggleSavePlate: (plate: ArchivalPlate, triggerEl: HTMLElement) => void;
 }
 
 /**
@@ -16,6 +18,8 @@ interface ArchitecturalGallerySectionProps {
  */
 export const ArchitecturalGallerySection: React.FC<ArchitecturalGallerySectionProps> = ({
   onInspectPlate,
+  savedPlateIds,
+  onToggleSavePlate,
 }) => {
   const [plateCourtyard, plateConcrete, plateRammedEarth] = PLATES;
 
@@ -56,6 +60,8 @@ export const ArchitecturalGallerySection: React.FC<ArchitecturalGallerySectionPr
               sensoryCue={plateCourtyard.sensoryCue}
               locationShort={plateCourtyard.locationShort}
               onInspect={() => onInspectPlate(plateCourtyard)}
+              saved={savedPlateIds.includes(plateCourtyard.id)}
+              onToggleSave={(el) => onToggleSavePlate(plateCourtyard, el)}
               priority
             />
           </RevealRegion>
@@ -119,6 +125,8 @@ export const ArchitecturalGallerySection: React.FC<ArchitecturalGallerySectionPr
               sensoryCue={plateConcrete.sensoryCue}
               locationShort={plateConcrete.locationShort}
               onInspect={() => onInspectPlate(plateConcrete)}
+              saved={savedPlateIds.includes(plateConcrete.id)}
+              onToggleSave={(el) => onToggleSavePlate(plateConcrete, el)}
             />
           </RevealRegion>
 
@@ -135,6 +143,8 @@ export const ArchitecturalGallerySection: React.FC<ArchitecturalGallerySectionPr
               sensoryCue={plateRammedEarth.sensoryCue}
               locationShort={plateRammedEarth.locationShort}
               onInspect={() => onInspectPlate(plateRammedEarth)}
+              saved={savedPlateIds.includes(plateRammedEarth.id)}
+              onToggleSave={(el) => onToggleSavePlate(plateRammedEarth, el)}
             />
           </RevealRegion>
         </div>

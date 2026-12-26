@@ -184,7 +184,9 @@ export function useSmoothScroll(): void {
       }
     };
 
-    window.addEventListener('wheel', handleWheel, { passive: false });
+    if (!isCoarsePointer) {
+      window.addEventListener('wheel', handleWheel, { passive: false });
+    }
     document.addEventListener('click', handleAnchorClick);
     window.addEventListener('pointerdown', cancelActiveScroll, { passive: true });
     window.addEventListener('touchstart', cancelActiveScroll, { passive: true });
@@ -193,7 +195,9 @@ export function useSmoothScroll(): void {
 
     return () => {
       cancelActiveScroll();
-      window.removeEventListener('wheel', handleWheel);
+      if (!isCoarsePointer) {
+        window.removeEventListener('wheel', handleWheel);
+      }
       document.removeEventListener('click', handleAnchorClick);
       window.removeEventListener('pointerdown', cancelActiveScroll);
       window.removeEventListener('touchstart', cancelActiveScroll);

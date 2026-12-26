@@ -7,6 +7,8 @@ interface CityEvMapProps {
   stations: EvStation[];
   matchedStationIds: Set<string>;
   selectedStationId: string | null;
+  activeSessionStationId?: string | null;
+  pinSelectTick?: number;
   sheetDetent: MapSheetDetent;
   recenterTick: number;
   onSelectStation: (station: EvStation) => void;
@@ -23,6 +25,8 @@ export function CityEvMap({
   stations,
   matchedStationIds,
   selectedStationId,
+  activeSessionStationId = null,
+  pinSelectTick = 0,
   sheetDetent,
   recenterTick,
   onSelectStation,
@@ -77,12 +81,12 @@ export function CityEvMap({
 
   const { width, height } = size;
 
-  // Frame San Francisco cartography strictly inside the clear window
-  // between floating search/chips (~118px) and the bottom peek sheet.
+  // Keep San Francisco cartography geometrically true at all detents;
+  // glide the unified GPU map+pin layer smoothly upward when the half sheet opens.
   const topSafe = 118;
-  const bottomSafe =
-    sheetDetent === 'peek' ? 168 : sheetDetent === 'half' ? Math.round(height * 0.5) : 168;
+  const bottomSafe = 168;
   const safeH = Math.max(210, height - topSafe - bottomSafe);
+  const detentShiftY = sheetDetent === 'half' ? -Math.round(Math.min(72, height * 0.1)) : 0;
 
   const sx = (nx: number) => width * (0.04 + nx * 0.92);
   const sy = (ny: number) => topSafe + safeH * (0.06 + ny * 0.88);
@@ -272,12 +276,12 @@ export function CityEvMap({
         isDragging ? 'cursor-grabbing' : 'cursor-grab',
       ].join(' ')}
     >
-      {/* Unified GPU-composited spatial map + pin layer */}
+      {/* Unified GPU-composited spatial map + pin layer (glides smoothly with sheet detent) */}
       <div
-        style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }}
+        style={{ transform: `translate3d(${pan.x}px, ${pan.y + detentShiftY}px, 0)` }}
         className={[
           'absolute inset-0 w-full h-full',
-          isDragging ? '' : 'transition-transform duration-300 ease-out',
+          isDragging ? '' : 'transition-transform duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
         ].join(' ')}
       >
         {/* Crisp Apple Maps / Rivian SVG San Francisco Cartography Backdrop */}
@@ -477,14 +481,21 @@ export function CityEvMap({
             </g>
           )}
 
-          {/* 11. Calibrated Static User Vehicle Beacon (zero idle pulse) */}
+          {/* 11. Calibrated User Vehicle Beacon (GPU SVG ring on recenter, zero idle pulse) */}
           <g>
-            <circle
-              cx={ux}
-              cy={uy}
-              r={recenterHighlight ? 22 : 14}
-              fill={recenterHighlight ? 'rgba(14, 122, 95, 0.22)' : 'rgba(14, 122, 95, 0.13)'}
-            />
+            <circle cx={ux} cy={uy} r={14} fill="rgba(14, 122, 95, 0.13)" />
+            {recenterHighlight && (
+              <circle
+                key={`recenter-${recenterTick}`}
+                cx={ux}
+                cy={uy}
+                r={14}
+                fill="none"
+                stroke="#0E7A5F"
+                strokeWidth={2}
+                className="recenter-beacon-ring"
+              />
+            )}
             <circle cx={ux} cy={uy + 1.5} r={7} fill="rgba(19, 26, 24, 0.14)" />
             <circle cx={ux} cy={uy} r={6.5} fill="#0E7A5F" stroke="#FFFFFF" strokeWidth={2.4} />
           </g>
@@ -494,6 +505,7 @@ export function CityEvMap({
         <div className="absolute inset-0 pointer-events-none">
           {orderedStations.map((st) => {
             const isSelected = st.id === selectedStationId;
+            const isActiveCharging = st.id === activeSessionStationId;
             const isMatched = matchedStationIds.has(st.id);
             const isFull = st.availablePorts === 0;
             const label = pinText(st);
@@ -514,7 +526,7 @@ export function CityEvMap({
                 type="button"
                 data-map-pin="true"
                 aria-pressed={isSelected}
-                aria-label={`${st.name} — ${label}`}
+                aria-label={`${st.name} — ${label}${isActiveCharging ? ' (currently charging)' : ''}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onSelectStation(st);
@@ -533,19 +545,25 @@ export function CityEvMap({
               >
                 {/* Capsule Pill */}
                 <span
+                  key={isSelected && pinSelectTick > 0 ? `cap-${st.id}-${pinSelectTick}` : undefined}
                   className={[
                     'relative inline-flex items-center gap-1.5 rounded-full whitespace-nowrap tabular-nums',
                     'transition-[transform,background-color,border-color,color] duration-150 group-active:scale-[0.96]',
                     'group-focus-visible:ring-2 group-focus-visible:ring-accent/50',
+                    isSelected && pinSelectTick > 0 ? 'pin-capsule-spring' : '',
                     isSelected
                       ? 'h-[31px] px-3 bg-accent text-[#FAFBFB] border border-accent-strong shadow-pin-active ring-4 ring-accent/20 text-[12px] font-semibold'
                       : 'h-[27px] px-2.5 bg-[#FFFFFF] text-ink border border-[#131A18]/12 shadow-pin hover:border-accent/40 text-[11.5px] font-semibold',
                   ].join(' ')}
                 >
-                  <span
-                    className={`w-[6.5px] h-[6.5px] rounded-full shrink-0 ${dotClass}`}
-                    aria-hidden="true"
-                  />
+                  <span className="relative inline-flex w-[6.5px] h-[6.5px] shrink-0" aria-hidden="true">
+                    {isActiveCharging && (
+                      <span
+                        className={`live-badge-pulse absolute inset-0 rounded-full ${dotClass}`}
+                      />
+                    )}
+                    <span className={`relative w-[6.5px] h-[6.5px] rounded-full ${dotClass}`} />
+                  </span>
                   <span className="leading-[1.2]">{label}</span>
 
                   {/* Crisp downward caret anchoring pin to exact street spot */}
@@ -560,16 +578,23 @@ export function CityEvMap({
                   />
                 </span>
 
-                {/* Anchor ground dot */}
-                <span
-                  aria-hidden="true"
-                  className={[
-                    'mt-[5px] rounded-full',
-                    isSelected
-                      ? 'w-2 h-2 bg-accent ring-2 ring-[#FFFFFF]'
-                      : 'w-1.5 h-1.5 bg-[#131A18]/35',
-                  ].join(' ')}
-                />
+                {/* Anchor ground dot + active GPU spring ring */}
+                <span className="relative mt-[5px] inline-flex items-center justify-center" aria-hidden="true">
+                  {isSelected && (
+                    <span
+                      key={`ring-${st.id}-${pinSelectTick}`}
+                      className="pin-spring-ring pointer-events-none absolute left-1/2 top-1/2 w-5 h-5 rounded-full border-2 border-accent"
+                    />
+                  )}
+                  <span
+                    className={[
+                      'relative rounded-full',
+                      isSelected
+                        ? 'w-2 h-2 bg-accent ring-2 ring-[#FFFFFF]'
+                        : 'w-1.5 h-1.5 bg-[#131A18]/35',
+                    ].join(' ')}
+                  />
+                </span>
 
                 {/* Active station name callout cleanly below anchor dot */}
                 {isSelected && (

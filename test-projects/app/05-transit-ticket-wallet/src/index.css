@@ -128,9 +128,11 @@
 @keyframes mech-settle {
   from {
     opacity: 0;
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
@@ -141,7 +143,49 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
+  }
+}
+
+@keyframes mech-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes mech-pass-arrive {
+  0% {
+    opacity: 0.88;
+    transform: translate3d(0, 5px, 0) scale(0.985);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mech-arrival-sheen {
+  0% {
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -160,6 +204,19 @@
 
 .toast-enter {
   animation: mech-toast-in var(--dur-control) var(--ease-mechanical) backwards;
+}
+
+.mech-badge-pop {
+  animation: mech-badge-pop 320ms var(--ease-mechanical) backwards;
+}
+
+.mech-pass-arrive {
+  animation: mech-pass-arrive 280ms var(--ease-mechanical) backwards;
+}
+
+.mech-arrival-sheen {
+  opacity: 0;
+  animation: mech-arrival-sheen 520ms var(--ease-mechanical) backwards;
 }
 
 /* Ephemeral Overlay Surface (<= 4px scrim, prefixed for WebKit, single composite transition) */

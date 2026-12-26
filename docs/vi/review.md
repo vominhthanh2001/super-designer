@@ -1,98 +1,77 @@
-# Review 10 Dự án Thực tế & Benchmark Chrome/Edge — Super-Designer v0.3.0 (Tiếng Việt)
+# Review 10 Dự án Mẫu — Super-Designer v0.4.0 (Tiếng Việt)
 
-> **Chuyển ngôn ngữ Review:**
-> **🇻🇳 Tiếng Việt** |
-> [🇬🇧 English Review](../en/review.md) |
-> [🇨🇳 中文评测](../zh/review.md) |
-> [📊 Benchmark thật 25 app](../benchmarks/2026-12-26-real-benchmark.md) |
-> [Về trang Tiếng Việt](./README.md) |
-> [Trang gốc](../../README.md)
+> **Ngôn ngữ:** **🇻🇳 Tiếng Việt** · [🇬🇧 English](../en/review.md) · [🇨🇳 中文评测](../zh/review.md) · [📊 Benchmark](../benchmarks/v0.3.0-vs-v0.4.0.md) · [Tổng quan Tiếng Việt](./README.md) · [Trang gốc](../../README.md)
 
-## Video Review v0.3.0 (Web · Desktop · Mobile App · Chrome & Edge Benchmark)
+Toàn bộ 10 dự án mẫu (`3 Web`, `2 Desktop`, `5 Mobile`) đã được làm mới bằng **`Super-Designer v0.4.0`** và kiểm chứng tuần tự trên **Chrome `159.0.8154.113`** & **Microsoft Edge `159.0.4402.78`** (`4× CPU`, `1440×900` & `375×812`, **292 tab Depth-2**).
 
-[![Xem Video Review v0.3.0 đầy đủ (HD MP4)](../media/super-designer-preview.gif)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+- **Tỷ lệ đạt toàn bộ cổng kiểm chứng:** **10/10 (`100%`)** so với `5/10` ở `v0.3.0` (giảm **`34 → 0`** lỗi tĩnh + Depth-2).
+- **Hiệu năng:** TB **141.6 FPS** trên cả Chrome & Edge (độ lệch Edge lớn nhất chỉ còn **`1.0 FPS`** thay vì `8.3 FPS`), **`0` khung `>50ms`**, `0px` tràn ngang, `0` nút `<44×44px`, `100%` Portal `Combobox` & phản hồi không gian.
+- **Video Review HD (MP4):** [Xem / Tải về](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
 
-- **Tải / xem video HD 1280×720:** [super-designer-review.mp4 (Release v0.3.0)](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)
+![So sánh Benchmark thực tế Super-Designer v0.3.0 và v0.4.0](../media/benchmark-v03-vs-v04.png)
 
-![Toàn cảnh 10 dự án Super-Designer v0.3.0](../media/00-showcase-collage.png)
-
----
-
-## Kết quả Benchmark thực tế: Google Chrome vs Microsoft Edge (Tải 4× CPU)
-
-Đo bằng [benchmark_ui.py](../../skill/super-designer/scripts/benchmark_ui.py) trên **Chrome `159.0.8154.113`** và **Microsoft Edge `159.0.4402.78`** (cuộn chuột thật, giả lập tải laptop `4× CPU`, `1440×900` & `375×812` — [xem bảng đủ 25 app](../benchmarks/2026-12-26-real-benchmark.md)):
-
-- **Kiểm tra tĩnh (`audit_ui.py`, 48 luật):** **10/10 dự án đạt `0 ERROR / 0 WARN`** (so với `0/5` sạch và TB `22.2` lỗi/app khi không dùng skill).
-- **Hiệu năng khung hình Chrome vs Edge:** TB **141.5 FPS Chrome / 141.6 FPS Edge**, **`0` lỗi FAIL runtime**, `0px` tràn ngang, `0` đè phần tử, `0` cắt chữ, `0` nút `<44px`, điểm khách quan TB **`99.4 / 100`** (so với **`24.6 / 100`** không dùng skill).
-
-![So sánh No-Skill và Super-Designer v0.3.0 trên Web & Desktop](../media/h2h-web-desktop-en.png)
+![10 dự án mẫu Super-Designer v0.4.0](../media/00-showcase-collage.png)
 
 ---
 
 ## 1. Web (`test-projects/web/` — 3 dự án)
 
-### 01 · Kiri Counter — Ẩm thực Omakase theo mùa tại Portland (`http://127.0.0.1:4191/`)
-- Trả lời thẳng *"Tối nay còn ghế không?"* ngay màn đầu bằng câu kết luận dịu mắt (`3 seats open — 2 together at 6:00 PM, 1 at 8:30 PM`), tiêu đề 2 dòng cân đối và giá `$165 / guest` rõ ràng.
-- Sơ đồ **quầy gỗ óc chó 8 ghế tương tác**, đồ thị nhịp vị giác 6 món có 1 đường chuẩn cân bằng, xóa bỏ hoàn toàn checkbox giả lập QA.
+### 01 · Kiri Counter — Ẩm thực Omakase, Portland (`http://127.0.0.1:4191/`)
+- Sửa lỗi trục `opsz` Google Fonts (`1E → 0E`) và độ lệch Edge mobile (`-8.3 → -0.1 FPS`); bổ sung chọn ghế quầy óc chó kèm token bay GPU tới nút đặt bàn & nảy badge.
 
-![Kiri Counter v0.3.0](../media/01-web-omakase.png)
+![Kiri Counter v0.4.0](../media/01-web-omakase.png)
 
-### 02 · Kestrel Mastering — Phòng thu Mastering & Đèn Analog (`http://127.0.0.1:4192/`)
-- Giữ trọn máy đo analog lớp A nhưng đặt **kết luận âm sắc sống** ngay trên đồ thị (*"Warm vocals, silky top end — ready for Spotify & Apple Music"*), vùng chuẩn `±1.5 dB` và nút **Audition Tone** chạy Web Audio thật.
-- Gắn 1 dòng cảm nhận âm nhạc đời thường dưới từng chỉ số `-13.5 LUFS / +0.92 CORR / 0.28% THD` thoáng và dễ đọc.
+### 02 · Kestrel Mastering — Phòng thu Analog Class-A (`http://127.0.0.1:4192/`)
+- Xóa sạch `14` lỗi nút `<44×44px` trên Depth-2 mobile; nâng cấp đường cong tần số chuyển preset mượt GPU, nút nghe thử Web Audio và `Combobox` Portal chặn rò `Escape`.
 
-![Kestrel Mastering v0.3.0](../media/02-web-analog-studio.png)
+![Kestrel Mastering v0.4.0](../media/02-web-analog-studio.png)
 
-### 03 · Monolith — Tạp chí Kiến trúc & Vật liệu Tự nhiên (`http://127.0.0.1:4194/`)
-- Mở bài bằng cảm giác không gian thật (`3–7°C cooler indoors without mechanical air`), lưới metadata 2×2 sắc nét và nhịp đọc tạp chí tĩnh lặng `65ch`.
-- Biểu đồ cản nhiệt có 1 đường mốc `Standard Brick · 0.81`, bản vẽ mặt cắt đổi góc nắng tương tác.
+### 03 · Monolith — Tạp chí Kiến trúc & Khí hậu (`http://127.0.0.1:4194/`)
+- Sửa lỗi font `opsz` và `6` lỗi chạm footnote `[1]/[2]/[3]` `<44×44px` trên mobile; thêm hiệu ứng góc nắng GPU, token bay khi lưu bài vào Folio và `Combobox` Portal không bị cắt mép.
 
-![Monolith Journal v0.3.0](../media/03-web-architecture-journal.png)
+![Monolith v0.4.0](../media/03-web-architecture-journal.png)
 
 ---
 
 ## 2. Desktop Workspaces (`test-projects/desktop/` — 2 dự án)
 
-### 04 · Alder Clinical — Quản trị Hàng đợi & Xét nghiệm Phòng khám (`http://127.0.0.1:4193/`)
-- Gỡ bỏ hoàn toàn dropdown giả lập QA khỏi header, chỉ giữ bộ chọn ca trực & vai trò thật.
-- 4 thẻ KPI khẩn cấp có khung viền neo chắc chắn, thanh bảng gom gọn thành `Display` + `Export / Import ▾` + `+ Admit`, cột cảnh báo `Immediate Attention` hiển thị trọn vẹn không bị cắt `...`, kèm biểu đồ **mốc SLA 15 phút**.
+### 04 · Alder Clinical — Hàng đợi & Xét nghiệm Phòng khám (`http://127.0.0.1:4193/`)
+- Xử lý trọn `10` nút `<44×44px` ở tab `Lab Results` mobile; nâng cấp thẻ mobile đủ cột không ẩn dữ liệu, lọc chéo theo biểu đồ giờ đến, `Combobox` Portal cô lập `Escape` và sáng nhẹ dòng mới nhập/duyệt.
 
-![Alder Clinical v0.3.0](../media/04-desktop-clinical-os.png)
+![Alder Clinical v0.4.0](../media/04-desktop-clinical-os.png)
 
-### 05 · Ledgerline — Quản trị Tài sản & Dòng tiền Cá nhân (`http://127.0.0.1:4195/`)
-- Header tối giản (`Last 30 days` + `View Only` + `Sync`); tách rõ **tiền sẵn dùng ngay (`$184,200`)** khỏi tổng tài sản ròng (`$2,486,500`) kèm lối tắt `2 pending items`.
-- Biểu đồ kể chuyện có 1 đường mục tiêu `Year-end plan · $2.38M`, bảng phân bổ thoáng và modal `+ Record Entry` tự đọc số tiền USD bằng chữ + ghi rõ phí `$0.00`.
+### 05 · Ledgerline — Tài sản & Dòng tiền Cá nhân (`http://127.0.0.1:4195/`)
+- Xóa toàn bộ `10` lỗi Depth-2 mobile `<44×44px`, nén header dính mobile còn `103px`; thêm thanh trượt tab GPU `clip-path`, hiện chênh lệch `±delta` khi chuyển tiền và hỗ trợ `Undo` hoàn tác.
 
-![Ledgerline v0.3.0](../media/05-desktop-wealth-os.png)
+![Ledgerline v0.4.0](../media/05-desktop-wealth-os.png)
 
 ---
 
 ## 3. Mobile App (`test-projects/app/` — 5 dự án)
 
-![5 Ứng dụng Mobile Human-First v0.3.0](../media/00-mobile-showcase-strip.png)
+![5 Ứng dụng Mobile Super-Designer v0.4.0](../media/00-mobile-showcase-strip.png)
 
-### 06 · VoltWay — Bản đồ Trạm Sạc Xe Điện Tràn Viền (`http://127.0.0.1:4201/`)
-- Bản đồ vector San Francisco tràn viền toàn màn hình, 1 thanh tìm nổi + 3 chip lọc 1 chạm gọn gàng (`All`, `Open now`, `Fast ~20m`) không bị cắt mép.
-- Ghim bản đồ nói thẳng kết quả (`3 open · 4m`, `5 open · 9m`, `Full`) kèm **Bottom Sheet 3 nấc** (`peek → half → full`) mượt trên GPU.
+### 06 · VoltWay — Bản đồ Trạm Sạc Xe Điện (`http://127.0.0.1:4201/`)
+- Bản đồ vector tràn viền kèm bottom sheet 3 nấc mượt GPU, ghim nảy khi chọn, xung báo sạc 2 nhịp hữu hạn (`0` animation vô hạn lúc nghỉ) và bộ lọc Portal `Combobox` (`144.0 / 144.0 FPS`).
 
-![VoltWay v0.3.0](../media/06-app-ev-map.png)
+![VoltWay v0.4.0](../media/06-app-ev-map.png)
 
-### 07 · Alder Roasters — Đặt Cà Phê Đặc Sản & Tích Điểm (`http://127.0.0.1:4202/`)
-- Header 1 dòng (`Alder Roasters` + `SoHo · ~4 min ▾`), hero 1 dòng eyebrow gọn gàng với khung ly cà phê kiểu mái vòm, đặt lại món quen 1 chạm và tab **Rewards** kèm mã QR lấy đồ.
+### 07 · Alder Roasters — Đặt Cà Phê Đặc Sản (`http://127.0.0.1:4202/`)
+- Hiệu ứng bay parabol GPU vào giỏ, Floating Cart Dock vùng ngón cái, cụm tăng giảm `− qty +` `>=44×44px` ngay trên thẻ món và chọn chi nhánh bằng Portal (`144.0 FPS` desktop trên 44 tab).
 
-![Alder Roasters v0.3.0](../media/07-app-specialty-coffee.png)
+![Alder Roasters v0.4.0](../media/07-app-specialty-coffee.png)
 
-### 08 · Duskline — Giấc Ngủ, Nhịp Tim & Phục Hồi (`http://127.0.0.1:4203/`)
-- Header 1 dòng sạch (`Duskline` + `Last Night ▾`), kết luận thể trạng trong 2 giây gắn **vùng ổn định cá nhân (`86/100`)**, đẩy `HRV / RHR / SpO2` vào bảng giải thích 1 chạm và biểu đồ giấc ngủ dạng viên thuốc mềm mại (`Awake / REM / Light / Deep`).
+### 08 · Duskline — Giấc Ngủ & Phục Hồi (`http://127.0.0.1:4203/`)
+- Biểu đồ giấc ngủ trượt mượt GPU, số liệu lăn mượt, xung beacon khi đổi khung ngày và bộ chọn `Last Night` dạng Portal (`0E/0W`, sạch cả `40` tab Depth-2).
 
-![Duskline v0.3.0](../media/08-app-sleep-recovery.png)
+![Duskline v0.4.0](../media/08-app-sleep-recovery.png)
 
-### 09 · Hearth Home — Nhà Thông Minh & Tiền Điện Gia Đình (`http://127.0.0.1:4204/`)
-- Tông giấy ấm gia đình, nút **`Large Text`** trên header cho người lớn tuổi, báo thẳng tiền điện (`$1.85 / $3.00`, `About $0.28/hr`) thay vì thông số `kW` thô, thẻ thiết bị 48dp tên 1 dòng rõ ràng.
+### 09 · Hearth Home — Nhà Thông Minh & Tiền Điện (`http://127.0.0.1:4204/`)
+- Giao diện tông ấm dễ đọc cho gia đình kèm nút `Large Text`, phản hồi bay WAAPI khi bật/tắt thiết bị hoặc cảnh nhà và bộ chọn phòng Portal (`0E/0W`, sạch `32` tab Depth-2).
 
-![Hearth Home v0.3.0](../media/09-app-smart-home.png)
+![Hearth Home v0.4.0](../media/09-app-smart-home.png)
 
-### 10 · Waypass — Ví Vé Bay, Metro & Tàu Hỏa (`http://127.0.0.1:4205/`)
-- Header 1 dòng (`Waypass` + `+ Add Pass`) cùng 3 chip chế độ vừa vặn (`Flight`, `Metro Line 1`, `Rail`), đẩy hành động cần làm lên đầu vé (**"Head to Gate 14B before 2:25 PM"**), nút QR tương phản cao, lịch trình đầy đủ không bị cắt và tab **Metro Map** tràn viền.
+### 10 · Waypass — Ví Vé Bay, Metro & Tàu (`http://127.0.0.1:4205/`)
+- Token vé bay mượt vào Wallet khi thêm vé/đổi phương tiện kèm sáng nhẹ khi hạ cánh & nút `Undo`, thanh thống kê tuần `>=48px` lọc chéo lịch sử và tìm ga dạng Portal (`144.0 / 144.0 FPS`).
 
-![Waypass v0.3.0](../media/10-app-transit-wallet.png)
+![Waypass v0.4.0](../media/10-app-transit-wallet.png)

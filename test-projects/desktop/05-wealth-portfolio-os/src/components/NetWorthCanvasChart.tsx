@@ -3,7 +3,7 @@ import { PERIOD_BENCHMARKS, PeriodKey, TimeSeriesPoint } from '../data/wealthDat
 import { formatPct, formatUsd, formatUsdAxis, formatUsdCompact } from '../lib/format';
 import { SegmentedTabs } from './ui/SegmentedTabs';
 
-type ChartViewMode = 'networth' | 'cashflow';
+export type ChartViewMode = 'networth' | 'cashflow';
 
 export interface NetWorthCanvasChartProps {
   series: TimeSeriesPoint[];
@@ -14,10 +14,22 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [chartMode, setChartMode] = useState<ChartViewMode>('networth');
+  const [modeSeq, setModeSeq] = useState(0);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
   const [size, setSize] = useState({ width: 720, height: 284 });
 
+  // Smooth rAF reveal progress (0 -> 1) on mode/period change; instant 1 under prefers-reduced-motion
+  const revealRef = useRef(1);
+  const [revealTick, setRevealTick] = useState(0);
+
   const benchmark = PERIOD_BENCHMARKS[period];
+
+  const handleChangeChartMode = (next: ChartViewMode) => {
+    if (next === chartMode) return;
+    setChartMode(next);
+    setModeSeq((s) => s + 1);
+  };
 
   useEffect(() => {
     const el = containerRef.current;
@@ -43,7 +55,36 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
 
   useEffect(() => {
     setHoverIdx(null);
+    setPinnedIdx(null);
   }, [period, chartMode]);
+
+  useEffect(() => {
+    if (modeSeq === 0) {
+      revealRef.current = 1;
+      return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      revealRef.current = 1;
+      setRevealTick((t) => t + 1);
+      return;
+    }
+    let rafId = 0;
+    const start = performance.now();
+    const duration = 220;
+    revealRef.current = 0;
+    const step = (now: number) => {
+      const raw = Math.min(1, (now - start) / duration);
+      // Crisp mechanical ease-out cubic
+      revealRef.current = 1 - Math.pow(1 - raw, 3);
+      setRevealTick((t) => t + 1);
+      if (raw < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [chartMode, period, modeSeq]);
 
   // Story-first declarative takeaway headline derived dynamically from live series
   const story = useMemo(() => {
@@ -90,13 +131,16 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
     };
   }, [series, chartMode, benchmark]);
 
+  const inspectedIdx = hoverIdx !== null ? hoverIdx : pinnedIdx;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || series.length === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap DPR <= 1.5 for 60-144 FPS smoothness across Chrome & Microsoft Edge (4x CPU)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const { width, height } = size;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -108,6 +152,7 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
     const padLeft = width < 460 ? 60 : 72;
     const plotW = Math.max(40, width - padLeft - padRight);
     const plotH = Math.max(40, height - padTop - padBottom);
+    const reveal = revealRef.current;
 
     ctx.clearRect(0, 0, width, height);
 
@@ -169,7 +214,12 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
       ctx.fillStyle = '#D4A359';
       ctx.fill();
 
-      // Refined emerald area wash under trajectory
+      // Progressive left-to-right clip reveal on mode switch
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padLeft - 6, padTop - 8, (plotW + 14) * reveal, plotH + 16);
+      ctx.clip();
+
       const isUp = series[count - 1].netWorthUsd >= series[0].netWorthUsd;
       const lineStroke = isUp ? '#5DD39E' : '#F07F7F';
       const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
@@ -195,7 +245,6 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Crisp emerald trajectory hairline
       ctx.beginPath();
       series.forEach((pt, i) => {
         const x = xAt(i);
@@ -209,9 +258,8 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // Subtle gold-tinted hover vertical crosshair
-      if (hoverIdx !== null && series[hoverIdx]) {
-        const hx = Math.round(xAt(hoverIdx)) + 0.5;
+      if (inspectedIdx !== null && series[inspectedIdx]) {
+        const hx = Math.round(xAt(inspectedIdx)) + 0.5;
         ctx.save();
         ctx.strokeStyle = 'rgba(212, 163, 89, 0.34)';
         ctx.lineWidth = 1;
@@ -226,7 +274,7 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
         const x = xAt(i);
         const y = yAt(pt.netWorthUsd);
         const isLast = i === count - 1;
-        const active = hoverIdx === i || (hoverIdx === null && isLast);
+        const active = inspectedIdx === i || (inspectedIdx === null && isLast);
         ctx.beginPath();
         ctx.arc(x, y, active ? 4.5 : 2.5, 0, Math.PI * 2);
         ctx.fillStyle = active ? '#F2F4F7' : lineStroke;
@@ -237,6 +285,8 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
           ctx.stroke();
         }
       });
+
+      ctx.restore();
     } else {
       // Cash Flow view: crisp emerald Inflow vs muted Outflow bars + warm gold ceiling hairline
       const budgetUsd = benchmark.outflowBudgetUsd;
@@ -276,19 +326,19 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
 
       series.forEach((pt, i) => {
         const cx = padLeft + slotW * (i + 0.5);
-        const active = hoverIdx === i;
+        const active = inspectedIdx === i;
 
         if (active) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
           ctx.fillRect(cx - slotW * 0.42, padTop, slotW * 0.84, plotH);
         }
 
-        const inY = yAt(pt.inflowUsd);
-        const outY = yAt(pt.outflowUsd);
+        const inHeight = (padTop + plotH - yAt(pt.inflowUsd)) * reveal;
+        const outHeight = (padTop + plotH - yAt(pt.outflowUsd)) * reveal;
         const overBudget = pt.outflowUsd > budgetUsd;
 
         ctx.fillStyle = active ? '#5DD39E' : 'rgba(93, 211, 158, 0.78)';
-        ctx.fillRect(cx - singleBarW - barGap / 2, inY, singleBarW, padTop + plotH - inY);
+        ctx.fillRect(cx - singleBarW - barGap / 2, padTop + plotH - inHeight, singleBarW, inHeight);
 
         ctx.fillStyle = overBudget
           ? active
@@ -297,7 +347,7 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
           : active
             ? '#BCC4D0'
             : 'rgba(154, 165, 180, 0.58)';
-        ctx.fillRect(cx + barGap / 2, outY, singleBarW, padTop + plotH - outY);
+        ctx.fillRect(cx + barGap / 2, padTop + plotH - outHeight, singleBarW, outHeight);
       });
 
       // Warm gold dashed outflow ceiling hairline
@@ -336,30 +386,45 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
         if (nextLastX - cx < minLabelGap * 0.85) return;
       }
 
-      ctx.textAlign = i === 0 && chartMode === 'networth' ? 'left' : isLast && chartMode === 'networth' ? 'right' : 'center';
-      ctx.fillStyle = hoverIdx === i ? '#F2F4F7' : '#B0BAC8';
+      ctx.textAlign =
+        i === 0 && chartMode === 'networth'
+          ? 'left'
+          : isLast && chartMode === 'networth'
+            ? 'right'
+            : 'center';
+      ctx.fillStyle = inspectedIdx === i ? '#F2F4F7' : '#B0BAC8';
       ctx.fillText(pt.label, cx, padTop + plotH + 14);
       lastDrawnX = cx;
     });
-  }, [series, size, chartMode, hoverIdx, benchmark]);
+  }, [series, size, chartMode, inspectedIdx, benchmark, revealTick]);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (series.length === 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relX = e.clientX - rect.left;
+  const idxFromClientX = (clientX: number, rect: DOMRect): number => {
+    const relX = clientX - rect.left;
     const padLeft = size.width < 460 ? 60 : 72;
     const padRight = 22;
     const plotW = Math.max(40, size.width - padLeft - padRight);
     const ratio = Math.min(1, Math.max(0, (relX - padLeft) / plotW));
-    const idx =
-      chartMode === 'networth'
-        ? Math.round(ratio * (series.length - 1))
-        : Math.min(series.length - 1, Math.floor(ratio * series.length));
+    return chartMode === 'networth'
+      ? Math.round(ratio * (series.length - 1))
+      : Math.min(series.length - 1, Math.floor(ratio * series.length));
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (series.length === 0) return;
+    const idx = idxFromClientX(e.clientX, e.currentTarget.getBoundingClientRect());
     setHoverIdx(idx);
   };
 
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (series.length === 0) return;
+    const idx = idxFromClientX(e.clientX, e.currentTarget.getBoundingClientRect());
+    setPinnedIdx((cur) => (cur === idx ? null : idx));
+  };
+
   const activePoint =
-    hoverIdx !== null && series[hoverIdx] ? series[hoverIdx] : series[series.length - 1];
+    inspectedIdx !== null && series[inspectedIdx]
+      ? series[inspectedIdx]
+      : series[series.length - 1];
 
   return (
     <section
@@ -368,7 +433,10 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
     >
       {/* Story-first Declarative Takeaway Header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3.5 border-b border-line">
-        <div className="min-w-0 flex-1">
+        <div
+          key={`${chartMode}-${period}`}
+          className={modeSeq > 0 ? 'min-w-0 flex-1 chart-mode-settle' : 'min-w-0 flex-1'}
+        >
           <h2 className="font-display text-sm sm:text-[15px] font-semibold leading-[1.35] text-ink-primary">
             {story.headline}
           </h2>
@@ -388,7 +456,7 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
           ariaLabel="Switch chart view"
           size="compact"
           value={chartMode}
-          onChange={setChartMode}
+          onChange={handleChangeChartMode}
           items={[
             { value: 'networth', label: 'Net Worth' },
             { value: 'cashflow', label: 'Cash Flow' },
@@ -396,12 +464,17 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
         />
       </div>
 
-      {/* Hover / Latest Point Exact Value Readout */}
+      {/* Hover / Pinned / Latest Point Exact Value Readout */}
       {activePoint && (
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 text-xs">
+        <div
+          key={`readout-${chartMode}-${modeSeq}`}
+          className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 text-xs ${
+            modeSeq > 0 ? 'chart-mode-settle' : ''
+          }`}
+        >
           <div className="inline-flex items-center gap-2">
             <span className="text-[11px] uppercase tracking-[0.05em] text-ink-muted">
-              {hoverIdx !== null ? 'Inspecting' : 'Latest'}
+              {hoverIdx !== null ? 'Inspecting' : pinnedIdx !== null ? 'Pinned' : 'Latest'}
             </span>
             <span className="font-mono tabular-nums font-medium text-ink-primary">
               {activePoint.fullDate}
@@ -478,12 +551,13 @@ export const NetWorthCanvasChart: React.FC<NetWorthCanvasChartProps> = ({ series
         </div>
       )}
 
-      {/* Responsive HiDPI Canvas Stage */}
+      {/* Responsive HiDPI Canvas Stage (DPR capped <= 1.5) */}
       <div ref={containerRef} className="relative w-full mt-auto pt-1">
         <canvas
           ref={canvasRef}
           onPointerMove={handlePointerMove}
           onPointerLeave={() => setHoverIdx(null)}
+          onClick={handleCanvasClick}
           style={{ width: size.width, height: size.height }}
           className="block w-full touch-pan-y select-none cursor-crosshair"
           aria-label="Interactive net worth and cash flow chart"

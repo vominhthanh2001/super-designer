@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpDown,
   ChevronDown,
@@ -33,8 +34,66 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [recenterNonce, setRecenterNonce] = useState(0);
+  const [dropdownRect, setDropdownRect] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
 
+  const searchBarRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchMenuRef = useRef<HTMLDivElement>(null);
   const sheetDragStartY = useRef<number | null>(null);
+
+  const isSearchDropdownOpen = searchFocused && searchQuery.trim().length > 0;
+
+  const syncSearchDropdownRect = useCallback(() => {
+    const bar = searchBarRef.current;
+    if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    const pad = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(r.width, vw - pad * 2);
+    const left = Math.max(pad, Math.min(vw - width - pad, r.left));
+    const top = r.bottom + 6;
+    const maxHeight = Math.max(120, Math.min(260, vh - top - 16));
+    setDropdownRect({ left, top, width, maxHeight });
+  }, []);
+
+  useEffect(() => {
+    if (!isSearchDropdownOpen) return;
+    syncSearchDropdownRect();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setSearchFocused(false);
+        searchInputRef.current?.blur();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        !searchBarRef.current?.contains(target) &&
+        !searchMenuRef.current?.contains(target)
+      ) {
+        setSearchFocused(false);
+      }
+    };
+    window.addEventListener('resize', syncSearchDropdownRect);
+    window.addEventListener('scroll', syncSearchDropdownRect, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('resize', syncSearchDropdownRect);
+      window.removeEventListener('scroll', syncSearchDropdownRect, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [isSearchDropdownOpen, syncSearchDropdownRect]);
 
   const fromStation = METRO_LINE_1_STATIONS[fromIdx];
   const toStation = METRO_LINE_1_STATIONS[toIdx];
@@ -144,17 +203,27 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
       {/* LAYER 1: SINGLE FLOATING SEARCH PILL + 1-TAP DESTINATION CHIPS */}
       <div className="absolute top-0 left-0 right-0 z-30 px-3.5 pt-safe-top pointer-events-none">
         <div className="pointer-events-auto relative">
-          <div className="h-11 min-h-[44px] rounded-full bg-card border border-line-strong shadow-popover px-3.5 flex items-center gap-2">
+          <div
+            ref={searchBarRef}
+            className="h-11 min-h-[44px] rounded-full bg-card border border-line-strong shadow-popover px-3.5 flex items-center gap-2"
+          >
             <Search className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.6} aria-hidden="true" />
             <input
+              ref={searchInputRef}
               type="search"
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
-              onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && isSearchDropdownOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSearchFocused(false);
+                }
+              }}
               placeholder="Search Line 1 stations..."
               aria-label="Search Metro Line 1 stations"
-              className="flex-1 min-w-0 h-full bg-transparent text-base text-ink placeholder:text-ink-muted/85 leading-[1.4] focus:outline-none"
+              className="flex-1 min-w-0 h-full min-h-[44px] bg-transparent text-base text-ink placeholder:text-ink-muted/85 leading-[1.4] focus:outline-none"
             />
             {searchQuery ? (
               <button
@@ -172,48 +241,60 @@ export const MetroTab: React.FC<MetroTabProps> = ({ onOpenMetroQr }) => {
             )}
           </div>
 
-          {/* Search results dropdown popover */}
-          {searchFocused && searchQuery.trim().length > 0 && (
-            <div
-              role="listbox"
-              data-popover="station-search"
-              aria-label="Metro station search results"
-              className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-[14px] bg-card border border-line-strong shadow-popover p-1.5 max-h-[260px] overflow-y-auto overscroll-contain"
-            >
-              {searchMatches.length === 0 ? (
-                <p className="px-3 py-3 text-[13px] text-ink-muted leading-[1.45]">
-                  No matching stations. Try Eastwood, River Crossing, or Tech District.
-                </p>
-              ) : (
-                searchMatches.map((st) => {
-                  const est = computeMetroQuote(fromIdx, st.index);
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      role="option"
-                      aria-selected={st.index === toIdx}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleSelectStation(st.index, 'to')}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-[10px] text-left flex items-center justify-between gap-2 hover:bg-subtle transition-colors duration-100"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold text-ink leading-[1.4] truncate">
-                          {st.name}
+          {/* Viewport-clamped portaled station search dropdown */}
+          {isSearchDropdownOpen &&
+            dropdownRect &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={searchMenuRef}
+                role="listbox"
+                data-popover="station-search"
+                aria-label="Metro station search results"
+                style={{
+                  position: 'fixed',
+                  left: `${dropdownRect.left}px`,
+                  top: `${dropdownRect.top}px`,
+                  width: `${dropdownRect.width}px`,
+                  maxHeight: `${dropdownRect.maxHeight}px`,
+                }}
+                className="z-[90] rounded-[14px] bg-card border border-line-strong shadow-popover p-1.5 overflow-y-auto overscroll-contain"
+              >
+                {searchMatches.length === 0 ? (
+                  <p className="px-3 py-3 text-[13px] text-ink-muted leading-[1.45]">
+                    No matching stations. Try Eastwood, River Crossing, or Tech District.
+                  </p>
+                ) : (
+                  searchMatches.map((st) => {
+                    const est = computeMetroQuote(fromIdx, st.index);
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        role="option"
+                        aria-selected={st.index === toIdx}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleSelectStation(st.index, 'to')}
+                        className="w-full min-h-[44px] min-w-[44px] px-3 py-2 rounded-[10px] text-left flex items-center justify-between gap-2 hover:bg-subtle transition-colors duration-100"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-semibold text-ink leading-[1.4] truncate">
+                            {st.name}
+                          </div>
+                          <div className="text-[12px] text-ink-muted leading-[1.4] truncate">
+                            {st.landmark}
+                          </div>
                         </div>
-                        <div className="text-[12px] text-ink-muted leading-[1.4] truncate">
-                          {st.landmark}
-                        </div>
-                      </div>
-                      <span className="font-mono text-[12px] font-semibold text-accent-ink tabular-nums shrink-0 leading-[1.4]">
-                        {st.index === fromIdx ? 'Origin' : `${est.minutes}m · ${formatUsdPlain(est.fareUsd)}`}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
+                        <span className="font-mono text-[12px] font-semibold text-accent-ink tabular-nums shrink-0 leading-[1.4]">
+                          {st.index === fromIdx ? 'Origin' : `${est.minutes}m · ${formatUsdPlain(est.fareUsd)}`}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>,
+              document.body
+            )}
         </div>
 
         {/* 1-tap quick destination chips */}

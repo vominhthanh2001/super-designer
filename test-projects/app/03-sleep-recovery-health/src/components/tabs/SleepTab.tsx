@@ -9,6 +9,7 @@ import {
 import { SleepDebtCanvas } from '../charts/SleepDebtCanvas';
 import { Button } from '../ui/Button';
 import { Collapsible } from '../ui/Collapsible';
+import { useRollingNumber } from '../ui/useRollingNumber';
 
 interface SleepTabProps {
   night: NightRecord;
@@ -17,6 +18,7 @@ interface SleepTabProps {
 }
 
 export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProps) {
+  const rollingSleepMin = useRollingNumber(night.sleepDurationMin, 340);
   const netSevenDayDelta = SEVEN_DAY_SLEEP.reduce((acc, p) => acc + p.debtDeltaMin, 0);
   const weekHeadline =
     netSevenDayDelta >= 0
@@ -40,7 +42,7 @@ export function SleepTab({ night, privacyLocked, onUnlockPrivacy }: SleepTabProp
             </p>
           </div>
           <span className="font-mono text-[15px] font-semibold tabular-nums text-ink shrink-0">
-            {privacyLocked ? '••h ••m' : formatDuration(night.sleepDurationMin)}
+            {privacyLocked ? '••h ••m' : formatDuration(rollingSleepMin)}
           </span>
         </div>
 

@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, RefreshCw } from 'lucide-react';
-import { CLINIC_ROOMS, INITIAL_PATIENTS, SHIFT_CONFIG } from './data/patients';
+import {
+  CLINIC_ROOMS,
+  INITIAL_PATIENTS,
+  LAB_TAT_SLA_MINUTES,
+  SHIFT_CONFIG,
+  WAIT_SLA_MINUTES,
+} from './data/patients';
 import {
   ActiveView,
   ClinicShift,
@@ -21,7 +27,7 @@ import {
 } from './components/clinical/StateSurfaces';
 import { IntakeModalMode, TableImportModal } from './components/clinical/TableImportModal';
 import { TelemetryStrip } from './components/clinical/TelemetryStrip';
-import { TopBar } from './components/clinical/TopBar';
+import { TabPulseState, TopBar } from './components/clinical/TopBar';
 import { Button } from './components/ui/Button';
 import { DataTable } from './components/ui/DataTable';
 import { PageTransition } from './components/ui/PageTransition';
@@ -47,7 +53,7 @@ export const App: React.FC = () => {
   const [shift, setShift] = useState<ClinicShift>('morning');
   const [role, setRole] = useState<UserRole>('physician');
 
-  // Authentic browser online/offline connectivity listener (zero QA simulator dropdowns)
+  // Authentic browser online/offline connectivity listener
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -56,6 +62,7 @@ export const App: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | TriageStatus>('all');
+  const [hourFilter, setHourFilter] = useState<number | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [intakeMode, setIntakeMode] = useState<IntakeModalMode>('single');
@@ -63,7 +70,22 @@ export const App: React.FC = () => {
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  // Spatial causality states: tab badge springs + one-shot row arrival highlights
+  const [tabPulses, setTabPulses] = useState<Record<ActiveView, TabPulseState>>({
+    queue: { key: 0, active: false },
+    labs: { key: 0, active: false },
+    schedule: { key: 0, active: false },
+  });
+  const [telemetryPulse, setTelemetryPulse] = useState<{
+    key: number;
+    target: 'queue' | 'labs' | null;
+  }>({ key: 0, target: null });
+  const [highlightedPatientIds, setHighlightedPatientIds] = useState<Set<string>>(new Set());
+  const [highlightedLabIds, setHighlightedLabIds] = useState<Set<string>>(new Set());
+
   const refreshTimerRef = useRef<number | null>(null);
+  const pulseTimersRef = useRef<Record<string, number>>({});
+  const highlightTimersRef = useRef<number[]>([]);
   const queueSearchRef = useRef<HTMLInputElement>(null);
   const labSearchRef = useRef<HTMLInputElement>(null);
 
@@ -88,7 +110,61 @@ export const App: React.FC = () => {
   useEffect(() => {
     return () => {
       if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+      Object.values(pulseTimersRef.current).forEach((id) => window.clearTimeout(id));
+      highlightTimersRef.current.forEach((id) => window.clearTimeout(id));
     };
+  }, []);
+
+  const pulseTab = useCallback((view: ActiveView, delta?: string) => {
+    setTabPulses((prev) => ({
+      ...prev,
+      [view]: { key: prev[view].key + 1, active: true, delta },
+    }));
+    if (view === 'queue' || view === 'labs') {
+      setTelemetryPulse((prev) => ({ key: prev.key + 1, target: view }));
+    }
+    if (pulseTimersRef.current[view]) {
+      window.clearTimeout(pulseTimersRef.current[view]);
+    }
+    pulseTimersRef.current[view] = window.setTimeout(() => {
+      setTabPulses((prev) => ({
+        ...prev,
+        [view]: { ...prev[view], active: false, delta: undefined },
+      }));
+    }, 1500);
+  }, []);
+
+  const flashPatients = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setHighlightedPatientIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      return next;
+    });
+    const timer = window.setTimeout(() => {
+      setHighlightedPatientIds((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
+    }, 1700);
+    highlightTimersRef.current.push(timer);
+  }, []);
+
+  const flashLab = useCallback((labId: string) => {
+    setHighlightedLabIds((prev) => {
+      const next = new Set(prev);
+      next.add(labId);
+      return next;
+    });
+    const timer = window.setTimeout(() => {
+      setHighlightedLabIds((prev) => {
+        const next = new Set(prev);
+        next.delete(labId);
+        return next;
+      });
+    }, 1700);
+    highlightTimersRef.current.push(timer);
   }, []);
 
   // Global Cmd/Ctrl + K quick search shortcut
@@ -129,6 +205,7 @@ export const App: React.FC = () => {
         setShift(nextShift);
         setSelectedPatientId(null);
         setStatusFilter('all');
+        setHourFilter(null);
         setLastSyncedAt(SHIFT_CONFIG[nextShift].nowLabel);
       } else {
         setLastSyncedAt(formatClockNow());
@@ -159,6 +236,7 @@ export const App: React.FC = () => {
     const q = search.trim().toLowerCase();
     return shiftPatients.filter((p) => {
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (hourFilter !== null && p.arrivalHour !== hourFilter) return false;
       if (!q) return true;
       return (
         p.id.toLowerCase().includes(q) ||
@@ -168,11 +246,16 @@ export const App: React.FC = () => {
         p.doctor.toLowerCase().includes(q)
       );
     });
-  }, [shiftPatients, search, statusFilter]);
+  }, [shiftPatients, search, statusFilter, hourFilter]);
 
   const selectedPatient = useMemo(
     () => patients.find((p) => p.id === selectedPatientId) ?? null,
     [patients, selectedPatientId]
+  );
+
+  const criticalCount = useMemo(
+    () => shiftPatients.filter((p) => p.status === 'critical').length,
+    [shiftPatients]
   );
 
   const pendingLabCount = useMemo(
@@ -183,6 +266,15 @@ export const App: React.FC = () => {
           p.labOrders.filter(
             (l) => l.status === 'pending_review' || l.status === 'critical_flag'
           ).length,
+        0
+      ),
+    [shiftPatients]
+  );
+
+  const criticalLabCount = useMemo(
+    () =>
+      shiftPatients.reduce(
+        (acc, p) => acc + p.labOrders.filter((l) => l.status === 'critical_flag').length,
         0
       ),
     [shiftPatients]
@@ -210,9 +302,10 @@ export const App: React.FC = () => {
         delete next[patientId];
         return next;
       });
+      flashPatients([patientId]);
       return true;
     },
-    [isOffline, pushToast, triageReadOnly]
+    [flashPatients, isOffline, pushToast, triageReadOnly]
   );
 
   const handleUpdateVitals = useCallback(
@@ -229,9 +322,11 @@ export const App: React.FC = () => {
           };
         })
       );
+      flashPatients([patientId]);
+      pulseTab('queue');
       return true;
     },
-    [isOffline, triageReadOnly]
+    [flashPatients, isOffline, pulseTab, triageReadOnly]
   );
 
   const handleCallIntoRoom = useCallback(
@@ -242,14 +337,26 @@ export const App: React.FC = () => {
           p.id === patientId ? { ...p, status: 'in_exam', waitMinutes: 0 } : p
         )
       );
+      flashPatients([patientId]);
+      pulseTab('queue');
       return true;
     },
-    [isOffline, triageReadOnly]
+    [flashPatients, isOffline, pulseTab, triageReadOnly]
   );
 
   const handleApproveLab = useCallback(
     (patientId: string, labId: string): boolean => {
       if (labSignOffReadOnly || isOffline) return false;
+      const target = patients.find((p) => p.id === patientId);
+      const willTransitionQueue = Boolean(
+        target &&
+          target.status === 'waiting_lab' &&
+          !target.labOrders.some(
+            (l) =>
+              l.id !== labId &&
+              (l.status === 'pending_review' || l.status === 'critical_flag')
+          )
+      );
       setPatients((prev) =>
         prev.map((p) => {
           if (p.id !== patientId) return p;
@@ -266,9 +373,15 @@ export const App: React.FC = () => {
           };
         })
       );
+      flashLab(labId);
+      flashPatients([patientId]);
+      pulseTab('labs', '-1');
+      if (willTransitionQueue) {
+        pulseTab('queue', '✓');
+      }
       return true;
     },
-    [isOffline, labSignOffReadOnly]
+    [flashLab, flashPatients, isOffline, labSignOffReadOnly, patients, pulseTab]
   );
 
   const handleDischargeOrTransfer = useCallback(
@@ -281,6 +394,8 @@ export const App: React.FC = () => {
         )
       );
       setSelectedPatientId(null);
+      flashPatients([target.id]);
+      pulseTab('queue');
       pushToast({
         tone: 'neutral',
         message: `Completed visit for ${target.id} (${target.fullName}).`,
@@ -288,7 +403,7 @@ export const App: React.FC = () => {
         onUndo: () => setPatients(snapshot),
       });
     },
-    [isOffline, patients, pushToast, triageReadOnly]
+    [flashPatients, isOffline, patients, pulseTab, pushToast, triageReadOnly]
   );
 
   const handleBulkMarkStable = useCallback(
@@ -299,6 +414,8 @@ export const App: React.FC = () => {
       setPatients((prev) =>
         prev.map((p) => (idSet.has(p.id) ? { ...p, status: 'stable', waitMinutes: 0 } : p))
       );
+      flashPatients(ids);
+      pulseTab('queue');
       pushToast({
         tone: 'neutral',
         message: `Marked ${ids.length} ${ids.length === 1 ? 'record' : 'records'} as Stable.`,
@@ -306,7 +423,7 @@ export const App: React.FC = () => {
         onUndo: () => setPatients(snapshot),
       });
     },
-    [isOffline, patients, pushToast, triageReadOnly]
+    [flashPatients, isOffline, patients, pulseTab, pushToast, triageReadOnly]
   );
 
   const handleImportCommit = useCallback(
@@ -314,6 +431,10 @@ export const App: React.FC = () => {
       if (triageReadOnly || records.length === 0) return;
       const snapshot = patients;
       setPatients((prev) => [...records, ...prev]);
+      setStatusFilter('all');
+      setHourFilter(null);
+      flashPatients(records.map((r) => r.id));
+      pulseTab('queue', `+${records.length}`);
       pushToast({
         tone: 'neutral',
         message:
@@ -324,12 +445,13 @@ export const App: React.FC = () => {
         onUndo: () => setPatients(snapshot),
       });
     },
-    [patients, pushToast, triageReadOnly]
+    [flashPatients, patients, pulseTab, pushToast, triageReadOnly]
   );
 
   const handleResetFilters = useCallback(() => {
     setSearch('');
     setStatusFilter('all');
+    setHourFilter(null);
   }, []);
 
   const handleRetryConnectivity = useCallback((): boolean => {
@@ -349,11 +471,14 @@ export const App: React.FC = () => {
         role={role}
         onRoleChange={setRole}
         queueCount={shiftPatients.length}
+        criticalCount={criticalCount}
         pendingLabCount={pendingLabCount}
+        criticalLabCount={criticalLabCount}
         roomCount={shiftRooms.length}
+        tabPulses={tabPulses}
       />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 pt-4 sm:pt-5 pb-20 space-y-4">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 pt-4 sm:pt-5 pb-16 space-y-4">
         {/* Compact Scoped Workspace Header (max 2 tiers, optical display heading >= 24px) */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -402,6 +527,8 @@ export const App: React.FC = () => {
               patients={shiftPatients}
               activeView={activeView}
               activeStatusFilter={statusFilter}
+              pulseKey={telemetryPulse.key}
+              pulseTarget={telemetryPulse.target}
               onQuickFilter={(next) => {
                 setStatusFilter(next);
                 if (activeView !== 'queue') setActiveView('queue');
@@ -423,6 +550,9 @@ export const App: React.FC = () => {
                         searchInputRef={queueSearchRef}
                         statusFilter={statusFilter}
                         onStatusFilterChange={setStatusFilter}
+                        hourFilter={hourFilter}
+                        onClearHourFilter={() => setHourFilter(null)}
+                        highlightedRowIds={highlightedPatientIds}
                         selectedPatientId={selectedPatientId}
                         onSelectPatient={(p) => setSelectedPatientId(p.id)}
                         onOpenIntake={() => {
@@ -444,6 +574,8 @@ export const App: React.FC = () => {
                       patients={shiftPatients}
                       rooms={shiftRooms}
                       shift={shift}
+                      selectedHour={hourFilter}
+                      onSelectHour={setHourFilter}
                       onSelectPatient={(p) => setSelectedPatientId(p.id)}
                     />
                   </div>
@@ -459,6 +591,7 @@ export const App: React.FC = () => {
                     readOnly={labSignOffReadOnly}
                     isOffline={isOffline}
                     searchInputRef={labSearchRef}
+                    highlightedLabIds={highlightedLabIds}
                     onApproveLab={handleApproveLab}
                     onSelectPatient={(p) => setSelectedPatientId(p.id)}
                   />
@@ -469,6 +602,8 @@ export const App: React.FC = () => {
                   patients={shiftPatients}
                   rooms={shiftRooms}
                   shift={shift}
+                  selectedHour={hourFilter}
+                  onSelectHour={setHourFilter}
                   onSelectPatient={(p) => setSelectedPatientId(p.id)}
                 />
               )}
@@ -476,6 +611,15 @@ export const App: React.FC = () => {
           </>
         )}
       </main>
+
+      <footer className="border-t border-line bg-surface/75">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3 text-xs text-ink-muted">
+          <span>Alder Clinical · Outpatient Triage Desk · Suite 3B</span>
+          <span className="tabular-mono">
+            Wait SLA {WAIT_SLA_MINUTES}m · Lab TAT SLA {LAB_TAT_SLA_MINUTES}m
+          </span>
+        </div>
+      </footer>
 
       <PatientInspectorDrawer
         patient={selectedPatient}

@@ -25,7 +25,7 @@ interface DeviceControlSheetProps {
   guestLocked: boolean;
   isOffline: boolean;
   onClose: () => void;
-  onTogglePower: (deviceId: string) => void;
+  onTogglePower: (deviceId: string, triggerEl?: HTMLElement) => void;
   onChangeValue: (deviceId: string, nextValue: number) => void;
   onChangeTimer: (deviceId: string, timer: TimerPreset) => void;
   onJumpToUnlock: () => void;
@@ -161,7 +161,7 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
           <MaterialSwitch
             checked={displayDevice.isOn}
             locked={isLocked}
-            onChange={() => onTogglePower(displayDevice.id)}
+            onChange={(triggerEl) => onTogglePower(displayDevice.id, triggerEl)}
             ariaLabel={`Toggle ${displayDevice.name}`}
           />
         </div>
@@ -231,7 +231,7 @@ export const DeviceControlSheet: React.FC<DeviceControlSheetProps> = ({
               value={displayDevice.value}
               disabled={controlsDisabled}
               onChange={(e) => onChangeValue(displayDevice.id, Number(e.target.value))}
-              className="m3-slider flex-1"
+              className="m3-slider flex-1 text-base"
             />
 
             <button

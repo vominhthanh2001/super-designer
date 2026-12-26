@@ -11,10 +11,11 @@ import { EditorialCourseCard, InteractiveMediaCard } from './ui/InteractiveMedia
 import { PageTransition } from './ui/PageTransition';
 import { RevealItem } from './ui/RevealRegion';
 import { SegmentedTabs } from './ui/SegmentedTabs';
+import { pulseElement } from './ui/spatialFeedback';
 
 interface CoursesGalleryProps {
   menu: SeasonMenuData;
-  onSelectCourse: (course: CourseItem) => void;
+  onSelectCourse: (course: CourseItem, triggerEl?: HTMLElement | null) => void;
 }
 
 const ASYMMETRIC_SPANS = [
@@ -35,6 +36,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
   const [hasFiltered, setHasFiltered] = useState(false);
   const [focusedCourseId, setFocusedCourseId] = useState<string | null>(null);
   const initialSeasonRef = useRef(menu.id);
+  const arcReadoutRef = useRef<HTMLDivElement>(null);
 
   const isUserSwitched = hasFiltered || menu.id !== initialSeasonRef.current;
   const viewKey = `${menu.id}-${category}-${noSeafood ? 'ns' : 'all'}`;
@@ -62,6 +64,12 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
     setNoSeafood((prev) => !prev);
   };
 
+  const handleCoursePick = (course: CourseItem, triggerEl?: HTMLElement | null) => {
+    setFocusedCourseId(course.id);
+    pulseElement(arcReadoutRef.current, 'soft');
+    onSelectCourse(course, triggerEl);
+  };
+
   const renderCourseCard = (course: CourseItem) => {
     if (course.image) {
       return (
@@ -73,7 +81,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
           image={course.image}
           imageAlt={course.name}
           objectPosition={course.objectPosition}
-          onSelect={() => onSelectCourse(course)}
+          onSelect={(triggerEl) => handleCoursePick(course, triggerEl)}
         />
       );
     }
@@ -87,7 +95,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
         intensityLabel={course.intensityLabel}
         title={course.name}
         sensorySummary={course.sensorySummary}
-        onSelect={() => onSelectCourse(course)}
+        onSelect={(triggerEl) => handleCoursePick(course, triggerEl)}
       />
     );
   };
@@ -135,7 +143,7 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
         </div>
 
         {/* Story-First Tasting Intensity Arc: declarative takeaway + 1 unobstructed reference line */}
-        <div className="mt-8 rounded-[8px] border border-hairline bg-paper-elevated px-5 py-5 sm:px-7 sm:py-6">
+        <div className="mt-8 rounded-[8px] border border-hairline bg-paper-elevated px-3.5 py-5 sm:px-7 sm:py-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-5 lg:gap-x-8 items-center">
             <div className="lg:col-span-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,19 +205,23 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                         <circle
                           cx={x}
                           cy={y}
-                          r={isFocused ? 5.5 : 4}
+                          r={4.25}
                           fill={isFocused ? '#8C3D28' : '#FCFBF8'}
                           stroke={dimmed ? '#5E564F' : '#8C3D28'}
                           strokeOpacity={dimmed ? 0.35 : 1}
                           strokeWidth="1.5"
+                          className="arc-node"
+                          style={{
+                            transform: isFocused ? 'scale(1.3)' : 'scale(1)',
+                          }}
                         />
                       </g>
                     );
                   })}
                 </svg>
 
-                {/* Interactive course selector strip (44px+ mobile touch target) */}
-                <div className="mt-1 grid grid-cols-6 gap-1">
+                {/* Interactive course selector strip (>= 44x44px mobile touch targets aligned to arc dots) */}
+                <div className="mt-1 grid grid-cols-6 gap-0.5 sm:gap-1">
                   {menu.courses.map((course) => {
                     const isFocused = activeArcCourse.id === course.id;
                     const dimmed =
@@ -221,9 +233,9 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                         type="button"
                         onMouseEnter={() => setFocusedCourseId(course.id)}
                         onFocus={() => setFocusedCourseId(course.id)}
-                        onClick={() => onSelectCourse(course)}
+                        onClick={(e) => handleCoursePick(course, e.currentTarget)}
                         className={[
-                          'min-h-[44px] sm:min-h-[38px] px-1 py-1 rounded-[5px] text-center transition-colors duration-150 focus-editorial',
+                          'min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-0 px-1 py-1 rounded-[5px] text-center transition-colors duration-150 focus-editorial',
                           isFocused ? 'bg-paper-canvas' : 'hover:bg-paper-canvas/70',
                           dimmed ? 'opacity-45' : '',
                         ].join(' ')}
@@ -245,7 +257,10 @@ export const CoursesGallery: React.FC<CoursesGalleryProps> = ({
                 </div>
 
                 {/* Live 1-line human sensory readout for the focused course */}
-                <div className="mt-2.5 pt-2.5 border-t border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div
+                  ref={arcReadoutRef}
+                  className="mt-2.5 pt-2.5 border-t border-hairline flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
                   <span className="text-ink-primary font-medium leading-[1.45]">
                     {activeArcCourse.orderCode}: {activeArcCourse.name}
                   </span>

@@ -90,7 +90,7 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
         onClick={handleCopy}
         aria-label={label ? `Copy ${label}` : `Copy ${value}`}
         title={label ? `Copy ${label}` : 'Copy'}
-        className={`inline-flex h-6 w-6 items-center justify-center shrink-0 text-ink-muted hover:text-ink-primary transition-opacity duration-150 ${visibilityClass}`}
+        className={`inline-flex h-11 w-11 min-h-[44px] min-w-[44px] -my-2.5 sm:my-0 sm:h-6 sm:w-6 sm:min-h-0 sm:min-w-0 items-center justify-center shrink-0 text-ink-muted hover:text-ink-primary transition-opacity duration-150 ${visibilityClass}`}
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-status-ok" strokeWidth={1.7} aria-hidden="true" />

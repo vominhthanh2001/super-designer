@@ -16,6 +16,7 @@ import { Collapsible } from './ui/Collapsible';
 import { Combobox, ComboboxOption } from './ui/Combobox';
 import { CopyableValue } from './ui/CopyableValue';
 import { PageTransition } from './ui/PageTransition';
+import { BOOKING_SUMMARY_ID, prefersReducedMotion } from './ui/spatialFeedback';
 
 export interface ConfirmedReservationSummary {
   code: string;
@@ -29,7 +30,13 @@ export interface ConfirmedReservationSummary {
 
 interface SeatingLedgerProps {
   menu: SeasonMenuData;
+  dateKey: DateKey;
+  inspectedSlotId: string;
+  selectedSeats: number[];
   confirmedBooking: ConfirmedReservationSummary | null;
+  onDateKeyChange: (next: DateKey) => void;
+  onInspectSlot: (slot: SeatingSlot, triggerEl?: HTMLElement | null) => void;
+  onToggleSeat: (seatNumber: number, slot: SeatingSlot, triggerEl?: HTMLElement | null) => void;
   onReserveSlot: (payload: {
     dateKey: DateKey;
     slotId: string;
@@ -64,12 +71,15 @@ function getAvailabilityDotClass(tone: AvailabilityTone): string {
 
 export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
   menu,
+  dateKey,
+  inspectedSlotId,
+  selectedSeats,
   confirmedBooking,
+  onDateKeyChange,
+  onInspectSlot,
+  onToggleSeat,
   onReserveSlot,
 }) => {
-  const [dateKey, setDateKey] = useState<DateKey>('tonight');
-  const [inspectedSlotId, setInspectedSlotId] = useState<string>('slot-1800');
-  const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
   const [hoveredSeat, setHoveredSeat] = useState<number | null>(null);
   const [loadingDate, setLoadingDate] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -95,34 +105,27 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
 
   const handleDateChange = (next: DateKey) => {
     if (next === dateKey) return;
-    setDateKey(next);
-    setSelectedSeats([]);
+    onDateKeyChange(next);
     setHoveredSeat(null);
+    if (prefersReducedMotion()) {
+      setLoadingDate(false);
+      return;
+    }
     setLoadingDate(true);
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setLoadingDate(false), 340);
+    timerRef.current = window.setTimeout(() => setLoadingDate(false), 320);
   };
 
-  const handleInspectSlot = (slot: SeatingSlot) => {
-    setInspectedSlotId(slot.id);
-    setSelectedSeats([]);
+  const handleInspectSlot = (slot: SeatingSlot, triggerEl?: HTMLElement | null) => {
     setHoveredSeat(null);
+    onInspectSlot(slot, triggerEl);
   };
 
-  const toggleSeat = (seatNumber: number) => {
+  const toggleSeat = (seatNumber: number, triggerEl?: HTMLElement | null) => {
     if (!inspectedSlot.isCounterBlueprint) return;
     if (inspectedSlot.occupiedSeats.includes(seatNumber)) return;
     if (inspectedSlot.tone === 'full' || inspectedSlot.tone === 'member') return;
-
-    setSelectedSeats((prev) => {
-      if (prev.includes(seatNumber)) {
-        return prev.filter((n) => n !== seatNumber);
-      }
-      if (prev.length >= 4) {
-        return [...prev.slice(1), seatNumber].sort((a, b) => a - b);
-      }
-      return [...prev, seatNumber].sort((a, b) => a - b);
-    });
+    onToggleSeat(seatNumber, inspectedSlot, triggerEl);
   };
 
   const sideWingSeats = COUNTER_SEATS.filter((s) => s.wing === 'side');
@@ -166,7 +169,7 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
         onMouseEnter={() => setHoveredSeat(seatNumber)}
         onMouseLeave={() => setHoveredSeat(null)}
         onFocus={() => setHoveredSeat(seatNumber)}
-        onClick={() => toggleSeat(seatNumber)}
+        onClick={(e) => toggleSeat(seatNumber, e.currentTarget)}
         className={[
           'min-h-[44px] w-full rounded-[6px] border px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5',
           'transition-colors duration-150 focus-editorial select-none',
@@ -352,12 +355,22 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
                     </div>
 
                     {canBookInspected ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <span className="text-xs text-ink-muted leading-[1.45]">
-                          {selectedSeats.length > 0
-                            ? `Selected ${selectedSeats.length === 1 ? 'seat' : 'seats'} ${selectedSeats.map((n) => `0${n}`).join(', ')}`
-                            : 'Tap any open seat to request your preferred spot'}
-                        </span>
+                      <div
+                        id={BOOKING_SUMMARY_ID}
+                        className="flex flex-wrap items-center justify-between gap-3 pt-1 rounded-[6px]"
+                      >
+                        <div className="min-w-0">
+                          <span className="block text-xs text-ink-primary font-medium leading-[1.45]">
+                            {selectedSeats.length > 0
+                              ? `${inspectedSlot.timeCode} · ${selectedSeats.length === 1 ? 'Seat' : 'Seats'} ${selectedSeats.map((n) => `0${n}`).join(', ')}`
+                              : 'Tap any open seat to request your preferred spot'}
+                          </span>
+                          {selectedSeats.length > 0 && inspectedSlot.id !== 'slot-chef' && (
+                            <span className="block font-mono text-[11px] text-ink-muted tabular-nums leading-[1.4]">
+                              Menu estimate {formatUsd(inspectedSlot.priceUsd * selectedSeats.length)}
+                            </span>
+                          )}
+                        </div>
                         <Button
                           variant={selectedSeats.length > 0 ? 'primary' : 'secondary'}
                           size="compact"
@@ -432,7 +445,7 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
                             return (
                               <tr
                                 key={slot.id}
-                                onClick={() => handleInspectSlot(slot)}
+                                onClick={(e) => handleInspectSlot(slot, e.currentTarget)}
                                 className={[
                                   'group cursor-pointer transition-colors duration-150',
                                   isInspected
@@ -547,7 +560,7 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
                       <div
                         key={slot.id}
                         className={[
-                          'rounded-[8px] border p-4 space-y-3 transition-colors duration-150',
+                          'card-contain rounded-[8px] border p-4 space-y-3 transition-colors duration-150',
                           isInspected
                             ? 'border-[#8C3D28]/35 bg-paper-elevated'
                             : 'border-hairline bg-paper-elevated',
@@ -556,8 +569,8 @@ export const SeatingLedger: React.FC<SeatingLedgerProps> = ({
                         <div className="flex items-start justify-between gap-3">
                           <button
                             type="button"
-                            onClick={() => handleInspectSlot(slot)}
-                            className="min-h-[44px] py-0.5 flex flex-col justify-center text-left focus-editorial rounded-[4px]"
+                            onClick={(e) => handleInspectSlot(slot, e.currentTarget)}
+                            className="min-h-[44px] min-w-[44px] py-0.5 flex flex-col justify-center text-left focus-editorial rounded-[4px]"
                           >
                             <p className="font-mono text-sm font-medium text-ink-primary tabular-nums leading-[1.42]">
                               {slot.timeCode}

@@ -2,18 +2,26 @@ import React, { useMemo } from 'react';
 import { CheckCircle2, ChevronRight, Leaf, TrendingDown } from 'lucide-react';
 import {
   BLENDED_RATE_USD,
-  formatApproxHourlyUsd,
+  formatLiveHourlyUsd,
+  formatSignedHourlyDelta,
   formatUsd,
+  getHourlyCostUsd,
   ROOM_LABELS,
   UTILITY_TIER_META,
 } from '../data/smartHomeData';
-import type { HourlyEnergyPoint, SmartDevice } from '../types';
+import type {
+  EnergyFeedbackEvent,
+  HourlyEnergyPoint,
+  SmartDevice,
+} from '../types';
 import { DeviceIcon } from './DeviceIcon';
 import { EnergyChartCanvas } from './EnergyChartCanvas';
 import { Button } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
+import { useRollingNumber } from './ui/useRollingNumber';
 
 interface EnergyTabProps {
+  hubId: string;
   devices: SmartDevice[];
   hourlyEnergy: HourlyEnergyPoint[];
   totalWatts: number;
@@ -21,11 +29,17 @@ interface EnergyTabProps {
   yesterdayKwh: number;
   estimatedUsd: number;
   dailyBudgetUsd: number;
+  energyFeedback: EnergyFeedbackEvent | null;
   onOpenDevice: (deviceId: string) => void;
-  onQuickApplySaving: (deviceId: string, kind: 'ac-eco' | 'heater-off') => void;
+  onQuickApplySaving: (
+    deviceId: string,
+    kind: 'ac-eco' | 'heater-off',
+    triggerEl?: HTMLElement
+  ) => void;
 }
 
 export const EnergyTab: React.FC<EnergyTabProps> = ({
+  hubId,
   devices,
   hourlyEnergy,
   totalWatts,
@@ -33,6 +47,7 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
   yesterdayKwh,
   estimatedUsd,
   dailyBudgetUsd,
+  energyFeedback,
   onOpenDevice,
   onQuickApplySaving,
 }) => {
@@ -44,8 +59,12 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
   const savedUsd = Math.max(0, yesterdayUsd - estimatedUsd);
   const monthlyEstimateUsd = estimatedUsd * 30;
   const budgetRatio = Math.max(0.06, Math.min(1, estimatedUsd / dailyBudgetUsd));
-  const meterClipRight = `${(100 - budgetRatio * 100).toFixed(1)}%`;
   const liveKw = Number((totalWatts / 1000).toFixed(2));
+  const liveHourlyUsd = getHourlyCostUsd(totalWatts);
+  const rollingHourlyUsd = useRollingNumber(liveHourlyUsd, 340, hubId);
+  const hasDeltaCost =
+    Boolean(energyFeedback) &&
+    Math.abs(energyFeedback?.deltaHourlyUsd ?? 0) >= 0.005;
 
   const rankedDevices = useMemo(() => {
     const items = devices.map((device) => {
@@ -79,9 +98,25 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
                 ? `${savedPct}% less spent than yesterday`
                 : 'Daily energy spend is steady'}
             </h1>
-            <p className="t-meta mt-0.5 text-[12.5px] leading-[1.4] text-ink-2 tabular-nums">
-              {formatApproxHourlyUsd(totalWatts)}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <p className="t-meta text-[12.5px] leading-[1.4] text-ink-2 tabular-nums">
+                {totalWatts <= 0
+                  ? 'Minimal standby · $0.00/hr'
+                  : `Live ${formatLiveHourlyUsd(rollingHourlyUsd)}`}
+              </p>
+              {hasDeltaCost && energyFeedback && (
+                <span
+                  key={`energy-delta-${energyFeedback.seq}`}
+                  className={`delta-badge-pop whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold leading-[1.25] tabular-nums ${
+                    energyFeedback.deltaHourlyUsd < 0
+                      ? 'bg-status-ok-bg text-status-ok-ink'
+                      : 'bg-status-warn-bg text-status-warn-ink'
+                  }`}
+                >
+                  {formatSignedHourlyDelta(energyFeedback.deltaHourlyUsd)}
+                </span>
+              )}
+            </div>
           </div>
           {savedPct > 0 && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-ok-bg px-2.5 py-1 text-[12px] font-semibold leading-[1.4] text-status-ok-ink tabular-nums">
@@ -117,11 +152,21 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
             aria-hidden="true"
           >
             <div
-              className="meter-fill h-full w-full rounded-full bg-accent"
+              className="meter-scale-fill h-full w-full rounded-full bg-accent"
               style={{
-                clipPath: `inset(0 ${meterClipRight} 0 0 round 9999px)`,
+                transform: `scaleX(${budgetRatio.toFixed(4)})`,
               }}
             />
+            {energyFeedback && (
+              <div
+                key={`energy-meter-pulse-${energyFeedback.seq}`}
+                className={`meter-pulse-sweep pointer-events-none absolute inset-[1.5px] rounded-full ${
+                  energyFeedback.deltaHourlyUsd > 0
+                    ? 'bg-status-warn-dot'
+                    : 'bg-status-ok-dot'
+                }`}
+              />
+            )}
           </div>
           <p className="t-meta text-[12px] leading-[1.4] text-ink-3 tabular-nums">
             Well within your daily cap ({formatUsd(dailyBudgetUsd)}/day)
@@ -153,7 +198,7 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
           <Button
             variant="primary"
             size="sm"
-            onClick={() => onQuickApplySaving(coolAc.id, 'ac-eco')}
+            onClick={(e) => onQuickApplySaving(coolAc.id, 'ac-eco', e.currentTarget)}
             className="shrink-0"
           >
             Set 76°F
@@ -175,7 +220,7 @@ export const EnergyTab: React.FC<EnergyTabProps> = ({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onQuickApplySaving(activeHeater.id, 'heater-off')}
+            onClick={(e) => onQuickApplySaving(activeHeater.id, 'heater-off', e.currentTarget)}
             className="shrink-0"
           >
             Turn off

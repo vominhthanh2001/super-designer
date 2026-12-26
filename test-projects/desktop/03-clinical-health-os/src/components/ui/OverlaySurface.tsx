@@ -64,16 +64,20 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
 
     setVisible(false);
     document.documentElement.removeAttribute('data-overlay-open');
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setMounted(false);
       previousFocusRef.current?.focus();
-    }, 230);
+    }, reduced ? 0 : 230);
     return () => window.clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();

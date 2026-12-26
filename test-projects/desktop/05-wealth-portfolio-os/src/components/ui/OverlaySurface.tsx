@@ -59,10 +59,11 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       return () => window.cancelAnimationFrame(raf);
     }
     setVisible(false);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setMounted(false);
       previousFocusRef.current?.focus();
-    }, 210);
+    }, reduced ? 0 : 210);
     return () => window.clearTimeout(timer);
   }, [open]);
 

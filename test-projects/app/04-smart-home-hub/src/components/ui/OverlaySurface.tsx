@@ -23,9 +23,18 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     if (open) {
       prevFocusRef.current = document.activeElement as HTMLElement | null;
       setMounted(true);
+      if (prefersReduced) {
+        setVisible(true);
+        panelRef.current?.focus();
+        return;
+      }
       let raf2 = 0;
       const raf1 = requestAnimationFrame(() => {
         raf2 = requestAnimationFrame(() => {
@@ -39,6 +48,11 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
       };
     } else {
       setVisible(false);
+      if (prefersReduced) {
+        setMounted(false);
+        prevFocusRef.current?.focus();
+        return;
+      }
       const timer = window.setTimeout(() => {
         setMounted(false);
         prevFocusRef.current?.focus();
@@ -50,6 +64,7 @@ export const OverlaySurface: React.FC<OverlaySurfaceProps> = ({
   useEffect(() => {
     if (!mounted) return;
     const handleKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();

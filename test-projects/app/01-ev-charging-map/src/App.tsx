@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CarFront,
   Crosshair,
@@ -143,6 +143,14 @@ export function App() {
 
   const [faceIdLockEnabled, setFaceIdLockEnabled] = useState(true);
   const [guestMode, setGuestMode] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>(VEHICLE_PROFILE.defaultPayment);
+
+  // Spatial causality ticks & arrival tracking
+  const [pinSelectTick, setPinSelectTick] = useState(0);
+  const [sessionPulseTick, setSessionPulseTick] = useState(0);
+  const [historyPulseTick, setHistoryPulseTick] = useState(0);
+  const [latestReceiptId, setLatestReceiptId] = useState<string | null>(null);
+  const [hasUnseenReceipt, setHasUnseenReceipt] = useState(false);
 
   const [retryState, setRetryState] = useState<ButtonActionState>('idle');
   const [toast, setToast] = useState<ToastNotice | null>(null);
@@ -232,6 +240,7 @@ export function App() {
 
   const handleOpenStation = (station: EvStation) => {
     setHighlightedStationId(station.id);
+    setPinSelectTick((t) => t + 1);
     setSelectedStation(station);
   };
 
@@ -260,9 +269,10 @@ export function App() {
       pricePerKwh: connector.pricePerKwh,
       elapsedMinutes: 1,
       startedAt,
-      paymentMethod: VEHICLE_PROFILE.defaultPayment,
+      paymentMethod,
     };
     setActiveSession(nextSession);
+    setSessionPulseTick((t) => t + 1);
     setSelectedStation(null);
     setActiveTab('session');
     if (feedRef.current) {
@@ -304,6 +314,9 @@ export function App() {
       totalUsd,
     });
     setReceipts((prev) => [newReceipt, ...prev]);
+    setLatestReceiptId(createdReceiptId);
+    setHasUnseenReceipt(true);
+    setHistoryPulseTick((t) => t + 1);
     setActiveSession(null);
 
     showToast({
@@ -315,6 +328,8 @@ export function App() {
         setActiveSession(snapshot);
         setReceipts((prev) => prev.filter((r) => r.id !== createdReceiptId));
         setLastStoppedSummary(null);
+        setLatestReceiptId((cur) => (cur === createdReceiptId ? null : cur));
+        setHasUnseenReceipt(false);
       },
     });
   };
@@ -334,10 +349,17 @@ export function App() {
 
   const handleTabSwitch = (nextTab: TabId) => {
     setActiveTab(nextTab);
+    if (nextTab === 'history') {
+      setHasUnseenReceipt(false);
+    }
     if (feedRef.current) {
       feedRef.current.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   };
+
+  const handleHighlightConsumed = useCallback(() => {
+    setLatestReceiptId(null);
+  }, []);
 
   const hasActiveFilter = activeChip !== 'all' || mapQuery.trim().length > 0;
 
@@ -384,10 +406,14 @@ export function App() {
                 stations={isForcedEmpty ? [] : EV_STATIONS}
                 matchedStationIds={matchedIds}
                 selectedStationId={selectedStation?.id ?? highlightedStationId}
+                activeSessionStationId={activeSession?.stationId ?? null}
+                pinSelectTick={pinSelectTick}
                 sheetDetent={sheetDetent}
                 recenterTick={recenterTick}
                 onSelectStation={(st) => {
                   setHighlightedStationId(st.id);
+                  setPinSelectTick((t) => t + 1);
+                  if (sheetDetent !== 'peek') setSheetDetent('peek');
                   setSelectedStation(st);
                 }}
                 onTapMapBackground={() => {
@@ -459,11 +485,11 @@ export function App() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setActiveChip(chip.id)}
-                        className="group min-h-[44px] inline-flex items-center shrink-0 focus-visible:outline-none"
+                        className="group min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0 focus-visible:outline-none"
                       >
                         <span
                           className={[
-                            'h-[35px] px-3.5 rounded-full border text-[13px] font-medium leading-[1.35] whitespace-nowrap inline-flex items-center shadow-chip',
+                            'h-[35px] min-w-[44px] px-3.5 rounded-full border text-[13px] font-medium leading-[1.35] whitespace-nowrap inline-flex items-center justify-center shadow-chip',
                             'transition-[transform,background-color,border-color,color] duration-150 group-active:scale-[0.97]',
                             'group-focus-visible:ring-2 group-focus-visible:ring-accent/40',
                             active
@@ -493,7 +519,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setPreviewMode('normal')}
-                      className="min-h-[44px] px-2.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover"
+                      className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover"
                     >
                       Done
                     </button>
@@ -537,6 +563,7 @@ export function App() {
                 <MapPeekSheet
                   stations={filteredStations}
                   highlightedStationId={highlightedStationId}
+                  pinSelectTick={pinSelectTick}
                   detent={sheetDetent}
                   onDetentChange={setSheetDetent}
                   onSelectStation={handleOpenStation}
@@ -571,8 +598,14 @@ export function App() {
                     className="shrink-0 px-3"
                     aria-label="Open active charging session"
                   >
-                    <span className="font-mono tabular-nums text-[13px]">
-                      {activeSession.currentPercent}%
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="relative inline-flex w-1.5 h-1.5" aria-hidden="true">
+                        <span className="live-badge-pulse absolute inset-0 rounded-full bg-[#A7F3D0]" />
+                        <span className="relative w-1.5 h-1.5 rounded-full bg-[#A7F3D0]" />
+                      </span>
+                      <span className="font-mono tabular-nums text-[13px]">
+                        {activeSession.currentPercent}%
+                      </span>
                     </span>
                   </Button>
                 ) : (
@@ -634,6 +667,7 @@ export function App() {
                   ) : activeTab === 'session' ? (
                     <ChargingSessionTab
                       session={activeSession}
+                      arrivalTick={sessionPulseTick}
                       lastStoppedSummary={lastStoppedSummary}
                       onChangeTarget={(target) =>
                         setActiveSession((prev) =>
@@ -644,15 +678,19 @@ export function App() {
                       onOpenMap={() => handleTabSwitch('map')}
                     />
                   ) : activeTab === 'history' ? (
-                    <HistoryTab receipts={receipts} />
+                    <HistoryTab
+                      receipts={receipts}
+                      highlightedReceiptId={latestReceiptId}
+                      onHighlightConsumed={handleHighlightConsumed}
+                    />
                   ) : (
                     <VehicleTab
                       faceIdLockEnabled={faceIdLockEnabled}
                       onToggleFaceIdLock={() => setFaceIdLockEnabled((v) => !v)}
                       guestMode={guestMode}
                       onChangeGuestMode={setGuestMode}
-                      previewMode={previewMode}
-                      onChangePreviewMode={setPreviewMode}
+                      paymentMethod={paymentMethod}
+                      onChangePaymentMethod={setPaymentMethod}
                     />
                   )}
                 </PageTransition>
@@ -670,6 +708,13 @@ export function App() {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
                 const showLiveDot = tab.id === 'session' && Boolean(activeSession);
+                const showHistoryDot = tab.id === 'history' && hasUnseenReceipt;
+                const receiverBounceKey =
+                  tab.id === 'session' && sessionPulseTick > 0
+                    ? `nav-session-${sessionPulseTick}`
+                    : tab.id === 'history' && historyPulseTick > 0
+                      ? `nav-history-${historyPulseTick}`
+                      : undefined;
                 return (
                   <button
                     key={tab.id}
@@ -691,13 +736,28 @@ export function App() {
                         aria-hidden="true"
                       />
                     )}
-                    <span className="relative inline-flex">
+                    <span
+                      key={receiverBounceKey}
+                      className={[
+                        'relative inline-flex',
+                        receiverBounceKey ? 'receiver-spring-pop' : '',
+                      ].join(' ')}
+                    >
                       <Icon
                         className="w-[18px] h-[18px]"
                         strokeWidth={active ? 1.85 : 1.5}
                         aria-hidden="true"
                       />
                       {showLiveDot && (
+                        <span
+                          className="absolute -top-0.5 -right-1.5 inline-flex w-2 h-2"
+                          aria-hidden="true"
+                        >
+                          <span className="live-badge-pulse absolute inset-0 rounded-full bg-accent" />
+                          <span className="relative w-2 h-2 rounded-full bg-accent border border-surface" />
+                        </span>
+                      )}
+                      {showHistoryDot && (
                         <span
                           className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-accent border border-surface"
                           aria-hidden="true"
@@ -725,6 +785,8 @@ export function App() {
           station={selectedStation}
           isOffline={isOffline}
           guestLocked={isRoleLocked}
+          paymentMethod={paymentMethod}
+          onChangePaymentMethod={setPaymentMethod}
           onClose={() => setSelectedStation(null)}
           onStartSession={handleStartSession}
           onOpenSecurityTab={() => handleTabSwitch('vehicle')}

@@ -9,7 +9,7 @@ interface InteractiveMediaCardProps {
   image: string;
   imageAlt: string;
   objectPosition?: string;
-  onSelect: () => void;
+  onSelect: (triggerEl: HTMLElement) => void;
   className?: string;
 }
 
@@ -30,10 +30,10 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
   className = '',
 }) => {
   return (
-    <article className={`group ${className}`}>
+    <article className={`group card-contain ${className}`}>
       <button
         type="button"
-        onClick={onSelect}
+        onClick={(e) => onSelect(e.currentTarget)}
         className="w-full text-left block focus-editorial rounded-[8px]"
       >
         <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-hairline bg-paper-band transition-colors duration-200 group-hover:border-hairline-strong">
@@ -41,6 +41,7 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
             src={image}
             alt={imageAlt}
             loading="lazy"
+            decoding="async"
             style={{ objectPosition }}
             className="media-card-img h-full w-full object-cover"
           />
@@ -82,7 +83,7 @@ interface EditorialCourseCardProps {
   intensityLabel: string;
   title: string;
   sensorySummary: string;
-  onSelect: () => void;
+  onSelect: (triggerEl: HTMLElement) => void;
   className?: string;
 }
 
@@ -103,10 +104,10 @@ export const EditorialCourseCard: React.FC<EditorialCourseCardProps> = ({
   className = '',
 }) => {
   return (
-    <article className={`group ${className}`}>
+    <article className={`group card-contain ${className}`}>
       <button
         type="button"
-        onClick={onSelect}
+        onClick={(e) => onSelect(e.currentTarget)}
         className="w-full h-full text-left flex flex-col justify-between rounded-[8px] border border-hairline bg-paper-elevated p-6 sm:p-7 transition-colors duration-200 hover:border-hairline-strong hover:bg-[#FAF7F1] focus-editorial"
       >
         <div>

@@ -73,7 +73,7 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || mergedData.length === 0) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const { width, height } = size;
 
     canvas.width = Math.round(width * dpr);
@@ -172,7 +172,7 @@ export const EnergyChartCanvas: React.FC<EnergyChartCanvasProps> = ({
     ctx.fillText(
       `Daily cap pace · ${formatUsd(capHourlyUsd)}/hr`,
       PAD_LEFT + 2,
-      Math.max(14, capY - 4)
+      Math.max(14, capY - 7)
     );
 
     // Clean human X-axis hour markers

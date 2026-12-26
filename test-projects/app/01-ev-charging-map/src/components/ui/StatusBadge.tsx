@@ -4,6 +4,7 @@ interface StatusBadgeProps {
   tone: StatusTone;
   label: string;
   withDot?: boolean;
+  livePulse?: boolean;
 }
 
 const TONE_STYLES: Record<StatusTone, { pill: string; dot: string }> = {
@@ -25,7 +26,12 @@ const TONE_STYLES: Record<StatusTone, { pill: string; dot: string }> = {
   },
 };
 
-export function StatusBadge({ tone, label, withDot = true }: StatusBadgeProps) {
+export function StatusBadge({
+  tone,
+  label,
+  withDot = true,
+  livePulse = false,
+}: StatusBadgeProps) {
   const styles = TONE_STYLES[tone];
   return (
     <span
@@ -35,7 +41,16 @@ export function StatusBadge({ tone, label, withDot = true }: StatusBadgeProps) {
         styles.pill,
       ].join(' ')}
     >
-      {withDot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${styles.dot}`} aria-hidden="true" />}
+      {withDot && (
+        <span className="relative inline-flex w-1.5 h-1.5 shrink-0" aria-hidden="true">
+          {livePulse && (
+            <span
+              className={`live-badge-pulse absolute inset-0 rounded-full ${styles.dot}`}
+            />
+          )}
+          <span className={`relative w-1.5 h-1.5 rounded-full ${styles.dot}`} />
+        </span>
+      )}
       {label}
     </span>
   );

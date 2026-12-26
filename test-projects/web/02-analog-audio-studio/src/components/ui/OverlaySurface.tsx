@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { prefersReducedMotion } from './tactileFeedback';
 
 interface OverlaySurfaceProps {
   open: boolean;
@@ -34,17 +35,26 @@ export function OverlaySurface({
     if (open) {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       setMounted(true);
+      if (prefersReducedMotion()) {
+        setVisible(true);
+        return;
+      }
+      let raf2: number | null = null;
       const raf = window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => setVisible(true));
+        raf2 = window.requestAnimationFrame(() => setVisible(true));
       });
-      return () => window.cancelAnimationFrame(raf);
+      return () => {
+        window.cancelAnimationFrame(raf);
+        if (raf2 !== null) window.cancelAnimationFrame(raf2);
+      };
     }
 
     setVisible(false);
+    const delay = prefersReducedMotion() ? 0 : EXIT_DURATION_MS;
     const timer = window.setTimeout(() => {
       setMounted(false);
       previousFocusRef.current?.focus();
-    }, EXIT_DURATION_MS);
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [open]);
 
@@ -128,7 +138,7 @@ export function OverlaySurface({
             : 'rounded-t-[10px] sm:rounded-[6px]'
         } ${
           visible
-            ? 'opacity-100 translate-y-0 scale-100'
+            ? 'opacity-100 transform-none'
             : isBottomSheet
               ? 'opacity-0 translate-y-6 scale-100'
               : 'opacity-0 translate-y-4 sm:translate-y-0 sm:scale-[0.98]'
@@ -149,7 +159,7 @@ export function OverlaySurface({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="w-11 h-11 sm:w-9 sm:h-9 -mt-1 -mr-1.5 shrink-0 inline-flex items-center justify-center rounded-[4px] text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
+            className="min-w-[44px] min-h-[44px] w-11 h-11 sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 -mt-1 -mr-1.5 shrink-0 inline-flex items-center justify-center rounded-[4px] text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
           >
             <X className="w-4 h-4" strokeWidth={1.5} strokeLinecap="square" strokeLinejoin="miter" />
           </button>

@@ -67,7 +67,7 @@ export function CopyableValue({
       aria-label={label ? `Copy ${label}` : `Copy ${value}`}
       title={copied ? 'Copied' : 'Copy'}
       className={[
-        'group inline-flex items-center gap-1.5 min-h-[44px] py-1 text-left bg-transparent border-0',
+        'group inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] py-1 text-left bg-transparent border-0',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-md',
         className,
       ]

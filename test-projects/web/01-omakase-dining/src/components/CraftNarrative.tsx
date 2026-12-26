@@ -23,13 +23,38 @@ export const CraftNarrative: React.FC = () => {
     let rafId: number | null = null;
     let lastActive = 0;
 
+    // On mobile (< 1024px) the desktop stage is hidden — use zero-layout-read IntersectionObserver
+    // so mobile scrolling stays 100% compositor-only with zero CSS var invalidations.
+    const chapterEls = CRAFT_CHAPTERS.map((ch) => document.getElementById(`chapter-${ch.id}`)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    const mobileObserver = new IntersectionObserver(
+      (entries) => {
+        if (window.innerWidth >= 1024) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = chapterEls.indexOf(entry.target as HTMLElement);
+            if (idx >= 0 && idx !== lastActive) {
+              lastActive = idx;
+              setActiveIndex(idx);
+            }
+          }
+        }
+      },
+      { threshold: 0.35 }
+    );
+    chapterEls.forEach((el) => mobileObserver.observe(el));
+
     const updateProgress = () => {
       rafId = null;
+      if (window.innerWidth < 1024) return;
       const track = trackRef.current;
       const stage = stageRef.current;
       if (!track || !stage) return;
 
       const rect = track.getBoundingClientRect();
+      if (rect.bottom < -120 || rect.top > window.innerHeight + 120) return;
+
       const scrollable = Math.max(1, rect.height - window.innerHeight * 0.62);
       const raw = (window.innerHeight * 0.24 - rect.top) / scrollable;
       const p = Math.max(0, Math.min(1, raw));
@@ -51,6 +76,7 @@ export const CraftNarrative: React.FC = () => {
     };
 
     const onScroll = () => {
+      if (window.innerWidth < 1024) return;
       if (rafId === null) {
         rafId = window.requestAnimationFrame(updateProgress);
       }
@@ -60,6 +86,7 @@ export const CraftNarrative: React.FC = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      mobileObserver.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -94,7 +121,7 @@ export const CraftNarrative: React.FC = () => {
                     type="button"
                     onClick={() => smoothScrollTo(`chapter-${ch.id}`)}
                     className={[
-                      'min-h-[44px] sm:min-h-[36px] px-1.5 inline-flex items-center gap-1.5 text-xs transition-colors duration-150 focus-editorial border-b-[1.5px]',
+                      'min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2 sm:px-1.5 inline-flex items-center gap-1.5 text-xs transition-colors duration-150 focus-editorial border-b-[1.5px]',
                       isActive
                         ? 'border-lacquer text-ink-primary font-medium'
                         : 'border-transparent text-ink-muted hover:text-ink-primary',
@@ -119,7 +146,7 @@ export const CraftNarrative: React.FC = () => {
                 <article
                   key={chapter.id}
                   id={`chapter-${chapter.id}`}
-                  className="scroll-mt-24 lg:min-h-[58svh] flex flex-col justify-center py-2 lg:py-10"
+                  className="card-contain scroll-mt-24 lg:min-h-[58svh] flex flex-col justify-center py-2 lg:py-10"
                 >
                   {/* Mobile inline photo pair (also shown under prefers-reduced-motion) */}
                   <div className="craft-inline-media lg:hidden mb-6 aspect-[3/4] w-full max-w-[420px] overflow-hidden rounded-[8px] border border-hairline bg-paper-elevated">
@@ -127,6 +154,7 @@ export const CraftNarrative: React.FC = () => {
                       src={chapter.image}
                       alt={chapter.caption}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -188,6 +216,7 @@ export const CraftNarrative: React.FC = () => {
                   <img
                     src={CRAFT_CHAPTERS[0].image}
                     alt={CRAFT_CHAPTERS[0].caption}
+                    decoding="async"
                     className="craft-plate-scale-1 h-full w-full object-cover"
                   />
                 </div>
@@ -196,6 +225,7 @@ export const CraftNarrative: React.FC = () => {
                   <img
                     src={CRAFT_CHAPTERS[1].image}
                     alt={CRAFT_CHAPTERS[1].caption}
+                    decoding="async"
                     className="craft-plate-scale-2 h-full w-full object-cover"
                   />
                 </div>
@@ -204,6 +234,7 @@ export const CraftNarrative: React.FC = () => {
                   <img
                     src={CRAFT_CHAPTERS[2].image}
                     alt={CRAFT_CHAPTERS[2].caption}
+                    decoding="async"
                     className="craft-plate-scale-3 h-full w-full object-cover"
                   />
                 </div>

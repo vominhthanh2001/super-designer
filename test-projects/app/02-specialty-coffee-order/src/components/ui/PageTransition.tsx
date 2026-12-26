@@ -12,7 +12,7 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
   className = '',
 }) => {
   return (
-    <div key={transitionKey} className={`page-stage-enter ${className}`}>
+    <div key={transitionKey} className={`page-enter ${className}`}>
       {children}
     </div>
   );

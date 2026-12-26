@@ -36,9 +36,9 @@ const GENDER_OPTIONS: ComboboxOption<'Male' | 'Female'>[] = [
 ];
 
 const TRIAGE_OPTIONS: ComboboxOption<TriageStatus>[] = [
-  { value: 'waiting', label: 'Routine Waiting' },
-  { value: 'critical', label: 'Urgent Priority' },
-  { value: 'waiting_lab', label: 'Lab Ready / Collection' },
+  { value: 'waiting', label: 'Routine Waiting', dotClass: 'bg-status-neutralDot' },
+  { value: 'critical', label: 'Urgent Priority', dotClass: 'bg-status-badDot' },
+  { value: 'waiting_lab', label: 'Lab Ready / Collection', dotClass: 'bg-status-warnDot' },
 ];
 
 const DEPT_OPTIONS: ComboboxOption<string>[] = DEPARTMENT_PRESETS.map((d) => ({
@@ -332,12 +332,15 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
       }
     >
       <div className="space-y-4">
-        <SegmentedTabs
-          value={mode}
-          options={MODE_TABS}
-          onChange={setMode}
-          ariaLabel="Select intake method"
-        />
+        <div className="overflow-x-auto no-scrollbar">
+          <SegmentedTabs
+            value={mode}
+            options={MODE_TABS}
+            onChange={setMode}
+            ariaLabel="Select intake method"
+            className="w-max"
+          />
+        </div>
 
         {mode === 'single' ? (
           <div className="space-y-3.5">
@@ -556,44 +559,73 @@ export const TableImportModal: React.FC<TableImportModalProps> = ({
                   No valid rows to preview yet.
                 </p>
               ) : (
-                <div className="max-h-[200px] overflow-auto rounded-[6px] border border-line">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="sticky top-0 bg-band text-ink-secondary">
-                      <tr className="border-b border-line">
-                        <th className="px-2.5 py-2 font-semibold">MRN</th>
-                        <th className="px-2.5 py-2 font-semibold">Patient</th>
-                        <th className="px-2.5 py-2 font-semibold">Department</th>
-                        <th className="px-2.5 py-2 font-semibold text-right tabular-nums">Wait</th>
-                        <th className="px-2.5 py-2 font-semibold">Check</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line bg-surface">
-                      {parsedRows.map((row, i) => (
-                        <tr key={`${row.record.id}-${i}`}>
-                          <td className="px-2.5 py-2 tabular-mono text-ink-secondary">
-                            {row.record.id}
-                          </td>
-                          <td className="px-2.5 py-2 font-medium text-ink-primary">
-                            {row.record.fullName}
-                          </td>
-                          <td className="px-2.5 py-2 text-ink-secondary">
-                            {row.record.department}
-                          </td>
-                          <td className="px-2.5 py-2 text-right tabular-mono">
-                            {row.record.waitMinutes}m
-                          </td>
-                          <td className="px-2.5 py-2">
-                            {row.valid ? (
-                              <span className="text-status-okInk font-medium">Valid</span>
-                            ) : (
-                              <span className="text-status-badInk font-medium">{row.reason}</span>
-                            )}
-                          </td>
+                <>
+                  {/* Desktop Validation Table (md+) */}
+                  <div className="hidden md:block max-h-[200px] overflow-auto rounded-[6px] border border-line">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="sticky top-0 bg-band text-ink-secondary">
+                        <tr className="border-b border-line">
+                          <th className="px-2.5 py-2 font-semibold">MRN</th>
+                          <th className="px-2.5 py-2 font-semibold">Patient</th>
+                          <th className="px-2.5 py-2 font-semibold">Department</th>
+                          <th className="px-2.5 py-2 font-semibold text-right tabular-nums">Wait</th>
+                          <th className="px-2.5 py-2 font-semibold">Check</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-line bg-surface">
+                        {parsedRows.map((row, i) => (
+                          <tr key={`${row.record.id}-${i}`}>
+                            <td className="px-2.5 py-2 tabular-mono text-ink-secondary">
+                              {row.record.id}
+                            </td>
+                            <td className="px-2.5 py-2 font-medium text-ink-primary">
+                              {row.record.fullName}
+                            </td>
+                            <td className="px-2.5 py-2 text-ink-secondary">
+                              {row.record.department}
+                            </td>
+                            <td className="px-2.5 py-2 text-right tabular-mono">
+                              {row.record.waitMinutes}m
+                            </td>
+                            <td className="px-2.5 py-2">
+                              {row.valid ? (
+                                <span className="text-status-okInk font-medium">Valid</span>
+                              ) : (
+                                <span className="text-status-badInk font-medium">{row.reason}</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Stacked Validation Cards (< md) */}
+                  <div className="md:hidden max-h-[220px] overflow-y-auto divide-y divide-line rounded-[6px] border border-line bg-surface">
+                    {parsedRows.map((row, i) => (
+                      <div key={`${row.record.id}-m-${i}`} className="px-3 py-2.5 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-ink-primary truncate">
+                            {row.record.fullName}
+                          </span>
+                          {row.valid ? (
+                            <span className="text-status-okInk font-medium shrink-0">Valid</span>
+                          ) : (
+                            <span className="text-status-badInk font-medium shrink-0">
+                              {row.reason}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 tabular-mono text-ink-muted">
+                          <span className="truncate">
+                            {row.record.id} · {row.record.department}
+                          </span>
+                          <span className="shrink-0">{row.record.waitMinutes}m</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </div>

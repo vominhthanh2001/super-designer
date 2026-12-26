@@ -4,7 +4,6 @@ import { BottomNav } from './components/BottomNav';
 import { DeviceControlSheet } from './components/DeviceControlSheet';
 import { DevicesTab } from './components/DevicesTab';
 import { EnergyTab } from './components/EnergyTab';
-import { HomeSwitcherSheet } from './components/HomeSwitcherSheet';
 import { HomeTab } from './components/HomeTab';
 import {
   EmptyHubState,
@@ -19,11 +18,14 @@ import { useSmoothScroll } from './components/ui/useSmoothScroll';
 import {
   BLENDED_RATE_USD,
   computeTotalWatts,
+  getHourlyCostUsd,
   INITIAL_HUBS,
 } from './data/smartHomeData';
 import type {
+  EnergyFeedbackEvent,
   HubState,
   NavTab,
+  RectSnapshot,
   RoomFilter,
   SceneId,
   SmartDevice,
@@ -39,6 +41,50 @@ const INITIAL_SCENE_STATES: Record<SceneId, ButtonActionState> = {
   eco: 'idle',
 };
 
+function snapshotRect(el?: HTMLElement | null): RectSnapshot | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return null;
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
+function applySceneToDevices(
+  list: SmartDevice[],
+  scene: SceneId,
+  guestLocked: boolean
+): SmartDevice[] {
+  return list.map((d) => {
+    const locked = Boolean(guestLocked && d.guestLockable);
+    if (scene === 'leave') {
+      if (d.kind === 'curtain') return { ...d, isOn: false, value: 0 };
+      return { ...d, isOn: false };
+    }
+    if (scene === 'arrive') {
+      if (d.kind === 'ac') return { ...d, isOn: true, value: 72 };
+      if (d.kind === 'light') return { ...d, isOn: true, value: 80 };
+      if (d.kind === 'purifier') return { ...d, isOn: true, value: 55 };
+      if (d.kind === 'curtain') return { ...d, isOn: true, value: 70 };
+      return d;
+    }
+    if (scene === 'sleep') {
+      if (d.kind === 'ac') return { ...d, isOn: true, value: 74 };
+      if (d.kind === 'light') return { ...d, isOn: false };
+      if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
+      if (d.kind === 'curtain') return { ...d, isOn: false, value: 0 };
+      if (!locked && d.kind === 'outlet') return { ...d, isOn: false };
+      return d;
+    }
+    // eco: Eco Save
+    if (d.kind === 'ac') return { ...d, isOn: true, value: 76 };
+    if (d.kind === 'light') return { ...d, isOn: true, value: 45 };
+    if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
+    if (d.kind === 'heater' || d.kind === 'outlet') {
+      return { ...d, isOn: false };
+    }
+    return d;
+  });
+}
+
 export function App() {
   const [hubs, setHubs] = useState<SmartHubProfile[]>(INITIAL_HUBS);
   const [activeHubId, setActiveHubId] = useState<string>(INITIAL_HUBS[0].id);
@@ -51,16 +97,19 @@ export function App() {
   const [roomFilter, setRoomFilter] = useState<RoomFilter>('all');
   const [guestLocked, setGuestLocked] = useState<boolean>(false);
   const [largeText, setLargeText] = useState<boolean>(false);
-  const [homeSwitcherOpen, setHomeSwitcherOpen] = useState<boolean>(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [activeScene, setActiveScene] = useState<SceneId | null>(null);
   const [sceneStates, setSceneStates] =
     useState<Record<SceneId, ButtonActionState>>(INITIAL_SCENE_STATES);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [retryingOffline, setRetryingOffline] = useState(false);
+  const [energyFeedback, setEnergyFeedback] =
+    useState<EnergyFeedbackEvent | null>(null);
 
   const scrollRef = useRef<HTMLElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const feedbackSeqRef = useRef<number>(0);
+  const feedbackClearTimerRef = useRef<number | null>(null);
   useSmoothScroll(scrollRef);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
@@ -72,6 +121,9 @@ export function App() {
   useEffect(() => {
     return () => {
       timersRef.current.forEach((id) => window.clearTimeout(id));
+      if (feedbackClearTimerRef.current !== null) {
+        window.clearTimeout(feedbackClearTimerRef.current);
+      }
     };
   }, []);
 
@@ -115,6 +167,58 @@ export function App() {
         ? activeHub.devices.filter((d) => d.guestLockable).length
         : 0,
     [activeHub.devices, guestLocked]
+  );
+
+  const emitEnergyFeedback = useCallback(
+    (
+      prevDevices: SmartDevice[],
+      nextDevices: SmartDevice[],
+      sourceRect?: RectSnapshot | null
+    ) => {
+      const prevWatts = computeTotalWatts(prevDevices);
+      const nextWatts = computeTotalWatts(nextDevices);
+      const deltaHourlyUsd =
+        getHourlyCostUsd(nextWatts) - getHourlyCostUsd(prevWatts);
+      const deltaActive =
+        nextDevices.filter((d) => d.isOn).length -
+        prevDevices.filter((d) => d.isOn).length;
+
+      const affectedDeviceIds = nextDevices
+        .filter((nextDev, idx) => {
+          const prevDev = prevDevices[idx];
+          return (
+            !prevDev ||
+            prevDev.isOn !== nextDev.isOn ||
+            prevDev.value !== nextDev.value
+          );
+        })
+        .map((d) => d.id);
+
+      if (
+        Math.abs(deltaHourlyUsd) < 0.005 &&
+        deltaActive === 0 &&
+        affectedDeviceIds.length === 0
+      ) {
+        return;
+      }
+
+      feedbackSeqRef.current += 1;
+      setEnergyFeedback({
+        seq: feedbackSeqRef.current,
+        deltaHourlyUsd,
+        deltaActive,
+        sourceRect: sourceRect ?? null,
+        affectedDeviceIds,
+      });
+
+      if (feedbackClearTimerRef.current !== null) {
+        window.clearTimeout(feedbackClearTimerRef.current);
+      }
+      feedbackClearTimerRef.current = window.setTimeout(() => {
+        setEnergyFeedback(null);
+      }, 2400);
+    },
+    []
   );
 
   const pushToast = useCallback(
@@ -162,6 +266,7 @@ export function App() {
     setSelectedDeviceId(null);
     setRoomFilter('all');
     setActiveScene(null);
+    setEnergyFeedback(null);
     scrollRef.current?.scrollTo({
       top: 0,
       behavior: 'instant' as ScrollBehavior,
@@ -183,35 +288,36 @@ export function App() {
   }, [activeHubId, updateActiveDevices]);
 
   const handleToggleDevice = useCallback(
-    (deviceId: string) => {
+    (deviceId: string, triggerEl?: HTMLElement) => {
       const target = activeHub.devices.find((d) => d.id === deviceId);
       if (!target) return;
       if (guestLocked && target.guestLockable) return;
 
+      const sourceRect = snapshotRect(triggerEl);
+      const prevDevices = activeHub.devices;
       const prevIsOn = target.isOn;
-      // 0ms optimistic flip
-      updateActiveDevices((list) =>
-        list.map((d) => (d.id === deviceId ? { ...d, isOn: !prevIsOn } : d))
+      const nextDevices = prevDevices.map((d) =>
+        d.id === deviceId ? { ...d, isOn: !prevIsOn } : d
       );
+
+      // 0ms optimistic flip + immediate spatial energy feedback
+      updateActiveDevices(() => nextDevices);
       setActiveScene(null);
+      emitEnergyFeedback(prevDevices, nextDevices, sourceRect);
 
       // Empathetic rollback with Retry snackbar when offline
       if (hubState === 'offline') {
         schedule(() => {
-          updateActiveDevices((list) =>
-            list.map((d) => (d.id === deviceId ? { ...d, isOn: prevIsOn } : d))
-          );
+          updateActiveDevices(() => prevDevices);
+          emitEnergyFeedback(nextDevices, prevDevices, null);
           pushToast({
             tone: 'error',
             message: `Could not switch ${target.name} while offline`,
             actionLabel: 'Retry',
             onAction: () => {
               setHubState('stable');
-              updateActiveDevices((list) =>
-                list.map((d) =>
-                  d.id === deviceId ? { ...d, isOn: !prevIsOn } : d
-                )
-              );
+              updateActiveDevices(() => nextDevices);
+              emitEnergyFeedback(prevDevices, nextDevices, null);
             },
           });
         }, 320);
@@ -219,6 +325,7 @@ export function App() {
     },
     [
       activeHub.devices,
+      emitEnergyFeedback,
       guestLocked,
       hubState,
       pushToast,
@@ -228,33 +335,31 @@ export function App() {
   );
 
   const handleChangeDeviceValue = useCallback(
-    (deviceId: string, nextValue: number) => {
+    (deviceId: string, nextValue: number, triggerEl?: HTMLElement) => {
       const target = activeHub.devices.find((d) => d.id === deviceId);
       if (!target || (guestLocked && target.guestLockable)) return;
-      const prevValue = target.value;
 
-      updateActiveDevices((list) =>
-        list.map((d) => (d.id === deviceId ? { ...d, value: nextValue } : d))
+      const sourceRect = snapshotRect(triggerEl);
+      const prevDevices = activeHub.devices;
+      const nextDevices = prevDevices.map((d) =>
+        d.id === deviceId ? { ...d, value: nextValue } : d
       );
+
+      updateActiveDevices(() => nextDevices);
+      emitEnergyFeedback(prevDevices, nextDevices, sourceRect);
 
       if (hubState === 'offline') {
         schedule(() => {
-          updateActiveDevices((list) =>
-            list.map((d) =>
-              d.id === deviceId ? { ...d, value: prevValue } : d
-            )
-          );
+          updateActiveDevices(() => prevDevices);
+          emitEnergyFeedback(nextDevices, prevDevices, null);
           pushToast({
             tone: 'error',
             message: 'Offline — kept your previous setting',
             actionLabel: 'Retry',
             onAction: () => {
               setHubState('stable');
-              updateActiveDevices((list) =>
-                list.map((d) =>
-                  d.id === deviceId ? { ...d, value: nextValue } : d
-                )
-              );
+              updateActiveDevices(() => nextDevices);
+              emitEnergyFeedback(prevDevices, nextDevices, null);
             },
           });
         }, 300);
@@ -262,6 +367,7 @@ export function App() {
     },
     [
       activeHub.devices,
+      emitEnergyFeedback,
       guestLocked,
       hubState,
       pushToast,
@@ -280,18 +386,23 @@ export function App() {
   );
 
   const handleQuickApplySaving = useCallback(
-    (deviceId: string, kind: 'ac-eco' | 'heater-off') => {
+    (
+      deviceId: string,
+      kind: 'ac-eco' | 'heater-off',
+      triggerEl?: HTMLElement
+    ) => {
       if (kind === 'ac-eco') {
-        handleChangeDeviceValue(deviceId, 76);
+        handleChangeDeviceValue(deviceId, 76, triggerEl);
       } else {
-        handleToggleDevice(deviceId);
+        handleToggleDevice(deviceId, triggerEl);
       }
     },
     [handleChangeDeviceValue, handleToggleDevice]
   );
 
   const handleTriggerScene = useCallback(
-    (scene: SceneId) => {
+    (scene: SceneId, triggerEl?: HTMLElement) => {
+      const sourceRect = snapshotRect(triggerEl);
       setSceneStates((prev) => ({ ...prev, [scene]: 'loading' }));
 
       schedule(() => {
@@ -310,40 +421,10 @@ export function App() {
         }
 
         const snapshot = activeHub.devices.map((d) => ({ ...d }));
+        const nextDevices = applySceneToDevices(snapshot, scene, guestLocked);
 
-        updateActiveDevices((list) =>
-          list.map((d) => {
-            const locked = Boolean(guestLocked && d.guestLockable);
-            if (scene === 'leave') {
-              if (d.kind === 'curtain') return { ...d, isOn: false, value: 0 };
-              return { ...d, isOn: false };
-            }
-            if (scene === 'arrive') {
-              if (d.kind === 'ac') return { ...d, isOn: true, value: 72 };
-              if (d.kind === 'light') return { ...d, isOn: true, value: 80 };
-              if (d.kind === 'purifier') return { ...d, isOn: true, value: 55 };
-              if (d.kind === 'curtain') return { ...d, isOn: true, value: 70 };
-              return d;
-            }
-            if (scene === 'sleep') {
-              if (d.kind === 'ac') return { ...d, isOn: true, value: 74 };
-              if (d.kind === 'light') return { ...d, isOn: false };
-              if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
-              if (d.kind === 'curtain') return { ...d, isOn: false, value: 0 };
-              if (!locked && d.kind === 'outlet') return { ...d, isOn: false };
-              return d;
-            }
-            // eco: Eco Save
-            if (d.kind === 'ac') return { ...d, isOn: true, value: 76 };
-            if (d.kind === 'light') return { ...d, isOn: true, value: 45 };
-            if (d.kind === 'purifier') return { ...d, isOn: true, value: 30 };
-            if (d.kind === 'heater' || d.kind === 'outlet') {
-              return { ...d, isOn: false };
-            }
-            return d;
-          })
-        );
-
+        updateActiveDevices(() => nextDevices);
+        emitEnergyFeedback(snapshot, nextDevices, sourceRect);
         setActiveScene(scene);
         setSceneStates((prev) => ({ ...prev, [scene]: 'success' }));
 
@@ -355,6 +436,7 @@ export function App() {
             actionLabel: 'Undo',
             onAction: () => {
               updateActiveDevices(() => snapshot);
+              emitEnergyFeedback(nextDevices, snapshot, null);
               setActiveScene(null);
             },
           });
@@ -367,6 +449,7 @@ export function App() {
     },
     [
       activeHub.devices,
+      emitEnergyFeedback,
       guestLocked,
       hubState,
       pushToast,
@@ -412,6 +495,15 @@ export function App() {
     });
   }, []);
 
+  const energySyncActive = Boolean(
+    energyFeedback && Math.abs(energyFeedback.deltaHourlyUsd) >= 0.005
+  );
+  const energySyncTone: 'save' | 'rise' | 'neutral' = !energySyncActive
+    ? 'neutral'
+    : (energyFeedback?.deltaHourlyUsd ?? 0) < 0
+      ? 'save'
+      : 'rise';
+
   return (
     <div className="min-h-[100dvh] w-full sm:flex sm:items-center sm:justify-center sm:bg-studio sm:p-4 sm:py-6">
       <div
@@ -423,8 +515,9 @@ export function App() {
         className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-canvas text-ink sm:h-[844px] sm:max-h-[94dvh] sm:max-w-[430px] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone"
       >
         <TopBar
-          activeHomeName={activeHub.name}
-          onOpenHomeSwitcher={() => setHomeSwitcherOpen(true)}
+          hubs={hubs}
+          activeHubId={activeHub.id}
+          onSelectHub={handleHubChange}
           largeText={largeText}
           onToggleLargeText={() => setLargeText((prev) => !prev)}
         />
@@ -451,6 +544,7 @@ export function App() {
             <PageTransition viewKey={`${activeHub.id}-${activeTab}`}>
               {activeTab === 'home' && (
                 <HomeTab
+                  hubId={activeHub.id}
                   devices={activeHub.devices}
                   roomFilter={roomFilter}
                   onRoomFilterChange={setRoomFilter}
@@ -462,6 +556,8 @@ export function App() {
                   guestLocked={guestLocked}
                   activeScene={activeScene}
                   sceneStates={sceneStates}
+                  energyFeedback={energyFeedback}
+                  scrollContainerRef={scrollRef}
                   onTriggerScene={handleTriggerScene}
                   onToggleDevice={handleToggleDevice}
                   onOpenDevice={setSelectedDeviceId}
@@ -481,6 +577,7 @@ export function App() {
 
               {activeTab === 'energy' && (
                 <EnergyTab
+                  hubId={activeHub.id}
                   devices={activeHub.devices}
                   hourlyEnergy={activeHub.hourlyEnergy}
                   totalWatts={totalWatts}
@@ -488,6 +585,7 @@ export function App() {
                   yesterdayKwh={activeHub.yesterdayKwh}
                   estimatedUsd={estimatedUsd}
                   dailyBudgetUsd={activeHub.dailyBudgetUsd}
+                  energyFeedback={energyFeedback}
                   onOpenDevice={setSelectedDeviceId}
                   onQuickApplySaving={handleQuickApplySaving}
                 />
@@ -511,17 +609,11 @@ export function App() {
           activeTab={activeTab}
           onSelect={handleSelectTab}
           lockedCount={lockedDeviceCount}
+          energySyncActive={energySyncActive}
+          energySyncTone={energySyncTone}
         />
 
         <ToastHost toasts={toasts} onDismiss={dismissToast} />
-
-        <HomeSwitcherSheet
-          open={homeSwitcherOpen}
-          hubs={hubs}
-          activeHubId={activeHub.id}
-          onSelectHub={handleHubChange}
-          onClose={() => setHomeSwitcherOpen(false)}
-        />
 
         <DeviceControlSheet
           device={selectedDevice}

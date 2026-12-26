@@ -5,6 +5,7 @@ import {
   SignalStageThreePlate,
   SignalStageTwoPlate,
 } from './Schematics';
+import { launchSignalPulse, pulseElement } from './ui/tactileFeedback';
 import { smoothScrollTo } from './ui/useSmoothScroll';
 
 function clamp01(val: number): number {
@@ -17,8 +18,11 @@ const STAGE_TARGET_PROGRESS = [0.04, 0.52, 0.96] as const;
 export function SignalChainStage() {
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const telemetryPlateRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [stagePulseSeq, setStagePulseSeq] = useState(0);
   const activeIndexRef = useRef(0);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -71,9 +75,22 @@ export function SignalChainStage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    setStagePulseSeq((seq) => seq + 1);
+    pulseElement(telemetryPlateRef.current, 'meter');
+  }, [activeIndex]);
+
   const currentStage = SIGNAL_STAGES[activeIndex] ?? SIGNAL_STAGES[0];
 
-  const handleJumpStage = (idx: number) => {
+  const handleJumpStage = (idx: number, triggerEl?: HTMLElement | null) => {
+    pulseElement(triggerEl, 'detent');
+    if (telemetryPlateRef.current) {
+      launchSignalPulse(triggerEl, telemetryPlateRef.current);
+    }
     const track = trackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
@@ -82,6 +99,12 @@ export function SignalChainStage() {
     const targetP = STAGE_TARGET_PROGRESS[idx] ?? 0;
     const destY = trackTopDoc - window.innerHeight * 0.28 + targetP * totalScrollable;
     smoothScrollTo(destY);
+  };
+
+  const handleMobileStageToggle = (idx: number, triggerEl?: HTMLElement | null) => {
+    setActiveIndex(idx);
+    activeIndexRef.current = idx;
+    pulseElement(triggerEl, 'detent');
   };
 
   return (
@@ -121,7 +144,7 @@ export function SignalChainStage() {
                   key={stage.code}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => handleJumpStage(idx)}
+                  onClick={(event) => handleJumpStage(idx, event.currentTarget)}
                   className="w-full min-h-[340px] py-12 text-left flex flex-col justify-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright"
                 >
                   <div
@@ -178,7 +201,14 @@ export function SignalChainStage() {
               ref={stageRef}
               className="surface-card rounded-[6px] overflow-hidden"
             >
-              <div className="px-5 py-3.5 border-b border-[rgba(255,255,255,0.08)] bg-surface-primary flex items-center justify-between gap-4">
+              <div className="relative px-5 py-3.5 border-b border-[rgba(255,255,255,0.08)] bg-surface-primary flex items-center justify-between gap-4 overflow-hidden">
+                {stagePulseSeq > 0 && (
+                  <span
+                    key={`stage-hdr-pulse-${stagePulseSeq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-tube/30 relay-pulse-overlay"
+                  />
+                )}
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-primary">
                   {currentStage.code} · {currentStage.hardwareTag}
                 </span>
@@ -187,9 +217,9 @@ export function SignalChainStage() {
                     <button
                       key={st.code}
                       type="button"
-                      onClick={() => handleJumpStage(idx)}
+                      onClick={(event) => handleJumpStage(idx, event.currentTarget)}
                       aria-label={`Jump to ${st.code}: ${st.title}`}
-                      className={`min-h-[28px] px-2 py-1 leading-[1.45] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
+                      className={`min-h-[32px] px-2.5 py-1 leading-[1.45] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
                         idx === activeIndex
                           ? 'border-tube-bright/60 text-tube-bright bg-tube/10'
                           : 'border-[rgba(255,255,255,0.1)] text-ink-muted hover:text-ink-primary'
@@ -221,22 +251,27 @@ export function SignalChainStage() {
                 />
 
                 {/* Secondary-plane parallax telemetry plate (unobstructed clear zone) */}
-                <div className="pointer-events-none absolute left-5 right-5 bottom-4 flex items-end justify-between gap-4 signal-parallax-plate">
-                  <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] max-w-[68%]">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-tube-bright">
-                      {currentStage.code} · {currentStage.title}
-                    </p>
-                    <p className="mt-0.5 text-sm font-medium text-ink-primary leading-[1.38]">
-                      {currentStage.sensoryEffect}
-                    </p>
-                  </div>
-                  <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] text-right shrink-0">
-                    <p className="font-mono text-[11px] text-ink-muted">
-                      {currentStage.metricLabel}
-                    </p>
-                    <p className="mt-0.5 font-mono text-sm font-medium text-ink-primary tabular-nums">
-                      {currentStage.metricValue}
-                    </p>
+                <div className="pointer-events-none absolute left-5 right-5 bottom-4 signal-parallax-plate">
+                  <div
+                    ref={telemetryPlateRef}
+                    className="flex items-end justify-between gap-4"
+                  >
+                    <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] max-w-[68%]">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-tube-bright">
+                        {currentStage.code} · {currentStage.title}
+                      </p>
+                      <p className="mt-0.5 text-sm font-medium text-ink-primary leading-[1.38]">
+                        {currentStage.sensoryEffect}
+                      </p>
+                    </div>
+                    <div className="px-3.5 py-2.5 bg-[#090A0C]/92 border border-[rgba(255,255,255,0.14)] rounded-[4px] text-right shrink-0">
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        {currentStage.metricLabel}
+                      </p>
+                      <p className="mt-0.5 font-mono text-sm font-medium text-ink-primary tabular-nums">
+                        {currentStage.metricValue}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -250,34 +285,54 @@ export function SignalChainStage() {
 
         {/* Mobile, Tablet (< 1024px) & reduced-motion fallback */}
         <div className="signal-stage-stacked lg:hidden space-y-8">
-          {SIGNAL_STAGES.map((stage, idx) => (
-            <article key={stage.code} className="surface-card rounded-[6px] overflow-hidden">
-              <div className="relative w-full aspect-[3/2] bg-[#0E1014] overflow-hidden">
-                {idx === 0 && <SignalStageOnePlate />}
-                {idx === 1 && <SignalStageTwoPlate />}
-                {idx === 2 && <SignalStageThreePlate />}
-              </div>
-              <div className="p-5 border-t border-[rgba(255,255,255,0.08)] space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] tracking-[0.08em] text-tube-bright">
-                    {stage.code} · {stage.hardwareTag}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-ink-primary">
-                    {stage.metricValue}
-                  </span>
+          {SIGNAL_STAGES.map((stage, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <button
+                key={stage.code}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={(event) => handleMobileStageToggle(idx, event.currentTarget)}
+                className={`block w-full text-left surface-card rounded-[6px] overflow-hidden border-l-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
+                  isSelected
+                    ? 'border-l-tube-bright'
+                    : 'border-l-[rgba(255,255,255,0.12)]'
+                }`}
+              >
+                <div className="relative w-full aspect-[3/2] bg-[#0E1014] overflow-hidden">
+                  {idx === 0 && <SignalStageOnePlate />}
+                  {idx === 1 && <SignalStageTwoPlate />}
+                  {idx === 2 && <SignalStageThreePlate />}
                 </div>
-                <h3 className="font-display text-lg font-semibold leading-[1.28] text-ink-primary">
-                  {stage.title}
-                </h3>
-                <p className="text-sm font-medium text-tube-bright">
-                  {stage.sensoryEffect}
-                </p>
-                <p className="text-sm leading-[1.6] text-ink-secondary">
-                  {stage.detail}
-                </p>
-              </div>
-            </article>
-          ))}
+                <div className="relative p-5 border-t border-[rgba(255,255,255,0.08)] space-y-2 overflow-hidden">
+                  {isSelected && stagePulseSeq > 0 && (
+                    <span
+                      key={`mob-stage-pulse-${stage.code}-${stagePulseSeq}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-tube/20 relay-pulse-overlay"
+                    />
+                  )}
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[11px] tracking-[0.08em] text-tube-bright">
+                      {stage.code} · {stage.hardwareTag}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-ink-primary">
+                      {stage.metricValue}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-semibold leading-[1.28] text-ink-primary">
+                    {stage.title}
+                  </h3>
+                  <p className="text-sm font-medium text-tube-bright">
+                    {stage.sensoryEffect}
+                  </p>
+                  <p className="text-sm leading-[1.6] text-ink-secondary">
+                    {stage.detail}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

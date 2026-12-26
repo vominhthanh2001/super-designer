@@ -45,7 +45,7 @@ export function Button({
       aria-busy={isBusy || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-xl',
-        'min-h-[44px] px-3.5 py-2 text-[13.5px] leading-[1.4]',
+        'min-h-[44px] min-w-[44px] px-3.5 py-2 text-[13.5px] leading-[1.4]',
         compact ? 'px-3 text-[13px]' : '',
         fullWidth ? 'w-full' : '',
         'transition-[transform,background-color,border-color,color,opacity] duration-150',

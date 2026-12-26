@@ -18,17 +18,29 @@ export function ToastHost({ toast, onDismiss }: ToastHostProps) {
   const [visible, setVisible] = useState(Boolean(toast));
 
   useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (toast) {
       setRendered(toast);
-      const raf = requestAnimationFrame(() => setVisible(true));
+      let raf1 = 0;
+      let raf2 = 0;
+      if (reduced) {
+        setVisible(true);
+      } else {
+        raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(() => setVisible(true));
+        });
+      }
       const autoHide = window.setTimeout(() => onDismiss(), 4800);
       return () => {
-        cancelAnimationFrame(raf);
+        if (raf1) cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
         window.clearTimeout(autoHide);
       };
     }
     setVisible(false);
-    const cleanup = window.setTimeout(() => setRendered(null), 200);
+    const cleanup = window.setTimeout(() => setRendered(null), reduced ? 0 : 200);
     return () => window.clearTimeout(cleanup);
   }, [toast, onDismiss]);
 

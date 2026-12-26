@@ -19,10 +19,17 @@ export interface BookingContext {
   notePrefill?: string;
 }
 
+export interface BookingConfirmation {
+  code: string;
+  packageId: string;
+  packageName: string;
+}
+
 interface BookingModalProps {
   bookingContext: BookingContext | null;
   isOnline: boolean;
   onClose: () => void;
+  onConfirmed?: (confirmation: BookingConfirmation) => void;
 }
 
 const PACKAGE_OPTIONS: ComboboxOption<string>[] = SESSION_PACKAGES.map((pkg) => ({
@@ -50,7 +57,12 @@ const USD_FORMATTER = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-export function BookingModal({ bookingContext, isOnline, onClose }: BookingModalProps) {
+export function BookingModal({
+  bookingContext,
+  isOnline,
+  onClose,
+  onConfirmed,
+}: BookingModalProps) {
   const retainedContext = useRetainedValue(bookingContext);
 
   const [packageId, setPackageId] = useState(SESSION_PACKAGES[0].id);
@@ -121,6 +133,13 @@ export function BookingModal({ bookingContext, isOnline, onClose }: BookingModal
       setActionState('success');
       const serial = `KM-${Math.floor(1000 + Math.random() * 8999)}`;
       setConfirmedCode(serial);
+      const chosen =
+        SESSION_PACKAGES.find((p) => p.id === packageId) ?? SESSION_PACKAGES[0];
+      onConfirmed?.({
+        code: serial,
+        packageId: chosen.id,
+        packageName: chosen.name,
+      });
     }, 580);
   };
 

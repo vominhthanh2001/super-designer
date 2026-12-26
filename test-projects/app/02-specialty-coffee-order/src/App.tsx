@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  ChevronDown,
   Clock,
   Coffee,
   type LucideIcon,
-  MapPin,
   ShoppingBag,
   UserRound,
   WifiOff,
 } from 'lucide-react';
-import { BranchPickerSheet } from './components/BranchPickerSheet';
 import { CartCheckoutSheet } from './components/CartCheckoutSheet';
 import { DrinkCustomizeSheet } from './components/DrinkCustomizeSheet';
 import { MemberTab } from './components/MemberTab';
@@ -19,6 +16,8 @@ import { OrdersTab } from './components/OrdersTab';
 import { RewardsTab } from './components/RewardsTab';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { PageTransition } from './components/ui/PageTransition';
+import { StoreCombobox } from './components/ui/StoreCombobox';
+import { bounceReceiver, launchParabolicFlyToken } from './components/ui/flyToTarget';
 import { useSmoothScroll } from './components/ui/useSmoothScroll';
 import {
   type ActiveOrder,
@@ -51,7 +50,7 @@ const NAV_TABS: { id: AppTab; label: string; icon: LucideIcon }[] = [
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('menu');
   const [branchId, setBranchId] = useState<string>(BRANCHES[0].id);
-  const [branchSheetOpen, setBranchSheetOpen] = useState(false);
+  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const [isLoadingBranch, setIsLoadingBranch] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
 
@@ -72,6 +71,10 @@ export const App: React.FC = () => {
 
   const scrollRef = useRef<HTMLElement>(null);
   const branchTimerRef = useRef<number | null>(null);
+  const cartDockRef = useRef<HTMLButtonElement>(null);
+  const cartBadgeRef = useRef<HTMLSpanElement>(null);
+  const ordersBadgeRef = useRef<HTMLSpanElement>(null);
+
   useSmoothScroll(scrollRef);
 
   useEffect(() => {
@@ -105,6 +108,19 @@ export const App: React.FC = () => {
     }
   }, [activeTab]);
 
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const activeOrderCups = activeOrder
+    ? activeOrder.items.reduce((sum, item) => sum + item.quantity, 0)
+    : 0;
+
+  const triggerFlyToBag = (triggerEl?: HTMLElement | null) => {
+    launchParabolicFlyToken(triggerEl ?? null, cartBadgeRef.current, {
+      dockEl: cartDockRef.current,
+      targetOffsetY: cartCount === 0 ? -12 : 0,
+    });
+  };
+
   const handleBranchChange = (nextBranchId: string) => {
     if (nextBranchId === branchId) return;
     if (branchTimerRef.current !== null) window.clearTimeout(branchTimerRef.current);
@@ -117,7 +133,10 @@ export const App: React.FC = () => {
     }, 420);
   };
 
-  const handleAddToCart = (newItem: CartItem) => {
+  const handleAddToCart = (newItem: CartItem, triggerEl?: HTMLElement | null) => {
+    if (triggerEl) {
+      triggerFlyToBag(triggerEl);
+    }
     setCart((prev) => {
       const existing = prev.find((item) => item.key === newItem.key);
       if (existing) {
@@ -131,26 +150,71 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleQuickAddDrink = (drink: DrinkItem) => {
+  const handleQuickAddDrink = (drink: DrinkItem, triggerEl?: HTMLElement | null) => {
     if (drink.availabilityTone === 'sold-out') return;
+    if (triggerEl) {
+      triggerFlyToBag(triggerEl);
+    }
+
     const sugar = drink.defaultSugar === '0' ? '0' : preferredSugar;
     const milkKey = drink.supportsMilk ? drink.defaultMilk : 'none';
+    const defaultKey = `${drink.id}|${drink.defaultSize}|${drink.defaultTemp}|${sugar}|${milkKey}`;
     const sizeExtra = SIZE_OPTIONS.find((s) => s.id === drink.defaultSize)?.extraPrice ?? 0;
     const milkExtra = drink.supportsMilk
       ? (MILK_OPTIONS.find((m) => m.id === drink.defaultMilk)?.extraPrice ?? 0)
       : 0;
 
-    handleAddToCart({
-      key: `${drink.id}|${drink.defaultSize}|${drink.defaultTemp}|${sugar}|${milkKey}`,
-      drinkId: drink.id,
-      drinkName: drink.name,
-      artwork: drink.artwork,
-      size: drink.defaultSize,
-      temp: drink.defaultTemp,
-      sugar,
-      milk: drink.supportsMilk ? drink.defaultMilk : null,
-      unitPrice: drink.basePrice + sizeExtra + milkExtra,
-      quantity: 1,
+    setCart((prev) => {
+      const matchingByDrink = prev.filter((item) => item.drinkId === drink.id);
+      if (matchingByDrink.length === 1) {
+        const only = matchingByDrink[0];
+        return prev.map((item) =>
+          item.key === only.key
+            ? { ...item, quantity: Math.min(10, item.quantity + 1) }
+            : item
+        );
+      }
+      const existingDefault = prev.find((item) => item.key === defaultKey);
+      if (existingDefault) {
+        return prev.map((item) =>
+          item.key === defaultKey
+            ? { ...item, quantity: Math.min(10, item.quantity + 1) }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          key: defaultKey,
+          drinkId: drink.id,
+          drinkName: drink.name,
+          artwork: drink.artwork,
+          size: drink.defaultSize,
+          temp: drink.defaultTemp,
+          sugar,
+          milk: drink.supportsMilk ? drink.defaultMilk : null,
+          unitPrice: drink.basePrice + sizeExtra + milkExtra,
+          quantity: 1,
+        },
+      ];
+    });
+  };
+
+  const handleDecrementDrink = (drink: DrinkItem) => {
+    setCart((prev) => {
+      let targetIndex = -1;
+      for (let i = prev.length - 1; i >= 0; i--) {
+        if (prev[i].drinkId === drink.id) {
+          targetIndex = i;
+          break;
+        }
+      }
+      if (targetIndex === -1) return prev;
+      return prev
+        .map((item, idx) =>
+          idx === targetIndex ? { ...item, quantity: item.quantity - 1 } : item
+        )
+        .filter((item) => item.quantity > 0);
     });
   };
 
@@ -158,7 +222,9 @@ export const App: React.FC = () => {
     setCart((prev) =>
       prev
         .map((item) =>
-          item.key === key ? { ...item, quantity: item.quantity + delta } : item
+          item.key === key
+            ? { ...item, quantity: Math.min(10, item.quantity + delta) }
+            : item
         )
         .filter((item) => item.quantity > 0)
     );
@@ -226,6 +292,9 @@ export const App: React.FC = () => {
     setCart([]);
     setCartOpen(false);
     setActiveTab('orders');
+    requestAnimationFrame(() => {
+      bounceReceiver(ordersBadgeRef.current);
+    });
   };
 
   const handleAdvanceOrderStep = () => {
@@ -252,24 +321,20 @@ export const App: React.FC = () => {
     setActiveOrder(null);
   };
 
-  const handleReorderPast = (order: PastOrder) => {
+  const handleReorderPast = (order: PastOrder, triggerEl?: HTMLElement | null) => {
     const first = order.items[0];
     const matched = SIGNATURE_DRINKS.find((d) => d.name === first?.name) ?? SIGNATURE_DRINKS[0];
     if (matched.availabilityTone === 'sold-out') {
       setActiveTab('menu');
       return;
     }
-    handleQuickAddDrink(matched);
-    setCartOpen(true);
+    handleQuickAddDrink(matched, triggerEl);
   };
 
   const handleRedeemReward = (rewardId: string, cost: number) => {
     setStampCount((prev) => Math.max(0, prev - cost));
     setRedeemedIds((prev) => (prev.includes(rewardId) ? prev : [...prev, rewardId]));
   };
-
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const cartTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (
     <div
@@ -280,28 +345,18 @@ export const App: React.FC = () => {
     >
       {/* Mobile Phone Shell: full-bleed on <640px, calibrated 430x844 frame on >=640px */}
       <div className="w-full h-[100dvh] sm:max-w-[430px] sm:h-[844px] sm:max-h-[94dvh] sm:rounded-[28px] sm:border sm:border-line-strong sm:shadow-phone bg-canvas overflow-hidden flex flex-col relative">
-        {/* Clean Single-Row Mobile Consumer Header: 1 Brand Anchor + 1 Pickup Bar Action */}
+        {/* Clean Single-Row Mobile Consumer Header: 1 Brand Anchor + 1 Portaled Store Combobox */}
         <header className="shrink-0 relative z-30 bg-canvas border-b border-line pt-safe px-4 pb-2.5">
           <div className="flex items-center justify-between gap-2 min-h-[44px]">
             <BrandLogo compact />
 
-            <button
-              type="button"
-              onClick={() => setBranchSheetOpen(true)}
-              aria-label={`Switch pickup bar, currently ${currentBranch.name}`}
-              className="h-11 min-h-[44px] max-w-[194px] sm:max-w-[224px] px-2.5 sm:px-3 py-1.5 rounded-full bg-surface-elevated border border-line-strong hover:border-ink/30 active:scale-[0.985] inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] leading-[1.4] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
-            >
-              <MapPin className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={1.65} aria-hidden="true" />
-              <span className="font-medium text-ink truncate">{currentBranch.shortName}</span>
-              <span className="font-mono text-[11.5px] sm:text-[12px] text-accent tabular-nums shrink-0">
-                · {currentBranch.waitLabel}
-              </span>
-              <ChevronDown
-                className="h-3.5 w-3.5 text-ink-secondary shrink-0"
-                strokeWidth={1.6}
-                aria-hidden="true"
-              />
-            </button>
+            <StoreCombobox
+              branches={BRANCHES}
+              selectedBranchId={branchId}
+              open={branchMenuOpen}
+              onOpenChange={setBranchMenuOpen}
+              onSelectBranch={handleBranchChange}
+            />
           </div>
         </header>
 
@@ -319,12 +374,15 @@ export const App: React.FC = () => {
         {/* Scrollable Content Region */}
         <main
           ref={scrollRef}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain phone-scroll px-4 pt-3.5 pb-6"
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain phone-scroll px-4 pt-3.5 ${
+            cartCount > 0 ? 'pb-24' : 'pb-6'
+          }`}
         >
           <PageTransition transitionKey={activeTab}>
             {activeTab === 'menu' && (
               <MenuTab
                 branch={currentBranch}
+                cart={cart}
                 isLoadingBranch={isLoadingBranch}
                 hasLoadError={hasLoadError}
                 onRetryLoad={() => {
@@ -333,6 +391,7 @@ export const App: React.FC = () => {
                 }}
                 onSelectDrink={(drink) => setSelectedDrink(drink)}
                 onQuickAddDrink={handleQuickAddDrink}
+                onDecrementDrink={handleDecrementDrink}
               />
             )}
 
@@ -362,39 +421,53 @@ export const App: React.FC = () => {
                 branch={currentBranch}
                 preferredSugar={preferredSugar}
                 onChangePreferredSugar={setPreferredSugar}
-                onOpenBranchPicker={() => setBranchSheetOpen(true)}
+                onOpenBranchPicker={() => setBranchMenuOpen(true)}
               />
             )}
           </PageTransition>
         </main>
 
-        {/* Thumb-Zone Cart Bar: sits cleanly in flex flow above bottom nav — zero content overlap */}
+        {/* Floating Thumb-Zone Cart Dock above Bottom Nav: GPU-only transform + opacity */}
         <div
           aria-hidden={cartCount === 0}
-          className={`shrink-0 z-20 ed-collapsible-grid ${
-            cartCount > 0 ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible'
-          }`}
+          className={[
+            'pointer-events-none absolute left-4 right-4 z-20 ed-cart-dock',
+            'bottom-[calc(max(8px,env(safe-area-inset-bottom,0px))+64px)]',
+            cartCount > 0
+              ? 'opacity-100 translate-y-0 visible'
+              : 'opacity-0 translate-y-3 invisible',
+          ].join(' ')}
         >
-          <div className="overflow-hidden">
-            <div className="px-4 py-2.5 bg-canvas border-t border-line">
-              <button
-                type="button"
-                onClick={() => setCartOpen(true)}
-                className="w-full min-h-[48px] px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover active:scale-[0.99] text-accent-ink shadow-dock flex items-center justify-between gap-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          <button
+            ref={cartDockRef}
+            type="button"
+            tabIndex={cartCount > 0 ? 0 : -1}
+            onClick={() => setCartOpen(true)}
+            className={[
+              'w-full min-h-[52px] px-3.5 py-2 rounded-2xl bg-accent hover:bg-accent-hover active:scale-[0.99] text-accent-ink shadow-dock',
+              'border border-white/15 flex items-center justify-between gap-3 transition-colors duration-150',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
+              cartCount > 0 ? 'pointer-events-auto' : 'pointer-events-none',
+            ].join(' ')}
+          >
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <span
+                ref={cartBadgeRef}
+                className="h-8 min-w-[32px] px-2 rounded-xl bg-white/15 inline-flex items-center justify-center gap-1.5 shrink-0"
               >
-                <span className="inline-flex items-center gap-2.5 min-w-0">
-                  <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={1.6} />
-                  <span className="text-[14px] font-medium leading-[1.4] truncate">
-                    View bag · <span className="font-mono tabular-nums">{cartCount}</span>{' '}
-                    {cartCount === 1 ? 'cup' : 'cups'}
-                  </span>
+                <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                <span className="font-mono text-[13px] font-semibold tabular-nums leading-[1.3]">
+                  {cartCount}
                 </span>
-                <span className="font-mono text-[14px] font-semibold tabular-nums shrink-0 leading-[1.4]">
-                  {formatUsd(cartTotal)}
-                </span>
-              </button>
-            </div>
-          </div>
+              </span>
+              <span className="text-[14px] font-medium leading-[1.4] truncate">
+                View bag · {cartCount === 1 ? '1 cup' : `${cartCount} cups`}
+              </span>
+            </span>
+            <span className="font-mono text-[14px] font-semibold tabular-nums shrink-0 leading-[1.4]">
+              {formatUsd(cartTotal)}
+            </span>
+          </button>
         </div>
 
         {/* 4-Tab Bottom Navigation Bar */}
@@ -406,7 +479,7 @@ export const App: React.FC = () => {
             {NAV_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
-              const showActiveOrderDot = tab.id === 'orders' && Boolean(activeOrder);
+              const showActiveOrderBadge = tab.id === 'orders' && Boolean(activeOrder);
 
               return (
                 <button
@@ -424,16 +497,19 @@ export const App: React.FC = () => {
                 >
                   <span className="relative inline-flex items-center justify-center">
                     <Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 1.7 : 1.45} />
-                    {showActiveOrderDot && (
-                      <span
-                        className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-accent"
-                        aria-hidden="true"
-                      />
-                    )}
                   </span>
                   <span className="text-[11px] leading-[1.4] tracking-[0.01em] whitespace-nowrap">
                     {tab.label}
                   </span>
+                  {showActiveOrderBadge && (
+                    <span
+                      ref={ordersBadgeRef}
+                      aria-hidden="true"
+                      className="absolute top-1 right-[calc(50%-20px)] min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-ink font-mono text-[10px] font-semibold leading-none inline-flex items-center justify-center tabular-nums"
+                    >
+                      {activeOrderCups}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -441,13 +517,6 @@ export const App: React.FC = () => {
         </nav>
 
         {/* Bottom Sheets contained cleanly inside the phone shell */}
-        <BranchPickerSheet
-          open={branchSheetOpen}
-          selectedBranchId={branchId}
-          onSelectBranch={handleBranchChange}
-          onClose={() => setBranchSheetOpen(false)}
-        />
-
         <DrinkCustomizeSheet
           drink={selectedDrink}
           preferredSugar={preferredSugar}

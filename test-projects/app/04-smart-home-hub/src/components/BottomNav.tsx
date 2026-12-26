@@ -12,6 +12,8 @@ interface BottomNavProps {
   activeTab: NavTab;
   onSelect: (tab: NavTab) => void;
   lockedCount?: number;
+  energySyncActive?: boolean;
+  energySyncTone?: 'save' | 'rise' | 'neutral';
 }
 
 const NAV_ITEMS: {
@@ -29,6 +31,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
   onSelect,
   lockedCount = 0,
+  energySyncActive = false,
+  energySyncTone = 'neutral',
 }) => {
   return (
     <nav
@@ -63,6 +67,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   <span
                     aria-label={`${lockedCount} devices safety locked`}
                     className="absolute right-2.5 top-0.5 z-20 h-2 w-2 rounded-full bg-status-warn-dot ring-2 ring-elevated"
+                  />
+                )}
+                {id === 'energy' && energySyncActive && activeTab !== 'energy' && (
+                  <span
+                    aria-hidden="true"
+                    className={`receiver-spring absolute right-2.5 top-0.5 z-20 h-2 w-2 rounded-full ring-2 ring-elevated ${
+                      energySyncTone === 'rise'
+                        ? 'bg-status-warn-dot'
+                        : 'bg-status-ok-dot'
+                    }`}
                   />
                 )}
               </span>

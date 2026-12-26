@@ -24,7 +24,7 @@ interface DrinkCustomizeSheetProps {
   drink: DrinkItem | null;
   preferredSugar: SugarOptionId;
   onClose: () => void;
-  onAddToCart: (item: CartItem) => void;
+  onAddToCart: (item: CartItem, triggerEl?: HTMLElement | null) => void;
 }
 
 function OptionGroup<T extends string>({
@@ -110,28 +110,38 @@ export const DrinkCustomizeSheet: React.FC<DrinkCustomizeSheetProps> = ({
   const unitPrice = displayDrink.basePrice + sizeExtra + milkExtra;
   const totalPrice = unitPrice * quantity;
 
-  const handleConfirm = () => {
+  const handleConfirm = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (addState !== 'idle') return;
+    const triggerEl = event.currentTarget;
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const commitDelay = reducedMotion ? 0 : 180;
+    const closeDelay = reducedMotion ? 0 : 320;
+
     setAddState('loading');
     window.setTimeout(() => {
       const milkKey = displayDrink.supportsMilk ? milk : 'none';
-      onAddToCart({
-        key: `${displayDrink.id}|${size}|${temp}|${sugar}|${milkKey}`,
-        drinkId: displayDrink.id,
-        drinkName: displayDrink.name,
-        artwork: displayDrink.artwork,
-        size,
-        temp,
-        sugar,
-        milk: displayDrink.supportsMilk ? milk : null,
-        unitPrice,
-        quantity,
-      });
+      onAddToCart(
+        {
+          key: `${displayDrink.id}|${size}|${temp}|${sugar}|${milkKey}`,
+          drinkId: displayDrink.id,
+          drinkName: displayDrink.name,
+          artwork: displayDrink.artwork,
+          size,
+          temp,
+          sugar,
+          milk: displayDrink.supportsMilk ? milk : null,
+          unitPrice,
+          quantity,
+        },
+        triggerEl
+      );
       setAddState('success');
       window.setTimeout(() => {
         onClose();
-      }, 360);
-    }, 220);
+      }, closeDelay);
+    }, commitDelay);
   };
 
   return (

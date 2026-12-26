@@ -13,6 +13,7 @@ import { Button, ButtonActionState } from './ui/Button';
 import { Combobox, ComboboxOption } from './ui/Combobox';
 import { CopyableValue } from './ui/CopyableValue';
 import { OverlaySurface } from './ui/OverlaySurface';
+import { RESERVE_RECEIVER_ID, pulseElement } from './ui/spatialFeedback';
 import { useRetainedValue } from './ui/useRetainedValue';
 
 export interface ReservationDraftContext {
@@ -20,6 +21,7 @@ export interface ReservationDraftContext {
   initialDateKey: DateKey;
   initialSlotId: string;
   preferredSeats: number[];
+  highlightedCourseName?: string | null;
 }
 
 interface ReservationModalProps {
@@ -71,6 +73,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
   const [guests, setGuests] = useState(2);
   const [slotId, setSlotId] = useState('slot-1800');
   const [preferredSeats, setPreferredSeats] = useState<number[]>([]);
+  const [highlightedCourseName, setHighlightedCourseName] = useState<string | null>(null);
   const [pairing, setPairing] = useState<PairingKey>('tea');
   const [dietaryNotes, setDietaryNotes] = useState(() => loadSavedDraft().dietaryNotes);
 
@@ -84,6 +87,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       setDateKey(context.initialDateKey || 'tonight');
       setSlotId(context.initialSlotId || 'slot-1800');
       setPreferredSeats(context.preferredSeats || []);
+      setHighlightedCourseName(context.highlightedCourseName ?? null);
       if (context.preferredSeats.length > 0) {
         setGuests(Math.max(1, Math.min(8, context.preferredSeats.length)));
       }
@@ -187,6 +191,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       setSubmitState('success');
       setConfirmedSummary(summary);
       onConfirmed(summary);
+      pulseElement(document.getElementById(RESERVE_RECEIVER_ID), 'spring');
     }, 520);
   };
 
@@ -314,7 +319,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleSubmit()}
-                className="shrink-0 min-h-[44px] sm:min-h-0 px-1 inline-flex items-center text-xs font-medium underline underline-offset-2 focus-editorial"
+                className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 sm:px-1 inline-flex items-center justify-center text-xs font-medium underline underline-offset-2 focus-editorial"
               >
                 Retry
               </button>
@@ -398,7 +403,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               <span className="block mb-1.5 text-xs font-medium text-ink-secondary leading-[1.42]">
                 Guests
               </span>
-              <div className="h-11 sm:h-9 inline-flex w-full items-center justify-between rounded-[6px] border border-hairline-strong bg-paper-canvas px-0.5 sm:px-1">
+              <div className="min-h-[46px] sm:min-h-0 sm:h-9 inline-flex w-full items-center justify-between rounded-[6px] border border-hairline-strong bg-paper-canvas px-0.5 sm:px-1">
                 <button
                   type="button"
                   aria-label="Decrease guests"
@@ -448,9 +453,25 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPreferredSeats([])}
-                className="text-ink-muted hover:text-ink-primary underline underline-offset-2 focus-editorial"
+                className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 inline-flex items-center text-ink-muted hover:text-ink-primary underline underline-offset-2 focus-editorial"
               >
                 Let chef assign
+              </button>
+            </div>
+          )}
+
+          {highlightedCourseName && (
+            <div className="rounded-[6px] border border-hairline bg-paper-canvas px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-ink-secondary leading-[1.45]">
+                Noted tasting highlight:{' '}
+                <strong className="font-medium text-ink-primary">{highlightedCourseName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setHighlightedCourseName(null)}
+                className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 inline-flex items-center text-ink-muted hover:text-ink-primary underline underline-offset-2 focus-editorial"
+              >
+                Clear
               </button>
             </div>
           )}

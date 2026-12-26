@@ -30,21 +30,24 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-[#9E2A2B] text-[#FCFBF8] border border-[#7E1F20] hover:bg-[#8A2223] active:scale-[0.98]',
 };
 
-export const Button: React.FC<ButtonProps> = ({
-  variant = 'secondary',
-  size = 'md',
-  icon,
-  actionState = 'idle',
-  successLabel,
-  loadingLabel,
-  errorLabel,
-  fullWidth = false,
-  disabled,
-  className = '',
-  children,
-  type = 'button',
-  ...rest
-}) => {
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    actionState = 'idle',
+    successLabel,
+    loadingLabel,
+    errorLabel,
+    fullWidth = false,
+    disabled,
+    className = '',
+    children,
+    type = 'button',
+    ...rest
+  },
+  ref
+) {
   const isBusy = actionState === 'loading';
 
   const renderIconSlot = () => {
@@ -75,6 +78,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || isBusy}
       className={[
@@ -82,7 +86,7 @@ export const Button: React.FC<ButtonProps> = ({
         'transition-[transform,background-color,border-color,color,opacity] duration-150',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas',
         'disabled:opacity-55 disabled:pointer-events-none select-none',
-        size === 'icon' ? 'h-11 w-11 min-h-[44px] min-w-[44px] p-0' : 'h-11 min-h-[44px] px-3.5 py-1.5',
+        size === 'icon' ? 'h-11 w-11 min-h-[44px] min-w-[44px] p-0' : 'h-11 min-h-[44px] min-w-[44px] px-3.5 py-1.5',
         fullWidth ? 'w-full' : '',
         VARIANT_CLASSES[variant],
         className,
@@ -95,4 +99,4 @@ export const Button: React.FC<ButtonProps> = ({
       {labelContent && <span className="truncate">{labelContent}</span>}
     </button>
   );
-};
+});

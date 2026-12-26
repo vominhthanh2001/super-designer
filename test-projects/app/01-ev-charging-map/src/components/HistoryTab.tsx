@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, ReceiptText, RotateCcw, Search, X } from 'lucide-react';
 import {
   CHART_MONTHS,
@@ -13,12 +13,37 @@ import { StatusBadge } from './ui/StatusBadge';
 
 interface HistoryTabProps {
   receipts: ChargingReceipt[];
+  highlightedReceiptId?: string | null;
+  onHighlightConsumed?: () => void;
 }
 
-export function HistoryTab({ receipts }: HistoryTabProps) {
+export function HistoryTab({
+  receipts,
+  highlightedReceiptId = null,
+  onHighlightConsumed,
+}: HistoryTabProps) {
   const [query, setQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [exportState, setExportState] = useState<ButtonActionState>('idle');
+  const [arrivedReceiptId, setArrivedReceiptId] = useState<string | null>(highlightedReceiptId);
+
+  useEffect(() => {
+    if (!highlightedReceiptId) return;
+    setArrivedReceiptId(highlightedReceiptId);
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(
+      () => {
+        onHighlightConsumed?.();
+      },
+      reduced ? 0 : 1200,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      onHighlightConsumed?.();
+    };
+  }, [highlightedReceiptId, onHighlightConsumed]);
 
   const monthlyStats = useMemo(() => {
     return CHART_MONTHS.map((m) => {
@@ -139,7 +164,7 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
               <button
                 type="button"
                 onClick={() => setSelectedMonth('all')}
-                className="min-h-[44px] px-2.5 py-1.5 rounded-xl text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover shrink-0"
+                className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-xl inline-flex items-center justify-center text-[12px] font-semibold text-accent leading-[1.4] hover:bg-surface-hover shrink-0"
               >
                 All
               </button>
@@ -278,29 +303,47 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filtered.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-2xl border border-line bg-surface px-3.5 py-2 shadow-card"
-            >
-              <Collapsible
-                indent
-                trigger={
-                  <div className="flex items-center justify-between gap-2.5 pr-1">
-                    <div className="min-w-0">
-                      <div className="text-[14.5px] font-semibold text-ink leading-[1.38] truncate">
-                        {item.stationName}
-                      </div>
-                      <div className="text-[12.5px] text-ink-muted leading-[1.4] tabular-nums mt-0.5">
-                        {item.dateLabel}
-                      </div>
-                    </div>
-                    <div className="text-[14.5px] font-mono font-semibold text-ink tabular-nums leading-[1.38] shrink-0">
-                      {formatUsd(item.totalUsd)}
-                    </div>
-                  </div>
-                }
+          {filtered.map((item) => {
+            const isNewlyArrived = item.id === arrivedReceiptId;
+            return (
+              <div
+                key={item.id}
+                className={[
+                  'relative overflow-hidden rounded-2xl border bg-surface px-3.5 py-2 shadow-card',
+                  isNewlyArrived ? 'border-accent/50' : 'border-line',
+                ].join(' ')}
               >
+                {isNewlyArrived && (
+                  <span
+                    aria-hidden="true"
+                    className="arrival-highlight-overlay pointer-events-none absolute inset-0 rounded-2xl bg-accent/15"
+                  />
+                )}
+                <Collapsible
+                  indent
+                  trigger={
+                    <div className="flex items-center justify-between gap-2.5 pr-1">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[14.5px] font-semibold text-ink leading-[1.38] truncate">
+                            {item.stationName}
+                          </span>
+                          {isNewlyArrived && (
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-accent-soft text-accent text-[10.5px] font-semibold leading-[1.2]">
+                              New
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[12.5px] text-ink-muted leading-[1.4] tabular-nums mt-0.5">
+                          {item.dateLabel}
+                        </div>
+                      </div>
+                      <div className="text-[14.5px] font-mono font-semibold text-ink tabular-nums leading-[1.38] shrink-0">
+                        {formatUsd(item.totalUsd)}
+                      </div>
+                    </div>
+                  }
+                >
                 <div className="space-y-1.5 text-[12.5px] pt-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-muted">Receipt ID</span>
@@ -340,9 +383,10 @@ export function HistoryTab({ receipts }: HistoryTabProps) {
                     />
                   </div>
                 </div>
-              </Collapsible>
-            </div>
-          ))}
+                </Collapsible>
+              </div>
+            );
+          })}
 
           {/* Discreet secondary download action at bottom */}
           <div className="pt-1 pb-2 flex justify-center">

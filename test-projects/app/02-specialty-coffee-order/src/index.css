@@ -82,7 +82,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -93,7 +93,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -104,7 +104,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -115,7 +115,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -135,7 +135,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -159,8 +159,27 @@
   animation: ed-reveal-fade 320ms var(--ease-editorial) backwards;
 }
 
+.page-enter,
 .page-stage-enter {
   animation: ed-page-enter 140ms var(--ease-editorial) backwards;
+}
+
+/* CSS containment for smooth 144 FPS scroll & interaction on Chrome and Edge */
+.menu-card-contain {
+  contain: layout style;
+}
+
+.ed-cart-dock {
+  transition:
+    transform 240ms var(--ease-editorial),
+    opacity 200ms var(--ease-editorial),
+    visibility 200ms var(--ease-editorial);
+}
+
+.ed-combobox-menu {
+  transition:
+    transform 170ms var(--ease-editorial),
+    opacity 150ms var(--ease-editorial);
 }
 
 /* Dedicated combined transitions (avoids Tailwind duplicate transition-property overrides) */

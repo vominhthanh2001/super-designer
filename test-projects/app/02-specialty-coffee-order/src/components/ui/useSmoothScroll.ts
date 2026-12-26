@@ -79,103 +79,28 @@ export function smoothScrollTo(
   rafId = requestAnimationFrame(step);
 }
 
+/**
+ * Smoothly scrolls internal `#anchor` links inside the app scroll container while leaving
+ * native wheel/trackpad scrolling on the browser's compositor thread for 144 FPS stability.
+ */
 export function useSmoothScroll(containerRef?: RefObject<HTMLElement | null>): void {
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-
-    const targetEl = containerRef?.current ?? null;
-    let currentY = targetEl ? targetEl.scrollTop : window.scrollY;
-    let targetY = currentY;
-    let rafId: number | null = null;
-
-    const stopLoop = () => {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      currentY = targetEl ? targetEl.scrollTop : window.scrollY;
-      targetY = currentY;
-    };
-
-    const tick = () => {
-      const diff = targetY - currentY;
-      if (Math.abs(diff) < 0.5) {
-        if (targetEl) {
-          targetEl.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
-        }
-        rafId = null;
-        return;
-      }
-      currentY += diff * 0.14;
-      if (targetEl) {
-        targetEl.scrollTo({ top: currentY, behavior: 'instant' as ScrollBehavior });
-      } else {
-        window.scrollTo({ top: currentY, behavior: 'instant' as ScrollBehavior });
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const handleWheel = (event: WheelEvent) => {
-      if (isCoarsePointer || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const el = event.target as HTMLElement | null;
-      // Do not hijack scroll inside open bottom sheets or nested scrollable dialogs
-      if (el?.closest('[role="dialog"]')) return;
-
-      const scroller = containerRef?.current;
-      if (!scroller) return;
-      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-      if (maxScroll <= 0) return;
-
-      event.preventDefault();
-      if (rafId === null) {
-        currentY = scroller.scrollTop;
-        targetY = currentY;
-      }
-      const deltaPx =
-        event.deltaMode === 1
-          ? event.deltaY * 32
-          : event.deltaMode === 2
-            ? event.deltaY * scroller.clientHeight
-            : event.deltaY;
-      targetY = Math.max(0, Math.min(maxScroll, targetY + deltaPx));
-
-      if (rafId === null) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
     const handleAnchorClick = (event: MouseEvent) => {
-      const anchor = (event.target as HTMLElement | null)?.closest('a[href^="#"]') as
-        | HTMLAnchorElement
-        | null;
+      const target = event.target instanceof Element ? event.target : null;
+      const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
       if (!anchor) return;
       const href = anchor.getAttribute('href');
       if (!href || href === '#') return;
       const dest = document.getElementById(href.slice(1));
       if (!dest) return;
       event.preventDefault();
-      stopLoop();
       smoothScrollTo(dest, containerRef?.current ?? null, 520);
       window.history.pushState(null, '', href);
     };
 
-    const scrollerNode = containerRef?.current;
-    scrollerNode?.addEventListener('wheel', handleWheel, { passive: false });
     document.addEventListener('click', handleAnchorClick);
-    window.addEventListener('pointerdown', stopLoop, { passive: true });
-    window.addEventListener('keydown', stopLoop, { passive: true });
-    window.addEventListener('touchstart', stopLoop, { passive: true });
-
     return () => {
-      stopLoop();
-      scrollerNode?.removeEventListener('wheel', handleWheel);
       document.removeEventListener('click', handleAnchorClick);
-      window.removeEventListener('pointerdown', stopLoop);
-      window.removeEventListener('keydown', stopLoop);
-      window.removeEventListener('touchstart', stopLoop);
     };
   }, [containerRef]);
 }

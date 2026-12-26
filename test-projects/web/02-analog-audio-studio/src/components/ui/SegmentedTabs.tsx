@@ -98,7 +98,7 @@ export function SegmentedTabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative z-10 flex-auto min-h-[44px] sm:min-h-0 h-full px-2 sm:px-3 inline-flex items-center justify-center text-[11.5px] sm:text-[13px] font-medium leading-[1.4] rounded-[2px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
+            className={`relative z-10 flex-auto min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-full px-2 sm:px-3 inline-flex items-center justify-center text-[11.5px] sm:text-[13px] font-medium leading-[1.4] rounded-[2px] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tube-bright ${
               selected ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-secondary'
             }`}
           >

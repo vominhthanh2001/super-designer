@@ -202,7 +202,7 @@ export const CartCheckoutSheet: React.FC<CartCheckoutSheetProps> = ({
               <button
                 type="button"
                 onClick={onClearCart}
-                className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1.5 text-[12px] text-ink-secondary hover:text-error-ink transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="min-h-[44px] min-w-[44px] px-2 rounded-lg inline-flex items-center gap-1.5 text-[12px] text-ink-secondary hover:text-error-ink transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>Clear all</span>

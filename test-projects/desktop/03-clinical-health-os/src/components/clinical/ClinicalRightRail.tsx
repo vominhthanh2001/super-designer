@@ -8,6 +8,8 @@ interface ClinicalRightRailProps {
   patients: PatientRecord[];
   rooms: ClinicRoomSlot[];
   shift: ClinicShift;
+  selectedHour: number | null;
+  onSelectHour: (hour: number | null) => void;
   onSelectPatient: (patient: PatientRecord) => void;
 }
 
@@ -15,6 +17,8 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
   patients,
   rooms,
   shift,
+  selectedHour,
+  onSelectHour,
   onSelectPatient,
 }) => {
   const priorityQueue = patients.filter(
@@ -89,8 +93,14 @@ export const ClinicalRightRail: React.FC<ClinicalRightRailProps> = ({
         </div>
       </div>
 
-      {/* Story-First Hourly Flow & SLA Chart */}
-      <FlowCanvasChart patients={patients} shift={shift} />
+      {/* Story-First Hourly Flow & SLA Chart (Click bar to cross-filter queue) */}
+      <FlowCanvasChart
+        patients={patients}
+        shift={shift}
+        selectedHour={selectedHour}
+        onSelectHour={onSelectHour}
+        filterContextLabel="queue"
+      />
 
       {/* Shift Room Load Collapsible */}
       <div className="rounded-[10px] border border-line-card bg-surface shadow-card px-4 py-2">

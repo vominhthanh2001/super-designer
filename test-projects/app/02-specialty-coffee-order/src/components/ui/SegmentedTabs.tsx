@@ -55,7 +55,7 @@ export function SegmentedTabs<T extends string>({
             onClick={() => onChange(item.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={[
-              'flex-auto min-h-[44px] h-11 px-2 py-1.5 rounded-lg text-[13px] font-medium leading-[1.4] whitespace-nowrap',
+              'flex-auto min-h-[44px] min-w-[44px] h-11 px-2 py-1.5 rounded-lg text-[13px] font-medium leading-[1.4] whitespace-nowrap',
               'inline-flex items-center justify-center transition-colors duration-150',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
               selected

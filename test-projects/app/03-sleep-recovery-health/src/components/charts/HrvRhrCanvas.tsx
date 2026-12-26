@@ -9,20 +9,22 @@ interface HrvRhrCanvasProps {
   privacyLocked: boolean;
 }
 
-const CANVAS_HEIGHT = 172;
+const CANVAS_HEIGHT = 180;
 const PAD_LEFT = 10;
-const PAD_RIGHT = 10;
-const PAD_TOP = 24;
-const PAD_BOTTOM = 26;
+const PAD_RIGHT = 48;
+const PAD_TOP = 28;
+const PAD_BOTTOM = 30;
 
 export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(312);
   const [activeIdx, setActiveIdx] = useState(points.length - 1);
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     setActiveIdx(points.length - 1);
+    setIsDragging(false);
   }, [points, metric]);
 
   useEffect(() => {
@@ -45,13 +47,30 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
   const bandStroke = isRhr ? 'rgba(217, 164, 91, 0.28)' : 'rgba(92, 196, 158, 0.28)';
   const areaTop = isRhr ? 'rgba(217, 164, 91, 0.14)' : 'rgba(92, 196, 158, 0.14)';
 
+  const minVal = isRhr ? 45 : 40;
+  const maxVal = isRhr ? 65 : 80;
+  const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
+  const plotH = CANVAS_HEIGHT - PAD_TOP - PAD_BOTTOM;
+
+  const xForIndex = (i: number) =>
+    points.length <= 1
+      ? PAD_LEFT + plotW / 2
+      : PAD_LEFT + (i / (points.length - 1)) * plotW;
+  const yForVal = (v: number) =>
+    PAD_TOP + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+
+  const activeVal = current ? (isRhr ? current.rhrBpm : current.hrvMs) : minVal;
+  const activeX = xForIndex(activeIdx);
+  const activeY = yForVal(activeVal);
+
+  // Static trend curve & right-gutter ticks redraw only on resize, range, or metric switch
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || points.length === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(CANVAS_HEIGHT * dpr);
     canvas.style.width = `${width}px`;
@@ -60,23 +79,48 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, CANVAS_HEIGHT);
 
-    const plotW = Math.max(80, width - PAD_LEFT - PAD_RIGHT);
-    const plotH = CANVAS_HEIGHT - PAD_TOP - PAD_BOTTOM;
-
-    const minVal = isRhr ? 48 : 44;
-    const maxVal = isRhr ? 64 : 80;
     const valOf = (p: HeartTrendPoint) => (isRhr ? p.rhrBpm : p.hrvMs);
-
-    const xForIndex = (i: number) =>
+    const calcX = (i: number) =>
       points.length === 1
         ? PAD_LEFT + plotW / 2
         : PAD_LEFT + (i / (points.length - 1)) * plotW;
-    const yForVal = (v: number) =>
+    const calcY = (v: number) =>
       PAD_TOP + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
 
+    // Clean top baseline band caption strictly above plot ceiling (>= 10px clearance)
+    ctx.font = '500 11px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#96A1B2';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(
+      `Your baseline (${bandLow}–${bandHigh} ${isRhr ? 'bpm' : 'ms'})`,
+      PAD_LEFT,
+      6
+    );
+
+    // Clean round Y-axis guide ticks in crisp right gutter
+    const yTicks = isRhr ? [65, 55, 45] : [80, 60, 40];
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    yTicks.forEach((tick, idx) => {
+      const y = Math.round(calcY(tick)) + 0.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD_LEFT, y);
+      ctx.lineTo(PAD_LEFT + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#8591A3';
+      const label = idx === 0 ? `${tick} ${isRhr ? 'bpm' : 'ms'}` : `${tick}`;
+      ctx.fillText(label, width - 2, y);
+    });
+
     // Personal steady reference band
-    const bandTop = yForVal(bandHigh);
-    const bandBottom = yForVal(bandLow);
+    const bandTop = calcY(bandHigh);
+    const bandBottom = calcY(bandLow);
     ctx.fillStyle = bandFill;
     ctx.fillRect(PAD_LEFT, bandTop, plotW, bandBottom - bandTop);
 
@@ -91,17 +135,6 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Quiet single label anchored to personal band
-    ctx.font = '500 11px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#96A1B2';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(
-      `Your baseline (${bandLow}–${bandHigh} ${isRhr ? 'bpm' : 'ms'})`,
-      PAD_LEFT + 2,
-      Math.max(15, bandTop - 5)
-    );
-
     // Subtle dark-mode area gradient wash beneath line
     const areaGrad = ctx.createLinearGradient(0, PAD_TOP, 0, PAD_TOP + plotH);
     areaGrad.addColorStop(0, areaTop);
@@ -109,13 +142,13 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     ctx.fillStyle = areaGrad;
     ctx.beginPath();
     points.forEach((p, idx) => {
-      const x = xForIndex(idx);
-      const y = yForVal(valOf(p));
+      const x = calcX(idx);
+      const y = calcY(valOf(p));
       if (idx === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.lineTo(xForIndex(points.length - 1), PAD_TOP + plotH);
-    ctx.lineTo(xForIndex(0), PAD_TOP + plotH);
+    ctx.lineTo(calcX(points.length - 1), PAD_TOP + plotH);
+    ctx.lineTo(calcX(0), PAD_TOP + plotH);
     ctx.closePath();
     ctx.fill();
 
@@ -126,68 +159,65 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
     ctx.lineCap = 'round';
     ctx.beginPath();
     points.forEach((p, idx) => {
-      const x = xForIndex(idx);
-      const y = yForVal(valOf(p));
+      const x = calcX(idx);
+      const y = calcY(valOf(p));
       if (idx === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.stroke();
 
-    // Active scrub guide hairline
-    const ax = Math.round(xForIndex(activeIdx)) + 0.5;
-    ctx.strokeStyle = 'rgba(242, 244, 247, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2.5, 3]);
-    ctx.beginPath();
-    ctx.moveTo(ax, PAD_TOP);
-    ctx.lineTo(ax, PAD_TOP + plotH + 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Data nodes
+    // Static data nodes
     points.forEach((p, idx) => {
-      const x = xForIndex(idx);
-      const y = yForVal(valOf(p));
-      const isSelected = idx === activeIdx;
-      if (isSelected) {
-        ctx.fillStyle = '#181C24';
-        ctx.beginPath();
-        ctx.arc(x, y, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      const x = calcX(idx);
+      const y = calcY(valOf(p));
       ctx.fillStyle = lineColor;
+      ctx.globalAlpha = 0.85;
       ctx.beginPath();
-      ctx.arc(x, y, isSelected ? 4 : 2.4, 0, Math.PI * 2);
+      ctx.arc(x, y, 2.3, 0, Math.PI * 2);
       ctx.fill();
     });
+    ctx.globalAlpha = 1;
 
-    // Clean X-axis date ticks (first, middle, last)
+    // Clean X-axis date ticks (first, middle, last) with crisp spacing
     const labelIndices = [0, Math.floor((points.length - 1) / 2), points.length - 1];
     ctx.font = '500 10.5px "JetBrains Mono", monospace';
     ctx.fillStyle = '#8C97A8';
     ctx.textBaseline = 'top';
     labelIndices.forEach((idx, pos) => {
-      const x = xForIndex(idx);
+      const x = calcX(idx);
       ctx.textAlign =
         pos === 0 ? 'left' : pos === labelIndices.length - 1 ? 'right' : 'center';
-      ctx.fillText(points[idx].label, x, CANVAS_HEIGHT - PAD_BOTTOM + 8);
+      ctx.fillText(points[idx].label, x, PAD_TOP + plotH + 10);
     });
-  }, [width, points, activeIdx, isRhr, bandLow, bandHigh, lineColor, bandFill, bandStroke, areaTop]);
+  }, [
+    width,
+    points,
+    isRhr,
+    bandLow,
+    bandHigh,
+    lineColor,
+    bandFill,
+    bandStroke,
+    areaTop,
+    minVal,
+    maxVal,
+    plotW,
+    plotH,
+  ]);
 
   const handleScrub = useCallback(
     (clientX: number) => {
       const canvas = canvasRef.current;
       if (!canvas || points.length <= 1) return;
       const rect = canvas.getBoundingClientRect();
-      const plotW = Math.max(80, rect.width - PAD_LEFT - PAD_RIGHT);
-      const relX = Math.max(0, Math.min(plotW, clientX - rect.left - PAD_LEFT));
-      const idx = Math.round((relX / plotW) * (points.length - 1));
+      const currentPlotW = Math.max(80, rect.width - PAD_LEFT - PAD_RIGHT);
+      const relX = Math.max(0, Math.min(currentPlotW, clientX - rect.left - PAD_LEFT));
+      const idx = Math.round((relX / currentPlotW) * (points.length - 1));
       setActiveIdx(Math.max(0, Math.min(points.length - 1, idx)));
     },
     [points.length]
   );
 
-  const activeVal = isRhr ? current.rhrBpm : current.hrvMs;
   const inPersonalBand = activeVal >= bandLow && activeVal <= bandHigh;
   const humanVerdict = isRhr
     ? activeVal < bandLow
@@ -221,7 +251,7 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
         </div>
       </div>
 
-      <div ref={wrapRef} className="w-full select-none">
+      <div ref={wrapRef} className="relative w-full select-none">
         <canvas
           ref={canvasRef}
           role="img"
@@ -233,6 +263,7 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
           style={{ touchAction: 'pan-y' }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
+            setIsDragging(true);
             handleScrub(e.clientX);
           }}
           onPointerMove={(e) => {
@@ -240,8 +271,43 @@ export function HrvRhrCanvas({ points, metric, privacyLocked }: HrvRhrCanvasProp
               handleScrub(e.clientX);
             }
           }}
+          onPointerUp={() => setIsDragging(false)}
+          onPointerCancel={() => setIsDragging(false)}
+          onPointerLeave={() => setIsDragging(false)}
           className="block w-full cursor-crosshair rounded-lg"
         />
+
+        {/* GPU-composited scrub beam & active node beacon (translate3d/scale only, zero reflow) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg"
+        >
+          <span
+            data-dragging={isDragging ? 'true' : 'false'}
+            className="tactile-scrub-beam absolute left-0 top-0 w-px will-change-transform"
+            style={{
+              height: `${plotH + 3}px`,
+              backgroundImage:
+                'repeating-linear-gradient(to bottom, rgba(242,244,247,0.34) 0px, rgba(242,244,247,0.34) 3px, transparent 3px, transparent 6px)',
+              transform: `translate3d(${Math.round(activeX)}px, ${PAD_TOP}px, 0)`,
+            }}
+          />
+
+          <span
+            data-dragging={isDragging ? 'true' : 'false'}
+            className="tactile-scrub-node absolute left-0 top-0 -ml-[7px] -mt-[7px] flex h-[14px] w-[14px] items-center justify-center rounded-full bg-elevated border border-white/45 will-change-transform"
+            style={{
+              transform: `translate3d(${Math.round(activeX)}px, ${Math.round(activeY)}px, 0) scale(${
+                isDragging ? 1.22 : 1
+              })`,
+            }}
+          >
+            <span
+              className="h-[7px] w-[7px] rounded-full"
+              style={{ backgroundColor: lineColor }}
+            />
+          </span>
+        </div>
       </div>
     </div>
   );

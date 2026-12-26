@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { SHIFT_CONFIG, WAIT_SLA_MINUTES } from '../../data/patients';
 import { ClinicShift, PatientRecord } from '../../types/clinical';
 
 interface FlowCanvasChartProps {
   patients: PatientRecord[];
   shift: ClinicShift;
+  selectedHour?: number | null;
+  onSelectHour?: (hour: number | null) => void;
+  filterContextLabel?: string;
 }
 
 interface HourBucket {
@@ -18,7 +22,13 @@ interface HourBucket {
 const CHART_HEIGHT = 196;
 const CHART_PAD = { top: 20, right: 20, bottom: 38, left: 40 };
 
-export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shift }) => {
+export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({
+  patients,
+  shift,
+  selectedHour = null,
+  onSelectHour,
+  filterContextLabel = 'queue',
+}) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -45,6 +55,12 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
     });
   }, [patients, shiftCfg.hours]);
 
+  const selectedIdx = useMemo(() => {
+    if (selectedHour === null || selectedHour === undefined) return null;
+    const idx = buckets.findIndex((b) => b.hour === selectedHour);
+    return idx >= 0 ? idx : null;
+  }, [buckets, selectedHour]);
+
   // Dynamic declarative takeaway headline (Story-First Chart)
   const takeawayHeadline = useMemo(() => {
     const active = buckets.filter((b) => b.count > 0);
@@ -58,6 +74,16 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
     }
     return `Peak at ${peakVolume.label} (${peakVolume.count} pts) — avg wait held under ${WAIT_SLA_MINUTES}m SLA`;
   }, [buckets, shiftCfg.shortLabel]);
+
+  // Default pinned peak bucket for instant scan when idle
+  const peakIdx = useMemo(() => {
+    if (buckets.length === 0) return null;
+    let best = 0;
+    buckets.forEach((b, i) => {
+      if (b.avgWait > buckets[best].avgWait) best = i;
+    });
+    return buckets[best].count > 0 ? best : null;
+  }, [buckets]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -78,10 +104,11 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = window.devicePixelRatio || 1;
+    // Cap DPR <= 1.5 for Edge/HiDPI 60-144 FPS performance
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const { width, height } = size;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const pad = CHART_PAD;
@@ -130,15 +157,21 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
     ctx.fillText(`${WAIT_SLA_MINUTES}m`, pad.left - 8, slaY);
 
     const slotW = plotW / buckets.length;
-    const barW = Math.min(26, slotW * 0.42);
+    const barW = Math.min(28, slotW * 0.44);
 
-    // Draw arrival volume bars, baseline tick marks & hover highlight
+    // Draw arrival volume bars, baseline tick marks & hover/selected highlights
     buckets.forEach((b, i) => {
       const cx = pad.left + slotW * i + slotW / 2;
       const tickX = Math.round(cx) + 0.5;
+      const isSelected = selectedIdx === i;
+      const isHovered = hoverIdx === i;
+      const isDimmed = selectedIdx !== null && !isSelected && !isHovered;
 
-      if (hoverIdx === i) {
-        ctx.fillStyle = 'rgba(15, 110, 101, 0.075)';
+      if (isSelected) {
+        ctx.fillStyle = 'rgba(15, 110, 101, 0.11)';
+        ctx.fillRect(pad.left + slotW * i, pad.top, slotW, plotH);
+      } else if (isHovered) {
+        ctx.fillStyle = 'rgba(15, 110, 101, 0.07)';
         ctx.fillRect(pad.left + slotW * i, pad.top, slotW, plotH);
       }
 
@@ -147,16 +180,25 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
         const bx = Math.round(cx - barW / 2);
         const by = Math.round(pad.top + plotH - barH);
         const bh = Math.max(3, Math.round(barH));
-        ctx.fillStyle = hoverIdx === i ? '#B8D5CE' : '#DAE6E2';
+        ctx.fillStyle = isSelected
+          ? '#0F6E65'
+          : isHovered
+            ? '#B4D4CC'
+            : isDimmed
+              ? '#E4ECE9'
+              : '#D6E4DF';
         ctx.fillRect(bx, by, Math.round(barW), bh);
-        // Refined hairline top-edge polish on arrival bars
-        ctx.strokeStyle = hoverIdx === i ? 'rgba(15, 110, 101, 0.32)' : 'rgba(15, 110, 101, 0.16)';
+        ctx.strokeStyle = isSelected
+          ? '#0A524B'
+          : isHovered
+            ? 'rgba(15, 110, 101, 0.4)'
+            : 'rgba(15, 110, 101, 0.18)';
         ctx.lineWidth = 1;
         ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(barW) - 1, Math.max(2, bh - 1));
       }
 
       // Crisp 4px baseline tick mark
-      ctx.strokeStyle = hoverIdx === i ? '#131A18' : 'rgba(17, 24, 22, 0.18)';
+      ctx.strokeStyle = isSelected || isHovered ? '#131A18' : 'rgba(17, 24, 22, 0.18)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(tickX, baseY);
@@ -164,7 +206,10 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
       ctx.stroke();
 
       // X-axis tick labels with comfortable bottom clearance
-      ctx.fillStyle = hoverIdx === i ? '#131A18' : '#52635F';
+      ctx.fillStyle = isSelected ? '#0A524B' : isHovered ? '#131A18' : '#52635F';
+      ctx.font = isSelected
+        ? '600 11px "IBM Plex Mono", monospace'
+        : '500 11px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(b.label, cx, baseY + 10);
@@ -198,9 +243,11 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
     buckets.forEach((b, i) => {
       const cx = pad.left + slotW * i + slotW / 2;
       const cy = yForWait(b.avgWait);
+      const isSelected = selectedIdx === i;
+      const isHovered = hoverIdx === i;
 
-      if (hoverIdx === i) {
-        ctx.strokeStyle = 'rgba(15, 110, 101, 0.35)';
+      if (isSelected || isHovered) {
+        ctx.strokeStyle = isSelected ? 'rgba(15, 110, 101, 0.45)' : 'rgba(15, 110, 101, 0.3)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(cx) + 0.5, pad.top);
@@ -209,33 +256,42 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
       }
 
       const overSla = b.avgWait > WAIT_SLA_MINUTES;
-      ctx.fillStyle = '#FAFBFB';
+      ctx.fillStyle = isSelected ? '#0F6E65' : '#FAFBFB';
       ctx.strokeStyle =
         b.criticalCount > 0 ? '#C5281C' : overSla ? '#C2560A' : '#0F6E65';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isSelected ? 2.5 : 2;
       ctx.beginPath();
-      ctx.arc(cx, cy, hoverIdx === i ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, isSelected ? 5 : isHovered ? 4.5 : 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     });
-  }, [buckets, hoverIdx, size]);
+  }, [buckets, hoverIdx, selectedIdx, size]);
 
-  const updateHoverFromClientX = (clientX: number, rect: DOMRect) => {
+  const bucketIndexFromClientX = (clientX: number, rect: DOMRect): number | null => {
     const x = clientX - rect.left;
     const plotW = Math.max(40, size.width - CHART_PAD.left - CHART_PAD.right);
     const relX = x - CHART_PAD.left;
-    if (relX < 0 || relX > plotW) {
-      setHoverIdx(null);
-      return;
-    }
-    const idx = Math.min(buckets.length - 1, Math.floor((relX / plotW) * buckets.length));
-    setHoverIdx(idx);
+    if (relX < 0 || relX > plotW) return null;
+    return Math.min(buckets.length - 1, Math.floor((relX / plotW) * buckets.length));
   };
 
-  const activeBucket = hoverIdx !== null ? buckets[hoverIdx] : null;
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const idx = bucketIndexFromClientX(e.clientX, e.currentTarget.getBoundingClientRect());
+    if (idx === null) return;
+    setHoverIdx(idx);
+    if (onSelectHour) {
+      const clickedHour = buckets[idx].hour;
+      onSelectHour(selectedHour === clickedHour ? null : clickedHour);
+    }
+  };
+
+  const inspectedIdx = hoverIdx ?? selectedIdx ?? peakIdx;
+  const activeBucket = inspectedIdx !== null ? buckets[inspectedIdx] : null;
+  const isPinnedSelected = selectedIdx !== null && hoverIdx === null;
+  const isDefaultPeak = selectedIdx === null && hoverIdx === null && peakIdx !== null;
 
   return (
-    <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4 pb-5">
+    <div className="rounded-[10px] border border-line-card bg-surface shadow-card p-4 pb-4">
       <div className="pb-3 mb-2.5 border-b border-line">
         <h3 className="text-[13px] font-semibold leading-[1.4] text-ink-primary">
           {takeawayHeadline}
@@ -243,7 +299,7 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-2 w-2 rounded-[2px] border border-clinical/25 bg-[#DAE6E2]"
+              className="h-2 w-2 rounded-[2px] border border-clinical/25 bg-[#D6E4DF]"
               aria-hidden="true"
             />
             Arrivals
@@ -262,11 +318,13 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
         </div>
       </div>
 
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] min-h-[20px]">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] min-h-[24px]">
         {activeBucket ? (
-          <div className="flex flex-wrap items-center gap-2 tabular-mono text-ink-primary">
+          <div className="flex flex-wrap items-center gap-1.5 tabular-mono text-ink-primary">
             <span className="font-semibold">
-              {activeBucket.label} · {activeBucket.count} {activeBucket.count === 1 ? 'pt' : 'pts'}
+              {isPinnedSelected ? 'Filtered ' : isDefaultPeak ? 'Peak ' : ''}
+              {activeBucket.label} · {activeBucket.count}{' '}
+              {activeBucket.count === 1 ? 'pt' : 'pts'}
             </span>
             <span
               className={
@@ -283,20 +341,36 @@ export const FlowCanvasChart: React.FC<FlowCanvasChartProps> = ({ patients, shif
             </span>
           </div>
         ) : (
-          <span className="text-ink-muted">Hover or tap an hour to inspect</span>
+          <span className="text-ink-muted">Click an hour bar to filter {filterContextLabel}</span>
         )}
-        <span className="tabular-mono text-ink-muted shrink-0">{shiftCfg.rangeLabel}</span>
+
+        {selectedIdx !== null && onSelectHour ? (
+          <button
+            type="button"
+            onClick={() => onSelectHour(null)}
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[26px] sm:min-w-0 items-center justify-center gap-1 rounded-[5px] border border-clinical-border bg-clinical-soft px-2 py-0.5 text-[11px] font-semibold text-clinical-ink transition-colors hover:bg-clinical-soft/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+          >
+            <span>Clear</span>
+            <X className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : (
+          <span className="tabular-mono text-ink-muted shrink-0">
+            {onSelectHour ? 'Click bar to filter' : shiftCfg.rangeLabel}
+          </span>
+        )}
       </div>
 
       <div ref={wrapRef} className="relative w-full pt-0.5">
         <canvas
           ref={canvasRef}
           style={{ width: `${size.width}px`, height: `${size.height}px` }}
-          onPointerMove={(e) => updateHoverFromClientX(e.clientX, e.currentTarget.getBoundingClientRect())}
-          onClick={(e) => updateHoverFromClientX(e.clientX, e.currentTarget.getBoundingClientRect())}
+          onPointerMove={(e) =>
+            setHoverIdx(bucketIndexFromClientX(e.clientX, e.currentTarget.getBoundingClientRect()))
+          }
+          onClick={handleCanvasClick}
           onPointerLeave={() => setHoverIdx(null)}
           aria-label={takeawayHeadline}
-          className="block w-full cursor-crosshair"
+          className={`block w-full ${onSelectHour ? 'cursor-pointer' : 'cursor-crosshair'}`}
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 
 export interface ComboboxOption<T extends string = string> {
@@ -16,7 +17,23 @@ interface ComboboxProps<T extends string = string> {
   prefixIcon?: React.ReactNode;
   align?: 'left' | 'right';
   className?: string;
-  menuMinWidth?: string;
+  menuMinWidth?: number;
+}
+
+interface MenuCoords {
+  left: number;
+  top?: number;
+  bottom?: number;
+  width: number;
+  maxHeight: number;
+  flipUp: boolean;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 export function Combobox<T extends string = string>({
@@ -27,65 +44,124 @@ export function Combobox<T extends string = string>({
   prefixIcon,
   align = 'left',
   className = '',
-  menuMinWidth = 'min-w-[216px]',
+  menuMinWidth = 216,
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [flipUp, setFlipUp] = useState(false);
+  const [coords, setCoords] = useState<MenuCoords>({
+    left: 12,
+    top: 0,
+    width: menuMinWidth,
+    maxHeight: 240,
+    flipUp: false,
+  });
   const [activeIndex, setActiveIndex] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
 
   const selected = options.find((o) => o.value === value) ?? options[0];
 
+  const computePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const pad = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(Math.max(rect.width, menuMinWidth), vw - pad * 2);
+    let left = align === 'right' ? rect.right - width : rect.left;
+    left = Math.max(pad, Math.min(vw - width - pad, left));
+
+    const spaceBelow = vh - rect.bottom - pad;
+    const spaceAbove = rect.top - pad;
+    const flipUp = spaceBelow < 210 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(132, Math.min(268, (flipUp ? spaceAbove : spaceBelow) - 8));
+
+    setCoords(
+      flipUp
+        ? { left, bottom: vh - rect.top + 6, width, maxHeight, flipUp: true }
+        : { left, top: rect.bottom + 6, width, maxHeight, flipUp: false }
+    );
+  }, [align, menuMinWidth]);
+
   useEffect(() => {
+    const reduced = prefersReducedMotion();
     if (open) {
-      if (rootRef.current) {
-        const rect = rootRef.current.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        setFlipUp(spaceBelow < 220 && rect.top > 240);
-      }
+      computePosition();
       const idx = Math.max(
         0,
         options.findIndex((o) => o.value === value)
       );
       setActiveIndex(idx);
       setMounted(true);
-      const raf = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(raf);
+      if (reduced) {
+        setVisible(true);
+        return;
+      }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
     } else {
       setVisible(false);
+      if (reduced) {
+        setMounted(false);
+        return;
+      }
       const timer = window.setTimeout(() => setMounted(false), 170);
       return () => window.clearTimeout(timer);
     }
-  }, [open, options, value]);
+  }, [open, options, value, computePosition]);
 
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        !rootRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
+    const handleReposition = () => computePosition();
+
     document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey, true);
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('keydown', handleKey, true);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
     };
-  }, [open]);
+  }, [open, computePosition]);
 
   const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
@@ -107,61 +183,27 @@ export function Combobox<T extends string = string>({
     }
   };
 
-  return (
-    <div ref={rootRef} className={`relative ${className}`}>
-      <button
-        ref={triggerRef}
-        type="button"
-        role="combobox"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-controls={listboxId}
-        aria-haspopup="listbox"
-        onClick={() => setOpen((v) => !v)}
-        onKeyDown={handleTriggerKeyDown}
-        className={[
-          'w-full h-11 min-h-[44px] px-3 py-1.5 rounded-[10px]',
-          'bg-card border text-ink text-[13.5px] font-medium leading-[1.4]',
-          'inline-flex items-center justify-between gap-2',
-          'transition-[border-color,background-color] duration-150',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas',
-          open ? 'border-ink bg-card' : 'border-line-strong hover:bg-subtle',
-        ].join(' ')}
-      >
-        <span className="inline-flex items-center gap-2 min-w-0">
-          {prefixIcon && <span className="shrink-0 text-ink-secondary">{prefixIcon}</span>}
-          {selected?.dotColor && (
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: selected.dotColor }}
-              aria-hidden="true"
-            />
-          )}
-          <span className="truncate whitespace-nowrap">{selected?.label}</span>
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 shrink-0 text-ink-secondary transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
-          }`}
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-      </button>
-
-      {mounted && (
+  const panelNode = mounted && typeof document !== 'undefined'
+    ? createPortal(
         <div
+          ref={menuRef}
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
+          style={{
+            position: 'fixed',
+            left: `${coords.left}px`,
+            top: coords.top !== undefined ? `${coords.top}px` : undefined,
+            bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+            width: `${coords.width}px`,
+            maxHeight: `${coords.maxHeight}px`,
+          }}
           className={[
-            'combobox-panel absolute z-40 rounded-[12px] bg-card border border-line-strong shadow-popover p-1.5',
-            menuMinWidth,
-            'max-w-[calc(100vw-28px)] w-full',
-            align === 'right' ? 'right-0' : 'left-0',
-            flipUp ? 'bottom-[calc(100%+6px)] origin-bottom' : 'top-[calc(100%+6px)] origin-top',
+            'combobox-panel z-[90] rounded-[12px] bg-card border border-line-strong shadow-popover p-1.5 overflow-y-auto overscroll-contain',
+            coords.flipUp ? 'origin-bottom' : 'origin-top',
             visible
               ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-              : flipUp
+              : coords.flipUp
               ? 'opacity-0 translate-y-1.5 scale-[0.98] pointer-events-none'
               : 'opacity-0 -translate-y-1.5 scale-[0.98] pointer-events-none',
           ].join(' ')}
@@ -182,7 +224,7 @@ export function Combobox<T extends string = string>({
                   triggerRef.current?.focus();
                 }}
                 className={[
-                  'w-full min-h-[44px] px-2.5 py-2 rounded-[8px] text-left',
+                  'w-full min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-[8px] text-left',
                   'flex items-center justify-between gap-2.5 text-[13.5px] leading-[1.4]',
                   'transition-colors duration-100',
                   isSelected
@@ -219,8 +261,53 @@ export function Combobox<T extends string = string>({
               </button>
             );
           })}
-        </div>
-      )}
+        </div>,
+        document.body
+      )
+    : null;
+
+  return (
+    <div ref={rootRef} className={`relative ${className}`}>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={handleTriggerKeyDown}
+        className={[
+          'w-full h-11 min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-[10px]',
+          'bg-card border text-ink text-[13.5px] font-medium leading-[1.4]',
+          'inline-flex items-center justify-between gap-2',
+          'transition-[border-color,background-color] duration-150',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas',
+          open ? 'border-ink bg-card' : 'border-line-strong hover:bg-subtle',
+        ].join(' ')}
+      >
+        <span className="inline-flex items-center gap-2 min-w-0">
+          {prefixIcon && <span className="shrink-0 text-ink-secondary">{prefixIcon}</span>}
+          {selected?.dotColor && (
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: selected.dotColor }}
+              aria-hidden="true"
+            />
+          )}
+          <span className="truncate whitespace-nowrap">{selected?.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 text-ink-secondary transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
+      </button>
+
+      {panelNode}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Bookmark } from 'lucide-react';
 
 interface InteractiveMediaCardProps {
   src: string;
@@ -10,15 +10,18 @@ interface InteractiveMediaCardProps {
   sensoryCue: string;
   locationShort?: string;
   onInspect: () => void;
+  saved?: boolean;
+  onToggleSave?: (triggerEl: HTMLElement) => void;
   priority?: boolean;
   className?: string;
 }
 
 /**
  * In-frame architectural plate card:
- * - Capped at 3 clean human cues at rest (Plate + Title, 1-line lived sensory cue, Location/Action).
+ * - Capped at 3 clean human cues at rest (Plate + Title, 1-line lived sensory cue, Save / Location).
  * - Technical GPS coordinates, lens metadata & deep field notes live in the opened Lightbox.
  * - Calm in-frame optical zoom (scale 1.04 inside overflow-hidden) + corner click-to-inspect cue.
+ * - Sibling Save button (never nested inside inspect button) with >= 44x44px mobile ergonomics.
  */
 export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
   src,
@@ -29,6 +32,8 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
   sensoryCue,
   locationShort,
   onInspect,
+  saved = false,
+  onToggleSave,
   priority = false,
   className = '',
 }) => {
@@ -60,31 +65,50 @@ export const InteractiveMediaCard: React.FC<InteractiveMediaCardProps> = ({
             </span>
           </div>
         </div>
+      </button>
 
-        {/* 3 human cues max: (1) Plate + Title, (2) Lived sensory cue, (3) Place / Inspect */}
-        <figcaption className="mt-3 flex items-baseline justify-between gap-4 border-t border-hairline pt-2.5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="folio-label text-laterite font-medium">
-                {plateNumber}
-              </span>
-              <span className="text-sm font-medium leading-[1.45] text-ink-primary group-hover:text-laterite transition-colors duration-150">
-                {title}
-              </span>
-            </div>
-            <p className="mt-1 text-xs leading-[1.55] text-ink-secondary">
-              {sensoryCue}
-            </p>
-          </div>
-
-          <div className="shrink-0 text-right">
-            <span className="inline-flex items-center gap-1 text-xs font-medium leading-[1.4] text-ink-secondary group-hover:text-laterite transition-colors duration-150">
-              <span>{locationShort ?? 'View plate'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+      {/* 3 human cues max: (1) Plate + Title, (2) Lived sensory cue, (3) Save toggle */}
+      <figcaption className="mt-3 flex items-start justify-between gap-3 border-t border-hairline pt-2.5">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <span className="folio-label text-laterite font-medium">
+              {plateNumber}
+            </span>
+            <span className="text-sm font-medium leading-[1.45] text-ink-primary">
+              {title}
             </span>
           </div>
-        </figcaption>
-      </button>
+          <p className="mt-1 text-xs leading-[1.55] text-ink-secondary">
+            {sensoryCue}
+            {locationShort ? (
+              <span className="text-ink-muted"> · {locationShort}</span>
+            ) : null}
+          </p>
+        </div>
+
+        {onToggleSave && (
+          <button
+            type="button"
+            onClick={(e) => onToggleSave(e.currentTarget)}
+            aria-pressed={saved}
+            aria-label={saved ? `Remove ${plateNumber} from Reading Folio` : `Save ${plateNumber} to Reading Folio`}
+            className={`inline-flex min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-[3px] border px-2.5 sm:px-2 text-xs font-medium leading-[1.4] transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
+              saved
+                ? 'border-laterite/40 bg-laterite-soft text-laterite'
+                : 'border-hairline bg-paper-mount text-ink-secondary hover:border-strong hover:text-ink-primary'
+            }`}
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 shrink-0 ${
+                saved ? 'fill-laterite text-laterite' : ''
+              }`}
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <span>{saved ? 'Saved' : 'Save'}</span>
+          </button>
+        )}
+      </figcaption>
     </figure>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Lock, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRightLeft, Filter, Lock, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { AssetCategoryId, AssetGroup, RoleKey } from '../data/wealthData';
 import { formatPct, formatUsd, formatUsdCompact } from '../lib/format';
 import { Button, ButtonActionState } from './ui/Button';
@@ -10,6 +10,8 @@ export interface AllocationWorkbenchProps {
   totalNetWorthUsd: number;
   role: RoleKey;
   onCommitTargets: (targets: Record<AssetCategoryId, number>) => void;
+  onQuickRebalance: (groupId: AssetCategoryId, deltaUsd: number) => void;
+  onInspectAssetLedger: (groupId: AssetCategoryId) => void;
 }
 
 export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
@@ -17,6 +19,8 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
   totalNetWorthUsd,
   role,
   onCommitTargets,
+  onQuickRebalance,
+  onInspectAssetLedger,
 }) => {
   const isReadOnly = role === 'auditor';
   const [draftTargets, setDraftTargets] = useState<Record<AssetCategoryId, number>>(() => {
@@ -27,6 +31,23 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
     return init;
   });
   const [saveState, setSaveState] = useState<ButtonActionState>('idle');
+  const [savedDeltas, setSavedDeltas] = useState<Partial<Record<AssetCategoryId, number>>>({});
+  const [savePulseSeq, setSavePulseSeq] = useState(0);
+  const [rebalancedGroup, setRebalancedGroup] = useState<{ id: AssetCategoryId; deltaUsd: number; seq: number } | null>(null);
+
+  useEffect(() => {
+    setDraftTargets((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      groups.forEach((g) => {
+        if (next[g.id] === undefined) {
+          next[g.id] = g.targetPct;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [groups]);
 
   const totalTargetPct = Object.values(draftTargets).reduce((s, v) => s + v, 0);
   const isTargetBalanced = totalTargetPct === 100;
@@ -34,11 +55,19 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
 
   const handleSaveTargets = () => {
     if (isReadOnly || !isTargetBalanced) return;
+    const diffs: Partial<Record<AssetCategoryId, number>> = {};
+    groups.forEach((g) => {
+      const diff = (draftTargets[g.id] ?? g.targetPct) - g.targetPct;
+      if (diff !== 0) diffs[g.id] = diff;
+    });
     setSaveState('loading');
     window.setTimeout(() => {
       onCommitTargets(draftTargets);
+      setSavedDeltas(diffs);
+      setSavePulseSeq((s) => s + 1);
       setSaveState('success');
       window.setTimeout(() => setSaveState('idle'), 1200);
+      window.setTimeout(() => setSavedDeltas({}), 3600);
     }, 220);
   };
 
@@ -48,6 +77,18 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
       next[g.id] = g.targetPct;
     });
     setDraftTargets(next);
+  };
+
+  const handlePostRebalance = (groupId: AssetCategoryId, rawDeltaUsd: number) => {
+    if (isReadOnly) return;
+    // Cap quick execution step to a clean $1,000-rounded rebalance tranche
+    const rounded = Math.round(rawDeltaUsd / 1000) * 1000;
+    if (rounded === 0) return;
+    onQuickRebalance(groupId, rounded);
+    setRebalancedGroup((cur) => ({ id: groupId, deltaUsd: rounded, seq: (cur?.seq ?? 0) + 1 }));
+    window.setTimeout(() => {
+      setRebalancedGroup((cur) => (cur?.id === groupId ? null : cur));
+    }, 3400);
   };
 
   return (
@@ -64,9 +105,12 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
+              key={`total-pill-${savePulseSeq}-${totalTargetPct}`}
               className={`inline-flex h-11 sm:h-8 items-center font-mono text-xs tabular-nums px-2.5 rounded-[5px] border leading-[1.4] whitespace-nowrap ${
+                savePulseSeq > 0 ? 'badge-spring-pop' : ''
+              } ${
                 isTargetBalanced
                   ? 'bg-status-ok-bg text-status-ok border-status-ok-border'
                   : 'bg-status-warn-bg text-status-warn border-status-warn-border'
@@ -118,10 +162,19 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
             const targetUsd = (totalNetWorthUsd * targetPct) / 100;
             const rebalanceDelta = targetUsd - subtotal;
             const isBalanced = Math.abs(rebalanceDelta) < 15_000;
+            const savedTargetDiff = savedDeltas[group.id];
+            const justRebalanced = rebalancedGroup?.id === group.id ? rebalancedGroup : null;
 
             return (
-              <div key={group.id} className="py-4 first:pt-1 last:pb-1">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <div key={group.id} className="relative py-4 first:pt-1 last:pb-1">
+                {justRebalanced && (
+                  <div
+                    key={`flash-${justRebalanced.seq}`}
+                    aria-hidden="true"
+                    className="row-arrival-overlay rounded-[6px]"
+                  />
+                )}
+                <div className="relative flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
@@ -133,6 +186,22 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                         {group.name}
                       </h3>
                       <span className="text-xs text-ink-muted">· {group.roleTag}</span>
+                      {typeof savedTargetDiff === 'number' && (
+                        <span
+                          key={`td-${savePulseSeq}-${group.id}`}
+                          className="delta-cue-enter font-mono text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[4px] bg-brass-soft border border-brass-border text-brass"
+                        >
+                          Target {savedTargetDiff > 0 ? `+${savedTargetDiff}%` : `${savedTargetDiff}%`}
+                        </span>
+                      )}
+                      {justRebalanced && (
+                        <span
+                          key={`rb-${justRebalanced.seq}`}
+                          className="delta-cue-enter font-mono text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[4px] bg-status-ok-bg border border-status-ok-border text-status-ok"
+                        >
+                          Posted {formatUsdCompact(justRebalanced.deltaUsd, true)}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1.5 ml-1 pl-3 border-l border-line text-xs leading-[1.5] text-ink-muted">
                       {group.mandateNote}
@@ -149,8 +218,8 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                   </div>
                 </div>
 
-                {/* Proportional Bar + Target Slider + Plain Rebalance Guidance */}
-                <div className="mt-3.5 ml-1 pl-3 border-l border-line grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
+                {/* Proportional Bar + Target Slider + Actionable Rebalance Guidance */}
+                <div className="relative mt-3.5 ml-1 pl-3 border-l border-line grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
                   <div className="sm:col-span-5 space-y-1.5">
                     <div className="h-2 w-full rounded-[3px] bg-canvas overflow-hidden relative">
                       <div
@@ -188,30 +257,61 @@ export const AllocationWorkbench: React.FC<AllocationWorkbenchProps> = ({
                           [group.id]: Number(e.target.value),
                         }))
                       }
-                      className="w-full accent-[#D4A359] cursor-pointer disabled:opacity-45"
+                      className="w-full h-11 sm:h-7 accent-[#D4A359] cursor-pointer disabled:opacity-45"
                     />
                     <span className="font-mono text-xs tabular-nums font-medium text-ink-primary w-9 text-right">
                       {targetPct}%
                     </span>
                   </div>
 
-                  <div className="sm:col-span-4 text-right text-xs">
-                    <span className="text-ink-muted block text-[11px]">Suggested Action</span>
-                    <span
-                      className={`font-mono tabular-nums ${
-                        isBalanced
-                          ? 'text-ink-secondary'
+                  <div className="sm:col-span-4 flex flex-wrap items-center justify-between sm:justify-end gap-2 text-xs">
+                    <div className="sm:text-right">
+                      <span className="text-ink-muted block text-[11px]">Suggested Action</span>
+                      <span
+                        className={`font-mono tabular-nums ${
+                          isBalanced
+                            ? 'text-ink-secondary'
+                            : rebalanceDelta > 0
+                              ? 'text-status-ok font-semibold'
+                              : 'text-status-warn font-semibold'
+                        }`}
+                      >
+                        {isBalanced
+                          ? 'Within target band'
                           : rebalanceDelta > 0
-                            ? 'text-status-ok font-semibold'
-                            : 'text-status-warn font-semibold'
-                      }`}
-                    >
-                      {isBalanced
-                        ? 'Within target band'
-                        : rebalanceDelta > 0
-                          ? `Add ${formatUsdCompact(rebalanceDelta)}`
-                          : `Trim ${formatUsdCompact(Math.abs(rebalanceDelta))}`}
-                    </span>
+                            ? `Add ${formatUsdCompact(rebalanceDelta)}`
+                            : `Trim ${formatUsdCompact(Math.abs(rebalanceDelta))}`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {!isBalanced && group.id !== 'cash_reserves' && (
+                        <Button
+                          variant="secondary"
+                          size="compact"
+                          disabled={isReadOnly}
+                          title={
+                            isReadOnly
+                              ? 'Read-only mode is active'
+                              : `Record rebalance transfer for ${group.name}`
+                          }
+                          icon={<ArrowRightLeft className="h-3 w-3 text-brass" strokeWidth={1.6} aria-hidden="true" />}
+                          onClick={() => handlePostRebalance(group.id, rebalanceDelta)}
+                        >
+                          Rebalance
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="compact"
+                        title={`Filter transactions for ${group.name}`}
+                        aria-label={`View ${group.name} entries in ledger`}
+                        icon={<Filter className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />}
+                        onClick={() => onInspectAssetLedger(group.id)}
+                      >
+                        <span className="sm:hidden">Ledger</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -3,6 +3,7 @@ import { AcousticRoomSchematicSvg, TransformerSchematicSvg } from './Schematics'
 import { Button } from './ui/Button';
 import { Collapsible } from './ui/Collapsible';
 import { OverlaySurface } from './ui/OverlaySurface';
+import { prefersReducedMotion } from './ui/tactileFeedback';
 import { useRetainedValue } from './ui/useRetainedValue';
 
 interface HardwareDetailModalProps {
@@ -41,7 +42,8 @@ export function HardwareDetailModal({
                 size="md"
                 onClick={() => {
                   onClose();
-                  window.setTimeout(() => onBookWithItem(displayItem), 230);
+                  const delay = prefersReducedMotion() ? 0 : 230;
+                  window.setTimeout(() => onBookWithItem(displayItem), delay);
                 }}
               >
                 Book With This Gear

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Eye, Lock, RefreshCw } from 'lucide-react';
 import { AllocationWorkbench } from './components/AllocationWorkbench';
 import { AssetAllocationRail } from './components/AssetAllocationRail';
 import { NetWorthCanvasChart } from './components/NetWorthCanvasChart';
-import { NetWorthStrip } from './components/NetWorthStrip';
-import { RecordTransactionModal } from './components/RecordTransactionModal';
+import { LivePortfolioDelta, NetWorthStrip } from './components/NetWorthStrip';
+import { RecordTransactionModal, TransferMeta } from './components/RecordTransactionModal';
 import { LoadingSkeletonView, OfflineSafetyBanner } from './components/SystemStateViews';
 import { TransactionDetailOverlay } from './components/TransactionDetailOverlay';
 import { BrandLogo } from './components/ui/BrandLogo';
@@ -29,10 +29,12 @@ import {
   ViewTabKey,
   WealthTransaction,
 } from './data/wealthData';
+import { formatUsdCompact } from './lib/format';
 
 const DRAFT_STORAGE_KEY = 'ledgerline-offline-draft';
 const DEFAULT_OFFLINE_DRAFT =
   'Plan to deploy $10,000 into Vanguard S&P 500 ETF on the first trading day next month.';
+const BASELINE_MONTHLY_CORE_SPEND = 30_000;
 
 export default function App() {
   useSmoothScroll();
@@ -53,6 +55,19 @@ export default function App() {
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [externalStatusFilter, setExternalStatusFilter] = useState<TransactionStatus | 'all'>('all');
+  const [assetFilter, setAssetFilter] = useState<AssetCategoryId | 'all'>('all');
+
+  // Spatial causality live feedback cues (delta pills, arrival row highlights, spring badge pops)
+  const [liveDelta, setLiveDelta] = useState<LivePortfolioDelta | null>(null);
+  const [arrivedRowIds, setArrivedRowIds] = useState<Set<string>>(new Set());
+  const [ledgerPulseSeq, setLedgerPulseSeq] = useState(0);
+  const [filterPulseSeq, setFilterPulseSeq] = useState(0);
+  const [allocationLiveDot, setAllocationLiveDot] = useState(false);
+
+  const deltaTimerRef = useRef<number | null>(null);
+  const arrivalTimerRef = useRef<number | null>(null);
+  const deltaSeqRef = useRef(0);
+
   const [offlineDraft, setOfflineDraft] = useState<string>(() => {
     try {
       return window.localStorage.getItem(DRAFT_STORAGE_KEY) || DEFAULT_OFFLINE_DRAFT;
@@ -70,8 +85,25 @@ export default function App() {
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      if (deltaTimerRef.current !== null) window.clearTimeout(deltaTimerRef.current);
+      if (arrivalTimerRef.current !== null) window.clearTimeout(arrivalTimerRef.current);
     };
   }, []);
+
+  const triggerLiveDelta = (delta: Omit<LivePortfolioDelta, 'seq'>) => {
+    deltaSeqRef.current += 1;
+    setLiveDelta({ ...delta, seq: deltaSeqRef.current });
+    if (deltaTimerRef.current !== null) window.clearTimeout(deltaTimerRef.current);
+    deltaTimerRef.current = window.setTimeout(() => setLiveDelta(null), 4200);
+  };
+
+  const highlightArrivedRows = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setArrivedRowIds(new Set(ids));
+    setLedgerPulseSeq((s) => s + 1);
+    if (arrivalTimerRef.current !== null) window.clearTimeout(arrivalTimerRef.current);
+    arrivalTimerRef.current = window.setTimeout(() => setArrivedRowIds(new Set()), 2500);
+  };
 
   const handleChangeDraft = (val: string) => {
     setOfflineDraft(val);
@@ -168,6 +200,27 @@ export default function App() {
     [transactions, period]
   );
 
+  const entryCountByAsset = useMemo(() => {
+    const counts: Record<AssetCategoryId, number> = {
+      cash_reserves: 0,
+      index_etfs: 0,
+      dividend_equities: 0,
+      treasuries: 0,
+    };
+    periodTransactions.forEach((tx) => {
+      counts[tx.assetGroup] = (counts[tx.assetGroup] ?? 0) + 1;
+    });
+    return counts;
+  }, [periodTransactions]);
+
+  const visibleLedgerCount = useMemo(
+    () =>
+      assetFilter === 'all'
+        ? periodTransactions.length
+        : periodTransactions.filter((t) => t.assetGroup === assetFilter).length,
+    [periodTransactions, assetFilter]
+  );
+
   const { inflowUsd, outflowUsd, netCashflowUsd, savingsRatePct, pendingCount } = useMemo(() => {
     let inflow = 0;
     let outflow = 0;
@@ -194,10 +247,9 @@ export default function App() {
     const liquidUsd = liquidGroup
       ? liquidGroup.subAccounts.reduce((s, a) => s + a.balanceUsd, 0)
       : 0;
-    const baselineMonthlyCoreSpend = 30_000;
     return {
       emergencyReserveUsd: liquidUsd,
-      emergencyMonths: liquidUsd / baselineMonthlyCoreSpend,
+      emergencyMonths: liquidUsd / BASELINE_MONTHLY_CORE_SPEND,
     };
   }, [assetGroups]);
 
@@ -232,6 +284,26 @@ export default function App() {
     [transactions, selectedTxId]
   );
 
+  // Cross-filter asset class from Overview allocation rail or DataTable
+  const handleToggleAssetFilter = (groupId: AssetCategoryId) => {
+    setAssetFilter((cur) => (cur === groupId ? 'all' : groupId));
+    setLedgerPulseSeq((s) => s + 1);
+    setFilterPulseSeq((s) => s + 1);
+  };
+
+  const handleAssetFilterChange = (val: AssetCategoryId | 'all') => {
+    setAssetFilter(val);
+    setLedgerPulseSeq((s) => s + 1);
+    setFilterPulseSeq((s) => s + 1);
+  };
+
+  const handleInspectAssetLedger = (groupId: AssetCategoryId) => {
+    setAssetFilter(groupId);
+    setActiveTab('ledger');
+    setLedgerPulseSeq((s) => s + 1);
+    setFilterPulseSeq((s) => s + 1);
+  };
+
   // Optimistic tax-deductible toggle with Undo toast
   const handleToggleTaxDeductible = (txId: string) => {
     if (role === 'auditor') return;
@@ -243,6 +315,7 @@ export default function App() {
     setTransactions((cur) =>
       cur.map((tx) => (tx.id === txId ? { ...tx, taxDeductible: nextVal } : tx))
     );
+    highlightArrivedRows([txId]);
 
     pushToast({
       tone: 'undo',
@@ -273,6 +346,13 @@ export default function App() {
           : tx
       )
     );
+    highlightArrivedRows(ids);
+    triggerLiveDelta({
+      label: `Reconciled ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'}`,
+      netWorthUsd: 0,
+      spendableUsd: 0,
+      cashflowUsd: 0,
+    });
 
     pushToast({
       tone: 'undo',
@@ -292,6 +372,7 @@ export default function App() {
     setTransactions((cur) =>
       cur.map((tx) => (idSet.has(tx.id) ? { ...tx, taxDeductible: !tx.taxDeductible } : tx))
     );
+    highlightArrivedRows(ids);
     pushToast({
       tone: 'undo',
       message: `Updated tax tag for ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'}.`,
@@ -300,10 +381,77 @@ export default function App() {
     });
   };
 
-  const handleCreateTransaction = (tx: WealthTransaction) => {
+  // Record entry OR internal rebalance transfer with live +delta cues + arrival row highlight + Undo
+  const handleCreateTransaction = (tx: WealthTransaction, transfer?: TransferMeta) => {
     if (role === 'auditor') return;
     const prevList = transactions;
+    const prevGroups = assetGroups;
+
     setTransactions((cur) => [tx, ...cur]);
+    highlightArrivedRows([tx.id]);
+
+    if (transfer) {
+      let spendableDelta = 0;
+      let liquidDelta = 0;
+      prevGroups.forEach((group) => {
+        group.subAccounts.forEach((acc) => {
+          if (acc.id === transfer.fromAccountId) {
+            if (acc.spendableNow) spendableDelta -= transfer.amountUsd;
+            if (group.id === 'cash_reserves') liquidDelta -= transfer.amountUsd;
+          }
+          if (acc.id === transfer.toAccountId) {
+            if (acc.spendableNow) spendableDelta += transfer.amountUsd;
+            if (group.id === 'cash_reserves') liquidDelta += transfer.amountUsd;
+          }
+        });
+      });
+
+      setAssetGroups((cur) =>
+        cur.map((group) => ({
+          ...group,
+          subAccounts: group.subAccounts.map((acc) => {
+            if (acc.id === transfer.fromAccountId) {
+              return { ...acc, balanceUsd: Math.max(0, acc.balanceUsd - transfer.amountUsd) };
+            }
+            if (acc.id === transfer.toAccountId) {
+              return { ...acc, balanceUsd: acc.balanceUsd + transfer.amountUsd };
+            }
+            return acc;
+          }),
+        }))
+      );
+
+      setAllocationLiveDot(true);
+      triggerLiveDelta({
+        label: `Transfer posted · ${formatUsdCompact(transfer.amountUsd)}`,
+        netWorthUsd: 0,
+        spendableUsd: spendableDelta,
+        cashflowUsd: 0,
+        runwayMonthsDelta: liquidDelta / BASELINE_MONTHLY_CORE_SPEND,
+      });
+
+      pushToast({
+        tone: 'undo',
+        message: `Posted transfer "${tx.category}" (${formatUsdCompact(transfer.amountUsd)}).`,
+        actionLabel: 'Undo',
+        onAction: () => {
+          setTransactions(prevList);
+          setAssetGroups(prevGroups);
+        },
+      });
+      return;
+    }
+
+    const isInternal = tx.status === 'internal';
+    const spendDelta = !isInternal && tx.assetGroup === 'cash_reserves' ? tx.amountUsd : 0;
+    const nwDelta = isInternal ? 0 : tx.amountUsd;
+    triggerLiveDelta({
+      label: `Posted ${formatUsdCompact(tx.amountUsd, true)}`,
+      netWorthUsd: nwDelta,
+      spendableUsd: spendDelta,
+      cashflowUsd: nwDelta,
+    });
+
     pushToast({
       tone: 'undo',
       message: `Recorded "${tx.category}" in your ledger.`,
@@ -312,10 +460,105 @@ export default function App() {
     });
   };
 
+  // One-click rebalance transfer from AllocationWorkbench (moves between Mercury Checking & target class)
+  const handleQuickRebalance = (groupId: AssetCategoryId, deltaUsd: number) => {
+    if (role === 'auditor' || deltaUsd === 0) return;
+    const targetGroup = assetGroups.find((g) => g.id === groupId);
+    const cashGroup = assetGroups.find((g) => g.id === 'cash_reserves');
+    const targetAcc = targetGroup?.subAccounts[0];
+    const cashAcc = cashGroup?.subAccounts[0];
+    if (!targetGroup || !targetAcc || !cashAcc) return;
+
+    const prevList = transactions;
+    const prevGroups = assetGroups;
+    const absAmount = Math.abs(deltaUsd);
+    const addingToTarget = deltaUsd > 0;
+    const fromId = addingToTarget ? cashAcc.id : targetAcc.id;
+    const toId = addingToTarget ? targetAcc.id : cashAcc.id;
+
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const seq = String(Math.floor(200 + Math.random() * 799));
+    const tx: WealthTransaction = {
+      id: `LL-2612-${seq}`,
+      category: addingToTarget
+        ? `Rebalance Buy: ${targetGroup.name}`
+        : `Rebalance Trim: ${targetGroup.name}`,
+      fundOrCounterparty: addingToTarget
+        ? `Allocated from ${cashAcc.name} to ${targetAcc.name}`
+        : `Trimmed ${targetAcc.name} into ${cashAcc.name}`,
+      assetGroup: groupId,
+      accountName: targetAcc.name,
+      accountCode: targetAcc.accountCode,
+      recordedAt: `2026-12-25 ${hhmm}`,
+      isoDate: '2026-12-25',
+      amountUsd: deltaUsd,
+      feeUsd: 0,
+      status: 'internal',
+      taxDeductible: false,
+      taxNote: 'Policy rebalance transfer · Neutral to total net worth',
+      bankRef: `REB${Date.now().toString().slice(-9)}`,
+      settlementChannel: 'Ledgerline policy rebalance',
+      auditTrail: [
+        {
+          time: hhmm,
+          step: `${addingToTarget ? 'Deployed' : 'Trimmed'} ${formatUsdCompact(absAmount)} across ${targetGroup.name}`,
+        },
+      ],
+    };
+
+    setAssetGroups((cur) =>
+      cur.map((group) => ({
+        ...group,
+        subAccounts: group.subAccounts.map((acc) => {
+          if (acc.id === fromId) return { ...acc, balanceUsd: Math.max(0, acc.balanceUsd - absAmount) };
+          if (acc.id === toId) return { ...acc, balanceUsd: acc.balanceUsd + absAmount };
+          return acc;
+        }),
+      }))
+    );
+    setTransactions((cur) => [tx, ...cur]);
+    highlightArrivedRows([tx.id]);
+
+    const spendDelta = addingToTarget ? -absAmount : absAmount;
+    triggerLiveDelta({
+      label: `Rebalanced ${targetGroup.name} (${formatUsdCompact(deltaUsd, true)})`,
+      netWorthUsd: 0,
+      spendableUsd: spendDelta,
+      cashflowUsd: 0,
+      runwayMonthsDelta: spendDelta / BASELINE_MONTHLY_CORE_SPEND,
+    });
+
+    pushToast({
+      tone: 'undo',
+      message: `Posted ${formatUsdCompact(absAmount)} rebalance for ${targetGroup.name}.`,
+      actionLabel: 'Undo',
+      onAction: () => {
+        setTransactions(prevList);
+        setAssetGroups(prevGroups);
+      },
+    });
+  };
+
   const handleImportRows = (newRows: WealthTransaction[]) => {
     if (role === 'auditor' || newRows.length === 0) return;
     const prevList = transactions;
     setTransactions((cur) => [...newRows, ...cur]);
+    highlightArrivedRows(newRows.map((r) => r.id));
+
+    const netImport = newRows
+      .filter((r) => r.status !== 'internal')
+      .reduce((sum, r) => sum + r.amountUsd, 0);
+    triggerLiveDelta({
+      label: `Imported ${newRows.length} ${newRows.length === 1 ? 'entry' : 'entries'} (${formatUsdCompact(netImport, true)})`,
+      netWorthUsd: netImport,
+      spendableUsd: newRows
+        .filter((r) => r.assetGroup === 'cash_reserves' && r.status !== 'internal')
+        .reduce((sum, r) => sum + r.amountUsd, 0),
+      cashflowUsd: netImport,
+    });
+
     pushToast({
       tone: 'undo',
       message: `Imported ${newRows.length} ${newRows.length === 1 ? 'entry' : 'entries'} into ledger.`,
@@ -330,6 +573,13 @@ export default function App() {
     setAssetGroups((cur) =>
       cur.map((g) => ({ ...g, targetPct: targets[g.id] ?? g.targetPct }))
     );
+    setAllocationLiveDot(true);
+    triggerLiveDelta({
+      label: 'Target allocation policy updated',
+      netWorthUsd: 0,
+      spendableUsd: 0,
+      cashflowUsd: 0,
+    });
     pushToast({
       tone: 'undo',
       message: 'Saved target weights across all 4 asset classes.',
@@ -344,6 +594,11 @@ export default function App() {
     window.setTimeout(() => smoothScrollTo('transactions-ledger'), 60);
   };
 
+  const handleTabChange = (next: ViewTabKey) => {
+    setActiveTab(next);
+    if (next === 'allocation') setAllocationLiveDot(false);
+  };
+
   const isReadOnly = role === 'auditor';
 
   return (
@@ -353,35 +608,45 @@ export default function App() {
       data-motion-style="operational-instrument"
       className="min-h-[100svh] bg-canvas text-ink-primary flex flex-col"
     >
-      {/* Calm Sticky Top Bar: Brand lockup + 3 view tabs + 1 Period Combobox + privacy/sync buttons */}
+      {/* Compact Sticky Top Bar (<= 108px on 375px mobile; all controls >= 44x44px) */}
       <header className="sticky top-0 z-30 bg-surface border-b border-line specular-top safe-pt">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
-          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 py-2 lg:py-0 lg:h-16">
+        <div className="mx-auto max-w-[1400px] px-3 sm:px-6">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-1 gap-x-1.5 sm:gap-2.5 py-1 lg:py-0 lg:h-16">
             <BrandLogo />
 
-            {/* Primary View Switcher */}
+            {/* Primary View Switcher with GPU Mechanical Rail & Spring Count Pop */}
             <div className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto ledger-scroll">
               <SegmentedTabs<ViewTabKey>
                 ariaLabel="Switch workspace section"
                 value={activeTab}
-                onChange={setActiveTab}
+                onChange={handleTabChange}
                 items={[
                   { value: 'overview', label: 'Overview' },
-                  { value: 'ledger', label: 'Transactions', count: periodTransactions.length },
-                  { value: 'allocation', label: 'Allocation' },
+                  {
+                    value: 'ledger',
+                    label: 'Transactions',
+                    count: visibleLedgerCount,
+                    pulseSeq: ledgerPulseSeq,
+                    liveDot: assetFilter !== 'all',
+                  },
+                  {
+                    value: 'allocation',
+                    label: 'Allocation',
+                    liveDot: allocationLiveDot && activeTab !== 'allocation',
+                  },
                 ]}
               />
             </div>
 
-            {/* Calm Context Controls: strictly 1 Combobox + Read-Only toggle + real Sync button */}
-            <div className="order-2 lg:order-3 flex items-center gap-2">
+            {/* Calm Context Controls: 1 Portaled Period Combobox + Read-Only toggle + Sync button */}
+            <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2">
               <Combobox<PeriodKey>
                 ariaLabel="Select reporting period"
                 value={period}
                 onChange={setPeriod}
                 align="right"
-                prefixIcon={<Calendar className="h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
-                className="w-[142px] sm:w-[152px]"
+                prefixIcon={<Calendar className="hidden sm:block h-3.5 w-3.5" strokeWidth={1.4} aria-hidden="true" />}
+                className="w-[132px] sm:w-[152px]"
                 menuMinWidth="min-w-[168px]"
                 options={[
                   { value: '30d', label: 'Last 30 days' },
@@ -394,6 +659,7 @@ export default function App() {
                 variant={isReadOnly ? 'primary' : 'secondary'}
                 size="standard"
                 aria-pressed={isReadOnly}
+                aria-label={isReadOnly ? 'Resume full editing access' : 'Switch to read-only view'}
                 title={isReadOnly ? 'Resume full editing access' : 'Lock edits for screen sharing'}
                 icon={
                   isReadOnly ? (
@@ -439,7 +705,7 @@ export default function App() {
         {isReadOnly && (
           <div
             role="note"
-            className="reveal-fade flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-elevated border border-brass-border px-4 py-2.5 text-xs"
+            className="reveal-fade flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-elevated border border-brass-border px-4 py-2 text-xs"
           >
             <div className="flex items-center gap-2 text-ink-primary">
               <Lock className="h-3.5 w-3.5 text-brass shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -451,20 +717,20 @@ export default function App() {
             <button
               type="button"
               onClick={() => setRole('owner')}
-              className="font-medium text-brass hover:text-brass-hover transition-colors duration-150 py-1 leading-[1.4]"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center rounded-[5px] px-2.5 py-2 sm:py-1 font-medium text-brass hover:bg-hover hover:text-brass-hover transition-colors duration-150 leading-[1.4]"
             >
               Unlock Editing
             </button>
           </div>
         )}
 
-        {/* Quiet Functional View Swap (operational-instrument: 130ms opacity settle) */}
+        {/* Quiet Functional View Swap (operational-instrument: 130ms opacity settle, transform: none) */}
         <PageTransition transitionKey={isRefreshing ? 'refreshing' : `${activeTab}-${period}`}>
           {isRefreshing ? (
             <LoadingSkeletonView />
           ) : (
             <div className="space-y-5">
-              {/* Separated Spendable-Cash Verdict Banner + 4-KPI Strip */}
+              {/* Separated Spendable-Cash Verdict Banner + 4-KPI Strip with Live +delta Cues */}
               <NetWorthStrip
                 periodLabel={PERIOD_BENCHMARKS[period].periodLabel}
                 shortPeriodLabel={PERIOD_BENCHMARKS[period].shortPeriodLabel}
@@ -479,8 +745,9 @@ export default function App() {
                 emergencyReserveUsd={emergencyReserveUsd}
                 emergencyMonths={emergencyMonths}
                 pendingCount={pendingCount}
+                liveDelta={liveDelta}
                 onQuickFilterPending={handleQuickFilterPending}
-                onOpenAllocation={() => setActiveTab('allocation')}
+                onOpenAllocation={() => handleTabChange('allocation')}
               />
 
               {activeTab === 'overview' && (
@@ -494,15 +761,24 @@ export default function App() {
                       <AssetAllocationRail
                         groups={assetGroups}
                         totalNetWorthUsd={totalNetWorthUsd}
-                        onInspectAllocation={() => setActiveTab('allocation')}
+                        activeAssetFilter={assetFilter}
+                        entryCountByAsset={entryCountByAsset}
+                        onToggleAssetFilter={handleToggleAssetFilter}
+                        onClearAssetFilter={() => handleAssetFilterChange('all')}
+                        onInspectAllocation={() => handleTabChange('allocation')}
                       />
                     </div>
                   </div>
 
-                  {/* Daily Reconciliation Ledger */}
+                  {/* Daily Reconciliation Ledger (cross-filtered by AssetAllocationRail) */}
                   <DataTable
                     rows={periodTransactions}
                     role={role}
+                    assetGroups={assetGroups}
+                    assetFilter={assetFilter}
+                    onAssetFilterChange={handleAssetFilterChange}
+                    arrivedRowIds={arrivedRowIds}
+                    filterPulseSeq={filterPulseSeq}
                     onSelectRow={(tx) => setSelectedTxId(tx.id)}
                     onImportRows={handleImportRows}
                     onBulkToggleTax={handleBulkToggleTax}
@@ -518,6 +794,11 @@ export default function App() {
                 <DataTable
                   rows={periodTransactions}
                   role={role}
+                  assetGroups={assetGroups}
+                  assetFilter={assetFilter}
+                  onAssetFilterChange={handleAssetFilterChange}
+                  arrivedRowIds={arrivedRowIds}
+                  filterPulseSeq={filterPulseSeq}
                   onSelectRow={(tx) => setSelectedTxId(tx.id)}
                   onImportRows={handleImportRows}
                   onBulkToggleTax={handleBulkToggleTax}
@@ -534,6 +815,8 @@ export default function App() {
                   totalNetWorthUsd={totalNetWorthUsd}
                   role={role}
                   onCommitTargets={handleCommitTargets}
+                  onQuickRebalance={handleQuickRebalance}
+                  onInspectAssetLedger={handleInspectAssetLedger}
                 />
               )}
             </div>
@@ -550,7 +833,7 @@ export default function App() {
         onMarkReconciled={(id) => handleReconcileIds([id])}
       />
 
-      {/* Center Modal for Recording New Entries with Live USD Words & $0.00 Fee Clarity */}
+      {/* Center Modal for Recording New Entries & Rebalance Transfers */}
       <RecordTransactionModal
         open={recordModalOpen}
         onClose={() => setRecordModalOpen(false)}

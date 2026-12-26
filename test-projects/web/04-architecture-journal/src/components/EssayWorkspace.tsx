@@ -5,6 +5,7 @@ import {
   FOOTNOTES,
   FontScaleMode,
   FootnoteEntry,
+  PlateId,
   PLATES,
 } from '../data/journalData';
 import {
@@ -20,6 +21,8 @@ interface EssayWorkspaceProps {
   fontScale: FontScaleMode;
   activeSectionId: string;
   onInspectPlate: (plate: ArchivalPlate) => void;
+  savedPlateIds: PlateId[];
+  onToggleSavePlate: (plate: ArchivalPlate, triggerEl: HTMLElement) => void;
 }
 
 interface InlineFootnoteProps {
@@ -38,13 +41,17 @@ const InlineFootnoteTrigger: React.FC<InlineFootnoteProps> = ({
     onClick={() => onToggle(footnote.id)}
     aria-expanded={active}
     aria-label={`Footnote ${footnote.id}: ${footnote.heading}`}
-    className={`mx-0.5 inline-flex items-center justify-center rounded-[3px] px-1.5 py-0.5 align-baseline tabular-mono text-xs font-medium leading-[1.45] transition-colors duration-150 ${
-      active
-        ? 'bg-laterite text-paper-mount'
-        : 'bg-paper-folio text-laterite hover:bg-laterite-soft'
-    }`}
+    className="group -mx-1 -my-2.5 sm:mx-0.5 sm:my-0 inline-flex min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 items-center justify-center align-middle"
   >
-    {footnote.anchorLabel}
+    <span
+      className={`inline-flex items-center justify-center rounded-[3px] border px-2 py-0.5 sm:px-1.5 sm:py-0.5 tabular-mono text-xs font-medium leading-[1.35] transition-[background-color,color,border-color,transform] duration-150 group-active:scale-95 ${
+        active
+          ? 'border-laterite bg-laterite text-paper-mount'
+          : 'border-hairline bg-paper-folio text-laterite group-hover:border-laterite/50 group-hover:bg-laterite-soft'
+      }`}
+    >
+      {footnote.anchorLabel}
+    </span>
   </button>
 );
 
@@ -78,6 +85,8 @@ export const EssayWorkspace: React.FC<EssayWorkspaceProps> = ({
   fontScale,
   activeSectionId,
   onInspectPlate,
+  savedPlateIds,
+  onToggleSavePlate,
 }) => {
   const [openFootnotes, setOpenFootnotes] = useState<Record<string, boolean>>({
     '1': false,
@@ -300,6 +309,8 @@ export const EssayWorkspace: React.FC<EssayWorkspaceProps> = ({
                   sensoryCue={plateConcrete.sensoryCue}
                   locationShort="Setouchi"
                   onInspect={() => onInspectPlate(plateConcrete)}
+                  saved={savedPlateIds.includes(plateConcrete.id)}
+                  onToggleSave={(el) => onToggleSavePlate(plateConcrete, el)}
                 />
               </RevealRegion>
             </div>
@@ -361,6 +372,8 @@ export const EssayWorkspace: React.FC<EssayWorkspaceProps> = ({
                   sensoryCue={plateRammedEarth.sensoryCue}
                   locationShort="Vorarlberg"
                   onInspect={() => onInspectPlate(plateRammedEarth)}
+                  saved={savedPlateIds.includes(plateRammedEarth.id)}
+                  onToggleSave={(el) => onToggleSavePlate(plateRammedEarth, el)}
                 />
               </RevealRegion>
 

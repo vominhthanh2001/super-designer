@@ -80,3 +80,18 @@ export interface ToastItem {
   actionLabel?: string;
   onAction?: () => void;
 }
+
+export interface RectSnapshot {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface EnergyFeedbackEvent {
+  seq: number;
+  deltaHourlyUsd: number;
+  deltaActive: number;
+  sourceRect?: RectSnapshot | null;
+  affectedDeviceIds: string[];
+}

@@ -20,8 +20,8 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
-  default: 'h-11 sm:h-9 px-3.5 text-base sm:text-sm',
-  compact: 'h-11 sm:h-8 px-2.5 text-base sm:text-xs',
+  default: 'min-w-[44px] sm:min-w-0 h-11 sm:h-9 px-3.5 text-base sm:text-sm',
+  compact: 'min-w-[44px] sm:min-w-0 h-11 sm:h-8 px-2.5 text-base sm:text-xs',
 };
 
 export const Button: React.FC<ButtonProps> = ({

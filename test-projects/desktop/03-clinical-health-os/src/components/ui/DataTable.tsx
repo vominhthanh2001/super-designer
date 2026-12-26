@@ -99,11 +99,11 @@ const ALL_COLUMNS: DataTableColumnDef[] = [
 
 const STATUS_FILTER_OPTIONS: ComboboxOption<'all' | TriageStatus>[] = [
   { value: 'all', label: 'All Statuses' },
-  { value: 'critical', label: 'Urgent' },
-  { value: 'waiting_lab', label: 'Lab Ready' },
-  { value: 'in_exam', label: 'In Exam' },
-  { value: 'waiting', label: 'Waiting' },
-  { value: 'stable', label: 'Stable' },
+  { value: 'critical', label: 'Urgent', dotClass: 'bg-status-badDot' },
+  { value: 'waiting_lab', label: 'Lab Ready', dotClass: 'bg-status-warnDot' },
+  { value: 'in_exam', label: 'In Exam', dotClass: 'bg-status-okDot' },
+  { value: 'waiting', label: 'Waiting', dotClass: 'bg-status-neutralDot' },
+  { value: 'stable', label: 'Stable', dotClass: 'bg-status-okDot' },
 ];
 
 const PAGE_SIZE_OPTIONS: ComboboxOption<string>[] = [
@@ -157,6 +157,9 @@ interface DataTableProps {
   searchInputRef?: React.RefObject<HTMLInputElement>;
   statusFilter: 'all' | TriageStatus;
   onStatusFilterChange: (val: 'all' | TriageStatus) => void;
+  hourFilter?: number | null;
+  onClearHourFilter?: () => void;
+  highlightedRowIds?: Set<string>;
   selectedPatientId: string | null;
   onSelectPatient: (patient: PatientRecord) => void;
   onOpenIntake: () => void;
@@ -172,6 +175,9 @@ export const DataTable: React.FC<DataTableProps> = ({
   searchInputRef,
   statusFilter,
   onStatusFilterChange,
+  hourFilter = null,
+  onClearHourFilter,
+  highlightedRowIds,
   selectedPatientId,
   onSelectPatient,
   onOpenIntake,
@@ -217,7 +223,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, pageSize]);
+  }, [search, statusFilter, hourFilter, pageSize]);
 
   useEffect(() => {
     const existing = new Set(rows.map((r) => r.id));
@@ -245,6 +251,8 @@ export const DataTable: React.FC<DataTableProps> = ({
     };
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         setDisplayMenuOpen(false);
         setDataMenuOpen(false);
       }
@@ -413,7 +421,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             {displayPop.mounted && (
               <div
                 data-popover="true"
-                className={`combobox-menu-panel absolute right-0 top-full z-40 mt-1.5 w-[236px] origin-top rounded-[8px] border border-line-strong bg-surface p-2 shadow-popover ${
+                className={`combobox-menu-panel absolute left-0 sm:left-auto sm:right-0 top-full z-40 mt-1.5 w-[236px] origin-top rounded-[8px] border border-line-strong bg-surface p-2 shadow-popover ${
                   displayPop.visible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 -translate-y-1 scale-[0.98] pointer-events-none'
@@ -426,7 +434,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <button
                     type="button"
                     onClick={() => setDensity('comfortable')}
-                    className={`min-h-[36px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
                       density === 'comfortable'
                         ? 'bg-surface text-ink-primary shadow-[0_1px_2px_rgba(19,26,24,0.08)]'
                         : 'text-ink-secondary hover:text-ink-primary'
@@ -437,7 +445,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <button
                     type="button"
                     onClick={() => setDensity('compact')}
-                    className={`min-h-[36px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[30px] rounded-[4px] px-2 py-1 text-xs font-medium leading-[1.4] transition-colors ${
                       density === 'compact'
                         ? 'bg-surface text-ink-primary shadow-[0_1px_2px_rgba(19,26,24,0.08)]'
                         : 'text-ink-secondary hover:text-ink-primary'
@@ -626,6 +634,30 @@ export const DataTable: React.FC<DataTableProps> = ({
         </div>
       </div>
 
+      {/* Active Chart Cross-Filter Indicator */}
+      {hourFilter !== null && onClearHourFilter && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinical-border bg-clinical-soft/45 px-3 py-1.5 text-xs">
+          <span className="inline-flex items-center gap-2 font-medium text-clinical-ink">
+            <span className="h-2 w-2 rounded-full bg-clinical" aria-hidden="true" />
+            <span>
+              Chart cross-filter:{' '}
+              <strong className="tabular-mono">
+                {String(hourFilter).padStart(2, '0')}:00–{String(hourFilter).padStart(2, '0')}:59
+              </strong>{' '}
+              arrivals ({rows.length} {rows.length === 1 ? 'patient' : 'patients'})
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onClearHourFilter}
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-0 items-center justify-center gap-1 rounded-[5px] border border-clinical-border bg-surface px-2.5 py-0.5 text-xs font-medium text-clinical-ink transition-colors hover:bg-clinical-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical/35"
+          >
+            <span>Clear hour</span>
+            <X className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Desktop Table (md+) */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
@@ -707,6 +739,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             {paginatedRows.map((row, rowIdx) => {
               const isChecked = selectedIds.has(row.id);
               const isActive = selectedPatientId === row.id;
+              const isArrived = highlightedRowIds?.has(row.id) ?? false;
               const statusMeta = STATUS_META[row.status];
               const rowBg = isActive
                 ? 'bg-clinical-soft/65'
@@ -729,20 +762,32 @@ export const DataTable: React.FC<DataTableProps> = ({
                     onClick={(e) => e.stopPropagation()}
                     className={`sticky left-0 z-10 w-10 min-w-[40px] max-w-[40px] px-3 ${rowPadY} ${stickyBg}`}
                   >
+                    {isArrived && (
+                      <span
+                        aria-hidden="true"
+                        className="row-arrival-flash pointer-events-none absolute inset-0 border-l-2 border-clinical bg-clinical-soft/90"
+                      />
+                    )}
                     <input
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => {}}
                       onClick={(e) => toggleSelectRow(rowIdx, row.id, e.shiftKey)}
                       aria-label={`Select ${row.fullName}`}
-                      className="h-4 w-4 accent-[#0F6E65]"
+                      className="relative h-4 w-4 accent-[#0F6E65]"
                     />
                   </td>
 
                   <td
                     className={`sticky left-10 z-10 max-w-[208px] px-2 ${rowPadY} shadow-[1px_0_0_rgba(17,24,22,0.08)] ${stickyBg}`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    {isArrived && (
+                      <span
+                        aria-hidden="true"
+                        className="row-arrival-flash pointer-events-none absolute inset-0 bg-clinical-soft/85"
+                      />
+                    )}
+                    <div className="relative flex items-center gap-2.5 min-w-0">
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-mono ${
                           row.status === 'critical'
@@ -776,13 +821,20 @@ export const DataTable: React.FC<DataTableProps> = ({
                   </td>
 
                   {activeColumns.map((col) => {
+                    const flashOverlay = isArrived ? (
+                      <span
+                        aria-hidden="true"
+                        className="row-arrival-flash pointer-events-none absolute inset-0 bg-clinical-soft/75"
+                      />
+                    ) : null;
                     if (col.id === 'department') {
                       return (
-                        <td key={col.id} className={`max-w-[180px] px-2.5 ${rowPadY}`}>
-                          <div className="font-medium text-ink-primary leading-[1.4] truncate">
+                        <td key={col.id} className={`relative max-w-[180px] px-2.5 ${rowPadY}`}>
+                          {flashOverlay}
+                          <div className="relative font-medium text-ink-primary leading-[1.4] truncate">
                             {row.department}
                           </div>
-                          <div className="text-xs text-ink-muted leading-[1.4] truncate">
+                          <div className="relative text-xs text-ink-muted leading-[1.4] truncate">
                             {row.chiefComplaint}
                           </div>
                         </td>
@@ -795,10 +847,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
+                          className={`relative whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
                         >
+                          {flashOverlay}
                           <div
-                            className={`text-[13px] leading-[1.4] ${
+                            className={`relative text-[13px] leading-[1.4] ${
                               vitalAlert
                                 ? 'text-status-badInk font-semibold'
                                 : 'text-ink-primary font-medium'
@@ -807,7 +860,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             {row.vitals.spo2}% · {row.vitals.heartRate} bpm
                           </div>
                           <div
-                            className={`text-xs leading-[1.4] ${
+                            className={`relative text-xs leading-[1.4] ${
                               highTemp ? 'text-status-warnInk font-medium' : 'text-ink-muted'
                             }`}
                           >
@@ -819,8 +872,11 @@ export const DataTable: React.FC<DataTableProps> = ({
                     }
                     if (col.id === 'status') {
                       return (
-                        <td key={col.id} className={`whitespace-nowrap px-2.5 ${rowPadY}`}>
-                          <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
+                        <td key={col.id} className={`relative whitespace-nowrap px-2.5 ${rowPadY}`}>
+                          {flashOverlay}
+                          <span className="relative">
+                            <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
+                          </span>
                         </td>
                       );
                     }
@@ -829,16 +885,27 @@ export const DataTable: React.FC<DataTableProps> = ({
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
+                          className={`relative whitespace-nowrap px-2.5 ${rowPadY} text-right tabular-mono`}
                         >
+                          {flashOverlay}
                           <div
-                            className={`text-[13px] font-medium leading-[1.4] ${
+                            className={`relative inline-flex items-center justify-end gap-1.5 text-[13px] font-medium leading-[1.4] ${
                               overSla ? 'text-status-warnInk' : 'text-ink-primary'
                             }`}
                           >
-                            {row.waitMinutes} min
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                overSla
+                                  ? 'bg-status-warnDot'
+                                  : row.status === 'stable'
+                                    ? 'bg-status-okDot'
+                                    : 'bg-clinical'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>{row.waitMinutes} min</span>
                           </div>
-                          <div className="text-xs text-ink-muted leading-[1.4]">
+                          <div className="relative text-xs text-ink-muted leading-[1.4]">
                             In {row.arrivalTime}
                           </div>
                         </td>
@@ -848,9 +915,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-3 ${rowPadY} tabular-mono font-medium text-ink-primary`}
+                          className={`relative whitespace-nowrap px-3 ${rowPadY} tabular-mono font-medium text-ink-primary`}
                         >
-                          {row.bloodType}
+                          {flashOverlay}
+                          <span className="relative">{row.bloodType}</span>
                         </td>
                       );
                     }
@@ -858,27 +926,35 @@ export const DataTable: React.FC<DataTableProps> = ({
                       return (
                         <td
                           key={col.id}
-                          className={`whitespace-nowrap px-3 ${rowPadY} tabular-mono text-xs text-ink-secondary`}
+                          className={`relative whitespace-nowrap px-3 ${rowPadY} tabular-mono text-xs text-ink-secondary`}
                         >
-                          {row.insuranceId}
+                          {flashOverlay}
+                          <span className="relative">{row.insuranceId}</span>
                         </td>
                       );
                     }
                     return (
                       <td
                         key={col.id}
-                        className={`whitespace-nowrap px-3 ${rowPadY} text-xs text-ink-secondary`}
+                        className={`relative whitespace-nowrap px-3 ${rowPadY} text-xs text-ink-secondary`}
                       >
-                        {row.doctor}
+                        {flashOverlay}
+                        <span className="relative">{row.doctor}</span>
                       </td>
                     );
                   })}
 
                   <td
                     onClick={(e) => e.stopPropagation()}
-                    className={`whitespace-nowrap px-2.5 ${rowPadY} text-right`}
+                    className={`relative whitespace-nowrap px-2.5 ${rowPadY} text-right`}
                   >
-                    <div className="inline-flex items-center justify-end gap-0.5">
+                    {isArrived && (
+                      <span
+                        aria-hidden="true"
+                        className="row-arrival-flash pointer-events-none absolute inset-0 bg-clinical-soft/75"
+                      />
+                    )}
+                    <div className="relative inline-flex items-center justify-end gap-0.5">
                       <button
                         type="button"
                         onClick={(e) => copySingleRow(e, row)}
@@ -914,33 +990,69 @@ export const DataTable: React.FC<DataTableProps> = ({
         </table>
       </div>
 
-      {/* Mobile Stacked Summary Cards (< md, 375x812 clean, >= 44px touch targets) */}
+      {/* Lossless Mobile Stacked Cards (< md, 375x812 clean, >= 44px touch targets) */}
       <div className="divide-y divide-line md:hidden">
         {paginatedRows.map((row) => {
           const statusMeta = STATUS_META[row.status];
+          const isArrived = highlightedRowIds?.has(row.id) ?? false;
+          const vitalAlert = row.vitals.spo2 < 95 || row.vitals.bpSystolic >= 150;
+          const overSla = row.waitMinutes > 15 && row.status !== 'stable';
+
           return (
             <button
               key={row.id}
               type="button"
               onClick={() => onSelectPatient(row)}
-              className="flex min-h-[72px] w-full flex-col gap-2 px-3.5 py-3 text-left transition-colors active:bg-subtle"
+              className={`relative flex min-h-[88px] w-full flex-col gap-2 px-3.5 py-3 text-left transition-colors active:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clinical/35 ${
+                selectedPatientId === row.id ? 'bg-clinical-soft/55' : 'bg-surface'
+              }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold leading-[1.4] text-ink-primary">
-                    {row.fullName}
+              {isArrived && (
+                <span
+                  aria-hidden="true"
+                  className="row-arrival-flash pointer-events-none absolute inset-0 border-l-2 border-clinical bg-clinical-soft/80"
+                />
+              )}
+
+              <div className="relative flex w-full items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold leading-[1.4] text-ink-primary">
+                    <span className="truncate">{row.fullName}</span>
+                    <span className="tabular-mono text-xs font-normal text-ink-muted shrink-0">
+                      {row.age}y {row.gender === 'Female' ? 'F' : 'M'}
+                    </span>
                   </div>
-                  <div className="mt-0.5 tabular-mono text-xs text-ink-muted">
+                  <div className="mt-0.5 tabular-mono text-xs text-ink-muted truncate">
                     {row.id} · {row.department}
                   </div>
                 </div>
                 <StatusBadge tone={statusMeta.tone} label={statusMeta.label} />
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary">
-                <span className="truncate">{row.chiefComplaint}</span>
-                <span className="tabular-mono shrink-0 font-medium text-ink-primary">
-                  {row.vitals.spo2}% · {row.waitMinutes}m
+              <div className="relative text-xs leading-[1.45] text-ink-secondary line-clamp-2">
+                {row.chiefComplaint}
+              </div>
+
+              <div className="relative flex w-full flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs tabular-mono">
+                <span className={vitalAlert ? 'font-semibold text-status-badInk' : 'text-ink-primary'}>
+                  SpO2 {row.vitals.spo2}% · BP {row.vitals.bpSystolic}/{row.vitals.bpDiastolic} ·{' '}
+                  {row.vitals.heartRate} bpm
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 font-medium ${
+                    overSla ? 'text-status-warnInk' : 'text-ink-secondary'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      overSla ? 'bg-status-warnDot' : 'bg-clinical'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {row.waitMinutes}m · In {row.arrivalTime}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
                 </span>
               </div>
             </button>

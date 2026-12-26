@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Check, X } from 'lucide-react';
+import { Bookmark, BookOpen, Check, X } from 'lucide-react';
 import {
   CHAPTER_NAV,
   FontScaleMode,
@@ -20,6 +20,11 @@ interface EditorialMastheadProps {
   fontScale: FontScaleMode;
   onFontScaleChange: (mode: FontScaleMode) => void;
   activeSectionId: string;
+  savedCount: number;
+  folioPulseActive: boolean;
+  onOpenFolio: () => void;
+  desktopFolioRef: React.RefObject<HTMLButtonElement>;
+  mobileFolioRef: React.RefObject<HTMLButtonElement>;
 }
 
 const ISSUE_OPTIONS: ComboboxOption[] = ISSUES.map((issue) => ({
@@ -35,10 +40,10 @@ const FONT_SCALE_OPTIONS: SegmentedTabOption<FontScaleMode>[] = [
 
 /**
  * Calm sticky top editorial masthead:
- * - Desktop (>= 768px): stably pinned visible with BrandLogo, 3 scroll-spy anchor links,
- *   1 issue context picker (Combobox), and 1 reading-size toggle (exact h-9 height parity).
- * - Mobile (< 768px): strictly 1 brand title + 1 action button opening a clean bottom sheet
- *   (zero truncated dropdowns or stacked header rows).
+ * - Desktop (>= 768px): BrandLogo, 3 scroll-spy anchor links, issue Combobox,
+ *   reading-size toggle, and reachable Reading Folio receiver (exact h-9 parity).
+ * - Mobile (< 768px): slim 56px bar (<= 108px sticky budget) with BrandLogo,
+ *   reachable Folio receiver (>= 44x44px), and Index sheet button (>= 44x44px).
  */
 export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
   activeIssueId,
@@ -46,6 +51,11 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
   fontScale,
   onFontScaleChange,
   activeSectionId,
+  savedCount,
+  folioPulseActive,
+  onOpenFolio,
+  desktopFolioRef,
+  mobileFolioRef,
 }) => {
   const [stuck, setStuck] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -110,7 +120,7 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
   return (
     <>
       <header className="masthead-shell safe-top-bar" data-stuck={stuck ? 'true' : 'false'}>
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           {/* Brand anchor */}
           <a
             href="#top"
@@ -128,7 +138,7 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
           {/* Desktop primary section anchors with active scroll-spy indicator */}
           <nav
             aria-label="Journal sections"
-            className="hidden lg:flex items-center gap-8"
+            className="hidden lg:flex items-center gap-6 xl:gap-8"
           >
             {MASTHEAD_SECTIONS.map((sec) => {
               const isActive = activeNavGroup === sec.id;
@@ -155,15 +165,15 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
             })}
           </nav>
 
-          {/* Desktop right controls: 1 issue context picker + 1 reading size toggle (exact h-9 parity) */}
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          {/* Desktop right controls: issue picker + reading size + reachable Folio receiver (exact h-9 parity) */}
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <Combobox
               value={activeIssueId}
               options={ISSUE_OPTIONS}
               onChange={(val) => onIssueChange(val as IssueId)}
               ariaLabel="Select Monolith issue"
               menuAlign="right"
-              className="w-[272px]"
+              className="w-[236px] xl:w-[264px]"
             />
             <SegmentedTabs
               value={fontScale}
@@ -172,17 +182,68 @@ export const EditorialMasthead: React.FC<EditorialMastheadProps> = ({
               ariaLabel="Reading type size"
               className="shrink-0"
             />
+            <button
+              ref={desktopFolioRef}
+              type="button"
+              onClick={onOpenFolio}
+              aria-label={`Open Reading Folio (${savedCount} saved plates)`}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[4px] border px-2.5 text-xs font-medium leading-[1.4] transition-colors duration-150 ${
+                savedCount > 0
+                  ? 'border-laterite/50 bg-laterite-soft text-ink-primary hover:border-laterite'
+                  : 'border-strong bg-paper-mount text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+              } ${folioPulseActive ? 'folio-receiver-pulse' : ''}`}
+            >
+              <Bookmark
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  savedCount > 0 ? 'fill-laterite text-laterite' : 'text-ink-secondary'
+                }`}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Folio</span>
+              <span
+                className={`tabular-mono text-[11px] font-medium ${
+                  savedCount > 0 ? 'text-laterite' : 'text-ink-muted'
+                }`}
+              >
+                {String(savedCount).padStart(2, '0')}
+              </span>
+            </button>
           </div>
 
-          {/* Mobile single action (strict 1-title, 1-action consumer mobile header) */}
-          <div className="flex md:hidden items-center shrink-0">
+          {/* Mobile compact controls: reachable Folio receiver + Index sheet trigger */}
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            <button
+              ref={mobileFolioRef}
+              type="button"
+              onClick={onOpenFolio}
+              aria-label={`Open Reading Folio (${savedCount} saved plates)`}
+              className={`inline-flex min-w-[44px] h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] border px-2.5 text-sm font-medium leading-[1.4] transition-colors duration-150 ${
+                savedCount > 0
+                  ? 'border-laterite/50 bg-laterite-soft text-ink-primary'
+                  : 'border-strong bg-paper-mount text-ink-secondary'
+              } ${folioPulseActive ? 'folio-receiver-pulse' : ''}`}
+            >
+              <Bookmark
+                className={`h-4 w-4 shrink-0 ${
+                  savedCount > 0 ? 'fill-laterite text-laterite' : 'text-ink-secondary'
+                }`}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span className={`tabular-mono text-xs ${savedCount > 0 ? 'text-laterite font-medium' : 'text-ink-muted'}`}>
+                {savedCount}
+              </span>
+            </button>
+
             <Button
               variant="secondary"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open contents, issue archive, and reading size"
               icon={<BookOpen className="h-4 w-4 text-laterite" strokeWidth={1.5} aria-hidden="true" />}
+              className="px-3 text-sm"
             >
-              {activeIssue.code} · Index
+              {activeIssue.code.replace('ISSUE ', 'No. ')} · Index
             </Button>
           </div>
         </div>

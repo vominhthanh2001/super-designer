@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Plus, Ticket } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Plus, Route, Ticket } from 'lucide-react';
 import { TransitMode, TransitPass } from '../data/transitData';
 import { Button, ButtonActionState } from './ui/Button';
+import { Combobox, ComboboxOption } from './ui/Combobox';
 import { OverlaySurface } from './ui/OverlaySurface';
 import { SegmentedTabs } from './ui/SegmentedTabs';
 
@@ -9,15 +10,72 @@ interface AddBookingSheetProps {
   open: boolean;
   onClose: () => void;
   portalContainer: HTMLElement | null;
-  onAddPass: (newPass: TransitPass) => void;
+  onAddPass: (newPass: TransitPass, sourceRect?: DOMRect) => void;
   onRestoreDefaults: () => void;
   showRestoreOption: boolean;
 }
 
-const DEFAULT_ROUTE_BY_MODE: Record<TransitMode, string> = {
-  metro: 'Central → Tech District',
-  flight: 'SFO → SEA · AS 1284',
-  rail: 'Penn Station → Boston · AC 2166',
+const ROUTE_PRESETS_BY_MODE: Record<TransitMode, ComboboxOption<string>[]> = {
+  metro: [
+    {
+      value: 'Central → Tech District',
+      label: 'Central → Tech District',
+      meta: 'Metro Line 1 · 11 stops · $4.25',
+      dotColor: '#C97A2B',
+    },
+    {
+      value: 'Central → University Park',
+      label: 'Central → University Park',
+      meta: 'Metro Line 1 · 12 stops · $4.25',
+      dotColor: '#166041',
+    },
+    {
+      value: 'Harborfront → East Terminal',
+      label: 'Harborfront → East Terminal',
+      meta: 'Metro Line 1 · 11 stops · $4.25',
+      dotColor: '#4B4842',
+    },
+  ],
+  flight: [
+    {
+      value: 'SFO → SEA · AS 1284',
+      label: 'SFO → SEA · AS 1284',
+      meta: 'Alaska Airlines · Gate 09A · 2h 10m',
+      dotColor: '#C97A2B',
+    },
+    {
+      value: 'SFO → LAX · DL 1428',
+      label: 'SFO → LAX · DL 1428',
+      meta: 'Delta Air Lines · Gate 12C · 1h 25m',
+      dotColor: '#166041',
+    },
+    {
+      value: 'SFO → DEN · UA 842',
+      label: 'SFO → DEN · UA 842',
+      meta: 'United Airlines · Gate F14 · 2h 35m',
+      dotColor: '#4B4842',
+    },
+  ],
+  rail: [
+    {
+      value: 'Penn Station → Boston · AC 2166',
+      label: 'Penn Station → Boston · AC 2166',
+      meta: 'Amtrak Acela · Track 09 · 3h 40m',
+      dotColor: '#C97A2B',
+    },
+    {
+      value: 'Penn Station → Philadelphia · AC 2154',
+      label: 'Penn Station → Philadelphia · AC 2154',
+      meta: 'Amtrak Acela · Track 07 · 1h 12m',
+      dotColor: '#166041',
+    },
+    {
+      value: 'Union Station → New York · NE 176',
+      label: 'Union Station → New York · NE 176',
+      meta: 'Amtrak Northeast · Track 14 · 3h 25m',
+      dotColor: '#4B4842',
+    },
+  ],
 };
 
 export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
@@ -30,14 +88,33 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
 }) => {
   const [mode, setMode] = useState<TransitMode>('metro');
   const [codeInput, setCodeInput] = useState('');
-  const [routeInput, setRouteInput] = useState(DEFAULT_ROUTE_BY_MODE.metro);
+  const [routePreset, setRoutePreset] = useState(ROUTE_PRESETS_BY_MODE.metro[0].value);
+  const [routeInput, setRouteInput] = useState(ROUTE_PRESETS_BY_MODE.metro[0].value);
   const [submitState, setSubmitState] = useState<ButtonActionState>('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const submitWrapRef = useRef<HTMLDivElement>(null);
+  const timer1Ref = useRef<number | null>(null);
+  const timer2Ref = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer1Ref.current) window.clearTimeout(timer1Ref.current);
+      if (timer2Ref.current) window.clearTimeout(timer2Ref.current);
+    };
+  }, []);
+
   const handleModeChange = (nextMode: TransitMode) => {
     setMode(nextMode);
-    setRouteInput(DEFAULT_ROUTE_BY_MODE[nextMode]);
+    const first = ROUTE_PRESETS_BY_MODE[nextMode][0].value;
+    setRoutePreset(first);
+    setRouteInput(first);
     setErrorMsg('');
+  };
+
+  const handlePresetChange = (nextPreset: string) => {
+    setRoutePreset(nextPreset);
+    setRouteInput(nextPreset);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,9 +125,13 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
       return;
     }
     setErrorMsg('');
-    setSubmitState('loading');
 
-    window.setTimeout(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const originRect = submitWrapRef.current?.getBoundingClientRect();
+
+    const commitPass = () => {
       const id = `custom-${Date.now()}`;
       let created: TransitPass;
 
@@ -121,7 +202,7 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
         created = {
           id,
           shortChipLabel: 'Boston Rail',
-          humanTitle: 'Acela to Boston',
+          humanTitle: routeInput.trim() || 'Acela to Boston',
           verdictHeadline: 'Board Car 3 at 6:00 PM · Track 09',
           verdictSubline: 'Arrive at Moynihan Hall by 5:40 PM · On schedule',
           mode: 'rail',
@@ -184,7 +265,7 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
         created = {
           id,
           shortChipLabel: 'Seattle Flight',
-          humanTitle: 'Flight to Seattle',
+          humanTitle: routeInput.trim() || 'Flight to Seattle',
           verdictHeadline: 'Head to Gate 09A before 8:15 AM',
           verdictSubline: 'On time · Checked in online',
           mode: 'flight',
@@ -253,14 +334,24 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
         };
       }
 
-      onAddPass(created);
+      onAddPass(created, originRect);
       setSubmitState('success');
-      window.setTimeout(() => {
+      if (timer2Ref.current) window.clearTimeout(timer2Ref.current);
+      timer2Ref.current = window.setTimeout(() => {
         setSubmitState('idle');
         setCodeInput('');
         onClose();
-      }, 600);
-    }, 420);
+      }, reduced ? 80 : 340);
+    };
+
+    if (reduced) {
+      commitPass();
+      return;
+    }
+
+    setSubmitState('loading');
+    if (timer1Ref.current) window.clearTimeout(timer1Ref.current);
+    timer1Ref.current = window.setTimeout(commitPass, 260);
   };
 
   return (
@@ -283,6 +374,19 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
             { value: 'rail', label: 'Rail' },
           ]}
         />
+
+        <div>
+          <span className="block text-[13px] font-semibold text-ink leading-[1.4] mb-1.5">
+            Quick corridor preset
+          </span>
+          <Combobox
+            ariaLabel="Select carrier and route preset"
+            value={routePreset}
+            options={ROUTE_PRESETS_BY_MODE[mode]}
+            onChange={handlePresetChange}
+            prefixIcon={<Route className="w-4 h-4" strokeWidth={1.55} aria-hidden="true" />}
+          />
+        </div>
 
         <div>
           <label
@@ -326,7 +430,7 @@ export const AddBookingSheet: React.FC<AddBookingSheetProps> = ({
           />
         </div>
 
-        <div className="pt-1 space-y-2.5">
+        <div ref={submitWrapRef} className="pt-1 space-y-2.5">
           <Button
             type="submit"
             variant="accent"

@@ -1,14 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Menu, X } from 'lucide-react';
 import { SeasonId } from '../data/omakaseData';
 import { BrandLogo } from './ui/BrandLogo';
 import { Button } from './ui/Button';
 import { Combobox, ComboboxOption } from './ui/Combobox';
+import { RESERVE_RECEIVER_ID } from './ui/spatialFeedback';
+
+export interface ReserveIndicatorState {
+  label: string;
+  seatCount: number;
+  confirmed: boolean;
+}
 
 interface HeaderProps {
   season: SeasonId;
   onSeasonChange: (season: SeasonId) => void;
   onOpenReservation: () => void;
+  draftIndicator?: ReserveIndicatorState | null;
 }
 
 const NAV_ITEMS = [
@@ -27,10 +35,13 @@ export const Header: React.FC<HeaderProps> = ({
   season,
   onSeasonChange,
   onOpenReservation,
+  draftIndicator = null,
 }) => {
   const [isStuck, setIsStuck] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const stuckRef = useRef(false);
+  const sectionRef = useRef('');
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -38,28 +49,34 @@ export const Header: React.FC<HeaderProps> = ({
     const updateScrollSpy = () => {
       rafId = null;
       const y = window.scrollY;
-      setIsStuck(y > 12);
-
-      if (y < 140) {
-        setActiveSection('');
-        return;
+      const nextStuck = y > 12;
+      if (nextStuck !== stuckRef.current) {
+        stuckRef.current = nextStuck;
+        setIsStuck(nextStuck);
       }
 
-      const nearBottom =
-        window.innerHeight + y >= document.documentElement.scrollHeight - 28;
-      if (nearBottom) {
-        setActiveSection('reserve');
-        return;
-      }
+      // Skip 4-section getBoundingClientRect() scroll-spy on mobile where desktop nav is hidden
+      if (window.innerWidth < 1024) return;
 
       let current = '';
-      for (const item of NAV_ITEMS) {
-        const el = document.getElementById(item.id);
-        if (el && el.getBoundingClientRect().top <= 148) {
-          current = item.id;
+      if (y >= 140) {
+        const nearBottom =
+          window.innerHeight + y >= document.documentElement.scrollHeight - 28;
+        if (nearBottom) {
+          current = 'reserve';
+        } else {
+          for (const item of NAV_ITEMS) {
+            const el = document.getElementById(item.id);
+            if (el && el.getBoundingClientRect().top <= 148) {
+              current = item.id;
+            }
+          }
         }
       }
-      setActiveSection(current);
+      if (current !== sectionRef.current) {
+        sectionRef.current = current;
+        setActiveSection(current);
+      }
     };
 
     const onScroll = () => {
@@ -128,11 +145,42 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <Button
+            id={RESERVE_RECEIVER_ID}
             variant="primary"
             size="standard"
             onClick={onOpenReservation}
+            aria-label={
+              draftIndicator
+                ? draftIndicator.confirmed
+                  ? `Reservation held for ${draftIndicator.label} — view or book another`
+                  : `Reserve counter seating (${draftIndicator.seatCount > 0 ? `${draftIndicator.seatCount} picked` : draftIndicator.label})`
+                : 'Reserve at Kiri Counter'
+            }
           >
-            Reserve
+            <span className="inline-flex items-center gap-1.5">
+              <span>{draftIndicator?.confirmed ? 'Held' : 'Reserve'}</span>
+              {draftIndicator && (
+                draftIndicator.confirmed ? (
+                  <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#FCFBF8]/20">
+                    <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                ) : draftIndicator.seatCount > 0 ? (
+                  <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FCFBF8]/20 px-1.5 font-mono text-[11px] tabular-nums leading-none">
+                    {draftIndicator.seatCount}
+                  </span>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline-flex items-center rounded-[4px] bg-[#FCFBF8]/18 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums leading-none">
+                      {draftIndicator.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="sm:hidden h-1.5 w-1.5 rounded-full bg-[#FCFBF8]"
+                    />
+                  </>
+                )
+              )}
+            </span>
           </Button>
 
           <button
