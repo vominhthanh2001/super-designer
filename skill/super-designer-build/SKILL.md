@@ -1,23 +1,21 @@
 ---
 name: super-designer-build
 description: >-
-  Build a production-grade UI from an idea with Super-Designer v0.4.1 (5-Axis
-  Creative Compass, spatial action-to-target feedback, style-matched alive GPU
-  motion, Portal Combobox, trap-free audit_ui.py, and live Chrome + Edge Depth-2
-  4x CPU verification). Use for /super-designer-build or "sd build".
+  Build an interface from an idea with Super-Designer v0.4.2: study the subject, sketch three
+  structurally different directions, build one peak-first, loop with an independent critic, then
+  verify real tasks and engineering. Use for /super-designer-build or "sd build".
 ---
 
 # /super-designer-build `<idea>`
 
-Build a complete, original, verified UI from scratch using Super-Designer v0.4.1.
-
 ## Procedure
-1. Read `../super-designer/SKILL.md`, `../super-designer/references/craft-and-motion.md`, and `../super-designer/references/verify-and-fix.md`.
-2. Answer the **5-Axis Creative Compass** (Material & Brand Soul, Color Chemistry, Typography Tension, Desktop Viewport Ownership, One Living Signature Moment) and choose a style-matched motion archetype (*Editorial Glide*, *Mechanical Snap*, or *Tactile Instrument*).
-3. Build the complete UI with bespoke brand mark + synced SVG favicon, Action-to-Target spatial feedback (persistent destination receivers + GPU trajectory/spring bounce), viewport-clamped Portal `Combobox`es (zero `<select>`), lossless stacked mobile cards below `md`, authentic product copy (zero QA chrome or `(Mock)` leaks), and full `prefers-reduced-motion` support.
-4. Run `npm run build`, then `python ../super-designer/scripts/audit_ui.py <dir>` until `0 ERROR / 0 WARN`.
-5. Serve `dist/` locally (avoid occupied ports like `4173`) and run `python ../super-designer/scripts/benchmark_ui.py --url <url> --project-dir <dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4`.
-6. Visually inspect `1440×900` desktop and `375×812` mobile screenshots (primary + data/report views) and auto-fix every defect until `0 FAIL`.
+1. Read `../super-designer/SKILL.md` and `../super-designer/references/subject-study.md`. Write `design-brief.md`: version, 20 things with sources, promise, three directions, swap test, choice.
+2. If the choice of version changes what the client gets (which decade, which audience), show the user the three directions in a few lines each and let them pick. Otherwise choose, say why, and go on.
+3. Read `../super-designer/references/craft-and-motion.md`. Build the peak first and look at it on screen before building anything around it.
+4. Finish the page, then `sd shots <url> --out critique/round-1 --use "<steps that use the peak>"` and look at every image yourself. Fix what is plainly broken.
+5. Run `/super-designer-critique` in a fresh session or subagent. Give it the folder of images and the one-sentence request the user made. Nothing else.
+6. Rework the top 3 missing things. New shots, new fresh critic. Repeat until two in a row pass, or 5 rounds.
+7. Read `../super-designer/references/verify-and-fix.md` and go through its gates.
 
 ## Output
-Return: live local URL (if kept running), concise 5-Axis design summary, and Chrome vs Edge Depth-2 verification results.
+The running URL, the direction in two sentences, what each round changed, the critic's last verdict including what is still missing, the three tasks walked, and the engineering result with what was not tested.

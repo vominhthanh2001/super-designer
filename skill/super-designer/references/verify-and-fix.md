@@ -1,28 +1,45 @@
-# Automated Audit & Depth-2 Multi-Tab Verification
+# Verify and fix
 
-Run both canonical Super-Designer v0.4.1 verification scripts (or via the `sd` CLI) — engineered for **zero creative handcuffs and zero false-positive traps**:
+Engineering comes last and in this order. A clean report here says nothing about whether the page is any good; gate 1 does.
+
+## Gate 1: the critic
+Two fresh critics in a row found nothing important missing, or 5 rounds are done and the remaining list goes to the user. Produce the evidence with:
 
 ```bash
-# 1. Fast Static Engineering Audit (exits non-zero on ANY ERROR or WARN)
-python scripts/audit_ui.py <project-dir>
-# or: sd audit <project-dir>
-
-# 2. Live Chrome + Microsoft Edge Benchmark (4x CPU, Desktop + Mobile, Depth-2 ALL Tabs / Routes)
-python scripts/benchmark_ui.py --url <live-url> --project-dir <project-dir> --engines chrome,msedge --viewports desktop,mobile --cpu-throttle 4
-# For multi-route apps (Next.js / Remix / Router), also pass explicit routes:
-# python scripts/benchmark_ui.py --url http://127.0.0.1:3000/ --routes "/,/admin/orders,/track/ORD-001" --project-dir <project-dir>
-# or: sd verify <project-dir> <live-url>
+sd shots <url> --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
+# first screens, structure without words, motion strips, full pages, and one strip per --use:
+# the impressive path, then the ordinary one, then the one that goes wrong
 ```
 
-## What Is Checked Automatically
-- **Static (`audit_ui.py`):** WebKit `100vh` (allowing same-line or adjacent-line `100dvh`/`100svh` progressive fallbacks), `viewport-fit=cover`, raw `<select>`, `transition-all`, CSS repaint keyframes (`width`/`height`/`top`/`left`/`margin`/`padding`/`box-shadow`/`background-position` — safe on `--custom-props`, `stroke-width`, `border-top`, `line-height`), blur `> 12px` (including `blur-lg`/`blur-xl`/`blur-[13px+]`), `prefers-reduced-motion`, invalid Google Fonts `opsz` axes (allowlist of real `opsz` fonts), leaked QA/demo chrome, fake placeholder slop, and synced SVG favicon.
-- **Live Dual-Engine (`benchmark_ui.py`):**
-  1. **Chrome vs Microsoft Edge (`4x CPU`):** Active scroll + pointer stress (`>= 58 FPS` desktop / `>= 55 FPS` mobile; `0` frames `> 50ms` clean / `>= 2` FAIL; Edge-vs-Chrome delta `< 5 FPS` clean / `>= 10 FPS` FAIL; `0` console/network errors; `0px` horizontal overflow).
-  2. **Depth-2 UTF-8 Multi-Tab & Multi-Route Auto-Crawl (Desktop `1440×900` + Mobile `375×812`):** Crawls top-level tabs, same-origin sidebar/drawer `<a href>` routes, explicit `--routes`, and nested sub-tabs across tested engines, failing if any discovered tab/route fails to navigate or overflows horizontally.
-  3. **Full-Page Mobile Ergonomics & Computed Checks:** Scans the **entire page height** of every tab/route for silent right-edge clipping masked by `overflow-x: clip` (`mobile-right-edge-clipped`, exempting bounded horizontal scrollers & pannable maps), narrow corner `position: fixed` FABs occluding prices/text/buttons (`mobile-fixed-fab-occlusion`), `< 44×44px` visible controls (exempting `sr-only` & `data-dense-control`), `< 16px` inputs, live computed scrolling `backdrop-filter` traps, and silently clipped mobile `<table>` columns (`mobile-table-columns-clipped`).
+## Gate 2: not a repeat
+```bash
+sd fingerprint check <url>                   # compares with every project you saved before
+sd fingerprint save <url> --name <project>   # once it is accepted
+```
+Three or more shared traits out of six means the page is a sibling of an older one. Go back to the brief, not to the colour picker.
 
-## Sign-Off Gate
-1. `npm run build` exits `0`.
-2. `audit_ui.py` exits `0` (**`0 ERROR / 0 WARN`**).
-3. `benchmark_ui.py` exits `0` (**`0 FAIL`** across Chrome, Edge, desktop, mobile, and ALL depth-2 tabs).
-4. Visually inspect `1440×900` desktop + `375×812` mobile screenshots of primary, catalog/data, and chart/report views (plus open mobile `Combobox` menus & drawers) to confirm crisp visual balance, unclipped dropdowns, zero overlapping SVG labels, and zero awkward truncation.
+## Gate 3: three tasks, start to finish
+Write down the 3 things people come to do. Do each one in the browser with real clicks and typing, on desktop and on a phone width, including one wrong turn (an empty submit, a search with no match, going back). After **every** action take a screenshot without scrolling and ask:
+- Can I see that something happened, right here?
+- Does the next step already know what I just told it?
+- Is any word on screen meant for a developer? Do any two sentences disagree?
+- Could someone twice your age read the smallest text that matters?
+- Is every fact true? Look dates up on a calendar, add the sums, count the things a sentence says there are.
+
+Any "no" is a defect, whatever the scripts say.
+
+## Gate 4: engineering
+```bash
+sd audit <project-dir>                       # static: exits non-zero on ERROR or WARN; NOTE is information
+sd verify <project-dir> <url>                # static + Chrome and Edge at 4x CPU, desktop and mobile, every tab
+sd verify <project-dir> <url> --routes "/,/admin/orders"
+```
+- **Static:** `100vh` traps, `viewport-fit`, raw `<select>`, `transition-all`, blur over 12px, missing reduced-motion, invalid `opsz`, leaked test controls, placeholder names, favicon. Keyframes that repaint are a NOTE: keep them if the frame rate holds.
+- **Live:** frame rate under scroll (58 FPS desktop, 55 mobile), overflow, clipped controls and tables, touch targets, input size, console and network errors, text contrast on solid grounds, and words that look meant for developers.
+- `npm run build` exits 0.
+
+## When a check and the idea collide
+The check describes a symptom. Keep the idea and find another way to build it: move the effect to a composited layer, draw it once, shorten its reach. Delete it only after trying, and record in `design-log.md` what was lost. Never delete ambient motion just to make a report green.
+
+## Report
+State the critic's last verdict and what is still missing, the three tasks and what broke, then the numbers. Say which engines and widths were not tested.

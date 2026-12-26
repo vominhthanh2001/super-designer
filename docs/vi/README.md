@@ -1,14 +1,29 @@
-# Super-Designer v0.4.1 (Tiếng Việt)
+# Super-Designer v0.4.2 (Tiếng Việt)
 
-> **Ngôn ngữ:** **🇻🇳 Tiếng Việt** ([Review](./review.md)) · [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) · [🇨🇳 中文](../zh/README.md) ([评测](../zh/review.md)) · [📊 Benchmark](../benchmarks/v0.3.0-vs-v0.4.0.md) · [Trang gốc](../../README.md)
+> **Ngôn ngữ:** **🇻🇳 Tiếng Việt** · [🇬🇧 English](../en/README.md) · [🇨🇳 中文](../zh/README.md) · [Trang gốc](../../README.md)
 
-Skill thiết kế UI/UX siêu gọn (**3.5K tokens**, nhẹ hơn **93%** so với `v0.3.0`) cùng bộ kiểm chứng **Depth-2 đa trang Chrome + Microsoft Edge** cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**.
+Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI tìm hiểu đề tài trước khi vẽ, phác nhiều bố cục khác hẳn nhau chứ không chỉ đổi màu, rồi để một phiên AI khác chỉ nhìn màn hình mà chấm. Kiểm tra kỹ thuật đứng cuối cùng.
 
-![So sánh Benchmark thực tế Super-Designer v0.3.0 và v0.4.0](../media/benchmark-v03-vs-v04.png)
+Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm và thứ tự chấm.
 
-*Xem bảng chi tiết từng app tại [Benchmark v0.3.0 vs v0.4.0](../benchmarks/v0.3.0-vs-v0.4.0.md) · [Video Review HD](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)*
+## Cách hoạt động
 
-## Cài đặt & Sử dụng nhanh
+1. **Đào đề tài.** Chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn, và lời hứa phải hiện ra trên màn hình.
+2. **Ba hướng.** Khác nhau về cấu trúc. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
+3. **Dựng** phần người ta sẽ nhớ trước tiên.
+4. **Chấm.** Một phiên AI mới nhận ảnh chụp, bản che hết chữ, dải khung hình chuyển động và dải thao tác thật, rồi nói còn thiếu gì. Vòng 1 không bao giờ đạt.
+5. **Sửa** đến khi hai người chấm mới liên tiếp không thấy thiếu gì quan trọng, tối đa 5 vòng.
+6. **Kiểm tra.** Làm trọn 3 việc thật từ đầu đến cuối, rồi mới đo trên Chrome và Edge.
+
+## Một lần chạy thử
+
+Đầu vào chỉ một câu: *"Làm trang web dạng hacker cho một giải thi CTF 24 giờ ở Hà Nội"*. Ô đăng ký trên trang này mô phỏng một vùng nhớ 16 byte: tên đội dài quá thì đè lên địa chỉ trả về, trang sập, và cú sập đó trao luôn lá cờ đầu tiên.
+
+![Trang thử: lúc nghỉ, sau khi tên đội tràn bộ đệm, và trên điện thoại](../media/trial-ctf.jpg)
+
+Năm phiên AI khác nhau chấm trang này, chỉ qua ảnh chụp. Ba phiên đầu đòi làm lại; hai phiên cuối liên tiếp không thấy thiếu gì quan trọng. Những thứ bên dựng bỏ sót và người chấm bắt được: không có chỗ nộp cờ, không có bảng đề, không có lịch, ngày thi rơi vào chủ nhật và thứ hai, bảng xếp hạng mâu thuẫn với số đội đã giải. Kết quả cuối: 60 FPS trên máy tính và điện thoại (Chrome, CPU làm chậm 4 lần), 0 lỗi, 0 cảnh báo. Đây mới là một đề tài, thử một lần; nó cho thấy vòng lặp hoạt động ra sao, chưa chứng minh lần nào cũng tốt hơn.
+
+## Bắt đầu nhanh
 
 ```powershell
 # Windows (PowerShell)
@@ -25,31 +40,28 @@ bash ./install.sh --verify
 ```
 
 ```text
-# Trong khung chat IDE (Claude Code · Codex · Gemini · Antigravity)
-/super-designer-build web đặt lịch cắt tóc nam hiện đại
-/super-designer-renew ./my-app
-/super-designer-review ./my-app
-/super-designer-fix ./my-app
+# Trong khung chat AI
+/super-designer-build web cho tiệm sửa xe máy
+/super-designer-critique http://127.0.0.1:5173/
 ```
 
 ```bash
-# Trong Terminal (cần `pip install playwright` khi chạy đo Chrome + Edge)
-sd verify ./my-app http://127.0.0.1:5173/
-sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin
-sd help
+# Terminal (cần: pip install playwright)
+sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
+sd fingerprint check http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
 ```
 
-## Lệnh sử dụng
+## Lệnh
 
-| Lệnh IDE | Tác vụ |
+| Lệnh | Tác dụng |
 |---|---|
-| `/super-designer-build <mô tả>` | Tạo app mới theo La bàn 5 trục → chuyển động GPU không gian → audit tĩnh → đo Chrome + Edge Depth-2 |
-| `/super-designer-renew <thư mục>` | Làm mới app cũ: giữ hồn thương hiệu, nâng cấp bố cục full-width, tương tác bay/nảy, Portal `Combobox` & thẻ mobile đủ cột |
-| `/super-designer-review <thư mục> [url]` | *(Chỉ đọc)* Review mã nguồn FE + audit tĩnh + đo Chrome/Edge Depth-2 → chấm `/100` & chỉ rõ lỗi/nguyên nhân/cách sửa |
-| `/super-designer-fix <thư mục> [url]` | Tự vá tận gốc tụt FPS Edge, bảng/Combobox bị cắt, rò `Escape` & nút `<44px` rồi đo lại tới khi đạt |
+| `/super-designer-build <ý tưởng>` | Đào đề tài, ba hướng, dựng, vòng chấm, kiểm tra |
+| `/super-designer-renew <thư mục>` | Bố cục mới cho sản phẩm đã có; giữ nguyên dữ kiện và chức năng |
+| `/super-designer-critique <url>` | Người chấm độc lập, chỉ xem ảnh. Chạy trong phiên mới |
+| `/super-designer-review <thư mục> [url]` | Chỉ đọc: thiết kế, việc thật, rồi kỹ thuật |
+| `/super-designer-fix <thư mục> [url]` | Sửa việc bị kẹt và lỗi, không đổi hướng thiết kế |
 
-## 10 Dự án Mẫu Đã Làm Mới (`v0.4.0`)
+## Trang mẫu
 
-![10 dự án Super-Designer v0.4.0](../media/00-showcase-collage.png)
-
-👉 **[Xem Review 10 dự án](./review.md)** · Chạy cục bộ bằng `python serve_all.py`.
+10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà bản 0.4.2 muốn chấm dứt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.

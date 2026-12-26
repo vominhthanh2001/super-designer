@@ -1,22 +1,21 @@
 ---
 name: super-designer-fix
 description: >-
-  Run a full Super-Designer v0.4.1 review (FE code + trap-free audit_ui.py + live
-  Chrome & Microsoft Edge Depth-2 4x CPU benchmark), fix every root cause (Edge
-  FPS drops, clipped mobile tables/Comboboxes, Escape leaks, overlap, overflow,
-  touch targets, QA chrome), rebuild, and re-verify until PASS. Use for
+  Repair an existing interface with Super-Designer v0.4.2: broken tasks, engineering defects,
+  leaked test controls and contradictions, without changing the design direction. Use for
   /super-designer-fix or "sd fix".
 ---
 
 # /super-designer-fix `<dir> [url]`
 
-Closed-loop root-cause repair and dual-engine Depth-2 re-verification.
+Fix repairs what is there. If the review says the design itself is generic, tell the user that `/super-designer-renew` is the right command; do not disguise it as a fix.
 
 ## Procedure
-1. Read `../super-designer/SKILL.md`, `../super-designer/references/craft-and-motion.md`, and `../super-designer/references/verify-and-fix.md`.
-2. Run static `python ../super-designer/scripts/audit_ui.py <dir>`, inspect affected FE code, and run live `python ../super-designer/scripts/benchmark_ui.py` (Chrome + Microsoft Edge, `1440×900` & `375×812`, `4x CPU`, Depth-2 all tabs — auto-serving `dist/` briefly if no URL was provided).
-3. Fix every reported `ERROR`, `FAIL`, and visual defect at the root cause (shared primitives first): clipped/non-portaled `Combobox`es, nested `Escape` dismissal, Edge DirectComposition blur/reflow jank, clipped mobile tables, `<44×44px` controls, `<16px` inputs, chart collisions, overlaps, and leaked QA/`(Mock)` chrome.
-4. Rebuild (`npm run build`), re-run `audit_ui.py` and `benchmark_ui.py` on Chrome + Edge, visually confirm fixed screenshots, and repeat until `0 ERROR / 0 WARN` and `0 FAIL`.
+1. Read `../super-designer/references/verify-and-fix.md` and sections 3 to 6 of `../super-designer/references/craft-and-motion.md`.
+2. Walk 3 real tasks first and write down every step where nothing visible happened, where the page forgot something, or where words were wrong. These come before any number.
+3. `sd audit <dir>` and `sd verify <dir> <url>`.
+4. Fix at the root, shared components first. Before removing an effect to satisfy a check, try another way to build it.
+5. Rebuild, walk the same tasks again, rerun the checks, and compare new screenshots with the old ones so nothing else moved.
 
 ## Output
-Return a structured ledger with **Issue · Root Cause · Applied Fix · Verified Measured Result** plus post-fix Chrome vs Edge Depth-2 metrics.
+A table of **Issue · Root cause · Fix · Checked how**, tasks before and after, remaining findings, and what was not tested.

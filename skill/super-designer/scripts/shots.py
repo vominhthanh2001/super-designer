@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Evidence for the critic: what the page looks like and how it moves, without a word of explanation.
+
+  sd shots <url> --out critique/round-1 [--routes "/,/admin"] [--engine chrome|msedge]
+           [--use "type #name Ana | press Enter"] [--use "<another path>"]
+
+For every route it writes, on desktop (1440x900) and phone (375x812):
+  *-first.png   first screen after it has settled
+  *-full.png    the whole page, scrolled through first so late content has appeared
+  *-masked.png  first screen with pictures blurred and words greyed out (the structure alone)
+  *-motion.png  three strips of frames: loading, at rest, scrolling
+  *-use.png     with --use: a frame after every step, then eight frames of what follows
+  *-use-full.png the whole page after those steps, to see how far the action reaches
+Steps for --use are separated by " | ": click <css>, type <css> <text>, press <key>, hover <css>,
+drag <css> <pixels right>, wait <ms>. Needs only Playwright."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import re
+import sys
+import tempfile
+from html import escape
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import benchmark_core  # noqa: E402
+
+VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
+LOAD_MS = [0, 120, 260, 450, 700, 1000, 1400, 2000]
+REST_STEP_MS, REST_FRAMES, SCROLL_FRAMES = 450, 8, 8
+
+MASK_JS = r"""() => {
+  const st = document.createElement('style');
+  st.textContent = `img,video,picture,canvas,iframe{filter:blur(26px) grayscale(1) contrast(.6)!important}
+    svg text,svg image{opacity:0!important} .__sdw{background:currentColor;opacity:.32;border-radius:.18em;color:inherit}
+    .__sdw>i{visibility:hidden;font-style:inherit}`;
+  document.head.append(st);
+  for (const el of document.querySelectorAll('*'))
+    if (/url\(/.test(getComputedStyle(el).backgroundImage)) el.style.setProperty('filter', 'blur(20px) grayscale(1)', 'important');
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    if (!n.textContent.trim() || !n.parentElement || n.parentElement.closest('script,style,svg,noscript,option')) continue;
+    const s = document.createElement('span'), i = document.createElement('i');
+    s.className = '__sdw'; i.textContent = n.textContent; n.replaceWith(s); s.append(i);
+  }
+  for (const i of document.querySelectorAll('input,textarea')) { i.value = ''; i.placeholder = ''; }
+}"""
+
+
+def _strip(browser, rows: list[tuple[str, list[bytes]]], out: Path, frame_w: int, per_row: int = 8) -> None:
+    """Lay frames out as labelled rows and photograph the sheet (no image library needed)."""
+    html = ["<meta charset=utf-8><style>body{margin:0;background:#fff;font:600 15px system-ui,sans-serif;color:#111;padding:14px;width:max-content}"
+            "h3{font-size:15px;margin:10px 0 6px}.r{display:flex;flex-wrap:wrap;gap:6px;width:"
+            f"{(frame_w + 8) * per_row}px}}"
+            "figure{margin:0}img{display:block;border:1px solid #bbb;width:"
+            f"{frame_w}px}}figcaption{{font:12px system-ui;color:#555}}</style>"]
+    for title, frames in rows:
+        html.append(f"<h3>{escape(title)}</h3><div class=r>")
+        for i, raw in enumerate(frames):
+            html.append(f"<figure><img src='data:image/jpeg;base64,{base64.b64encode(raw).decode()}'><figcaption>{i + 1}</figcaption></figure>")
+        html.append("</div>")
+    page = browser.new_page(viewport={"width": 1200, "height": 800})
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as fh:
+        fh.write("".join(html))
+    page.goto(Path(fh.name).as_uri())
+    page.locator("body").screenshot(path=str(out))
+    page.close()
+    Path(fh.name).unlink(missing_ok=True)
+
+
+def _step(page, step: str) -> None:
+    verb, _, rest = step.strip().partition(" ")
+    if verb == "click":
+        page.click(rest)
+    elif verb == "hover":
+        page.hover(rest)
+    elif verb == "type":
+        sel, _, text = rest.partition(" ")
+        page.click(sel)
+        page.keyboard.press("End")  # a click lands in the middle of what is already there
+        page.keyboard.type(text, delay=35)
+    elif verb == "press":
+        page.keyboard.press(rest)
+    elif verb == "wait":
+        page.wait_for_timeout(int(rest))
+    elif verb == "drag":
+        sel, _, dx = rest.rpartition(" ")
+        page.locator(sel).scroll_into_view_if_needed()
+        b = page.locator(sel).bounding_box()
+        page.mouse.move(b["x"] + 6, b["y"] + b["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(b["x"] + 6 + float(dx), b["y"] + b["height"] / 2, steps=12)
+        page.mouse.up()
+    else:
+        raise ValueError(f"Unknown step '{verb}' in --use")
+
+
+def _frame(page) -> bytes:
+    return page.screenshot(type="jpeg", quality=62, animations="allow", scale="css")
+
+
+def _full_page(page, h: int, path: Path) -> None:
+    """The whole page in one picture, after a slow pass down so that late content has appeared."""
+    height = page.evaluate("document.documentElement.scrollHeight")
+    for y in range(0, min(height, 30000), h):
+        page.evaluate("y => window.scrollTo({top: y, behavior: 'instant'})", y)
+        page.wait_for_timeout(140)
+    page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    page.wait_for_timeout(500)
+    # A bar fixed to the bottom would be painted across the middle of the long picture
+    page.evaluate("""() => { for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), r = e.getBoundingClientRect();
+        if (s.position === 'fixed' && r.top > innerHeight / 2) { e.dataset.sdHidden = e.style.visibility || ' '; e.style.visibility = 'hidden'; } } }""")
+    page.screenshot(path=str(path), full_page=True)
+    page.evaluate("() => document.querySelectorAll('[data-sd-hidden]').forEach((e) => { e.style.visibility = e.dataset.sdHidden.trim(); delete e.dataset.sdHidden; })")
+
+
+def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = None) -> list[Path]:
+    from playwright.sync_api import sync_playwright
+
+    out.mkdir(parents=True, exist_ok=True)
+    made: list[Path] = []
+    with sync_playwright() as p:
+        exe = benchmark_core.find_browser_executable(engine)
+        browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+        for url in urls:
+            slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(url).path.lower()).strip("-") or "home"
+            for vp, (w, h) in VIEWPORTS.items():
+                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone")
+                page = ctx.new_page()
+                name = out / f"{slug}-{vp}"
+
+                page.goto(url, wait_until="commit", timeout=30000)
+                page.wait_for_selector("body", state="attached", timeout=15000)
+                loading, t0 = [], page.evaluate("performance.now()")
+                for ms in LOAD_MS:
+                    wait = ms - (page.evaluate("performance.now()") - t0)
+                    if wait > 0:
+                        page.wait_for_timeout(wait)
+                    loading.append(_frame(page))
+                try:
+                    page.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(700)
+                page.screenshot(path=f"{name}-first.png")
+                rest = []
+                for _ in range(REST_FRAMES):
+                    rest.append(_frame(page))
+                    page.wait_for_timeout(REST_STEP_MS)
+
+                page.mouse.move(w // 2, h // 2)
+                height = page.evaluate("document.documentElement.scrollHeight")
+                scrolling, step = [], max(120, min(h * 0.8, (height - h) / max(1, SCROLL_FRAMES - 1)))
+                for _ in range(SCROLL_FRAMES):
+                    scrolling.append(_frame(page))
+                    page.mouse.wheel(0, step)
+                    page.wait_for_timeout(260)
+                _full_page(page, h, Path(f"{name}-full.png"))
+                page.evaluate(MASK_JS)
+                page.wait_for_timeout(150)
+                page.screenshot(path=f"{name}-masked.png")
+                _strip(browser, [
+                    (f"Loading (ms: {', '.join(map(str, LOAD_MS))})", loading),
+                    (f"At rest, nobody touching it (every {REST_STEP_MS} ms or a little more)", rest),
+                    ("Scrolling down", scrolling),
+                ], Path(f"{name}-motion.png"), 340 if vp == "desktop" else 170)
+                made += [Path(f"{name}-{k}.png") for k in ("first", "masked", "motion", "full")]
+                for n, use in enumerate(uses or [], 1):
+                    tag = "use" if n == 1 else f"use-{n}"
+                    page.goto(url, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(2200)
+                    steps, after = [_frame(page)], []
+                    for s in use.split(" | "):
+                        try:
+                            _step(page, s)
+                        except Exception as exc:
+                            raise SystemExit(f"Step failed on {vp}: '{s}' ({str(exc).splitlines()[0]})") from exc
+                        steps.append(_frame(page))
+                    for ms in (120, 200, 300, 400, 600, 900, 1400, 2200):
+                        page.wait_for_timeout(ms)
+                        after.append(_frame(page))
+                    _strip(browser, [(f"Before, then after each step: {use}", steps), ("What follows, nobody touching it", after)],
+                           Path(f"{name}-{tag}.png"), *((640, 3) if vp == "desktop" else (260, 6)))
+                    _full_page(page, h, Path(f"{name}-{tag}-full.png"))
+                    made += [Path(f"{name}-{tag}.png"), Path(f"{name}-{tag}-full.png")]
+                ctx.close()
+        browser.close()
+    return made
+
+
+def run_self_test() -> None:
+    html = ("<!doctype html><meta name=viewport content='width=device-width'><style>@keyframes s{to{transform:translateX(200px)}}"
+            "b{display:block;width:40px;height:40px;background:red;animation:s 2s linear infinite}</style><h1>Tide</h1><p>Row for now</p><b></b>")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "index.html"
+        src.write_text(html, encoding="utf-8")
+        made = capture([src.as_uri()], Path(tmp) / "out", "chrome", ["click h1 | wait 50", "press End"])
+        assert len(made) == 16 and all(m.stat().st_size > 800 for m in made), made
+    print("SELF-TEST PASSED: shots.py (first, masked, motion, full, use on desktop and phone).")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Screenshots and motion strips for an independent critic")
+    ap.add_argument("url", nargs="?")
+    ap.add_argument("--out", default="critique/round-1")
+    ap.add_argument("--routes", default="")
+    ap.add_argument("--engine", default="chrome")
+    ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.png)')
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args()
+    if a.self_test:
+        run_self_test()
+        return 0
+    if not a.url:
+        ap.error("Give a URL (or --self-test)")
+    urls = [urljoin(a.url, r.strip()) for r in a.routes.split(",") if r.strip()] or [a.url]
+    for m in capture(urls, Path(a.out), a.engine, a.use):
+        print(m)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

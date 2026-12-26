@@ -1,12 +1,27 @@
-# Super-Designer v0.4.1 (简体中文)
+# Super-Designer v0.4.2 (简体中文)
 
-> **语言：** **🇨🇳 中文** ([评测](./review.md)) · [🇬🇧 English](../en/README.md) ([Review](../en/review.md)) · [🇻🇳 Tiếng Việt](../vi/README.md) ([Review](../vi/review.md)) · [📊 基准报告](../benchmarks/v0.3.0-vs-v0.4.0.md) · [仓库主页](../../README.md)
+> **语言：** **🇨🇳 中文** · [🇬🇧 English](../en/README.md) · [🇻🇳 Tiếng Việt](../vi/README.md) · [仓库主页](../../README.md)
 
-面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的超轻量 UI/UX 设计技能（仅 **3.5K tokens**，较 `v0.3.0` 精简 **93%**）与 **Chrome + Edge Depth-2 多路由/多标签页** 实测校验套件。
+面向 **Claude Code**、**OpenAI Codex** 与 **Google Gemini / Antigravity** 的设计技能。它要求 AI 先研究题材再动手，先画出结构不同的方案而不是换配色，然后交给一个只看屏幕的独立评审。工程检查放在最后。
 
-![Super-Designer v0.3.0 与 v0.4.0 实测对比图](../media/benchmark-v03-vs-v04.png)
+一个页面可以没有任何缺陷，却让人过目即忘。到 v0.4.1 为止，本仓库只擅长测量缺陷；它自己的两个示例，一家餐厅和一本建筑杂志，在六项视觉习惯中竟有五项相同。v0.4.2 改变了评判的内容和顺序。
 
-*完整分项目数据：[v0.3.0 vs v0.4.0 实测基准](../benchmarks/v0.3.0-vs-v0.4.0.md) · [高清演示视频](https://github.com/vominhthanh2001/super-designer/releases/download/v0.3.0/super-designer-review.mp4)*
+## 工作方式
+
+1. **研究题材。** 选定题材的哪个版本，列出 20 件只属于那个世界的事物并注明来源，确定要在屏幕上兑现的承诺。
+2. **三个方向。** 结构必须不同。换上别的行业品牌仍然成立的方向就是模板，舍弃。
+3. **先做**最会被记住的部分。
+4. **评审。** 新的 AI 会话只拿到截图、去掉文字的版本、动态帧条和实际操作帧条，指出缺了什么。第一轮永远不通过。
+5. **返工**，直到连续两位新评审都找不到重要缺失，最多 5 轮。
+6. **验证。** 先完整走完 3 个真实任务，再用 Chrome 和 Edge 测量。
+
+## 一次试运行
+
+输入只有一句话：*“为河内的一场 24 小时 CTF 比赛做一个黑客风格的网站”*。这个页面的报名框模拟了一个 16 字节的缓冲区：队名过长会覆盖返回地址，页面随之崩溃，而这次崩溃直接交出第一面旗帜。
+
+![试运行页面：静止时、队名溢出后，以及手机端](../media/trial-ctf.jpg)
+
+五个不同的 AI 会话只看截图进行评审。前三个要求返工，最后两个连续认为没有重要缺失。 构建者遗漏而被评审发现的问题：没有提交旗帜的地方，没有题目面板，没有日程，比赛日期落在周日和周一，排行榜与解题数互相矛盾。最终结果：桌面与手机均为 60 FPS（Chrome，CPU 降速 4 倍），0 错误，0 警告。这只是一个题材的一次尝试；它说明循环如何运作，并不证明每次都更好。
 
 ## 快速上手
 
@@ -25,31 +40,28 @@ bash ./install.sh --verify
 ```
 
 ```text
-# 在 IDE / AI 对话框中（Claude Code · Codex · Gemini · Antigravity）
-/super-designer-build 现代男士理发店在线预约网页
-/super-designer-renew ./my-app
-/super-designer-review ./my-app
-/super-designer-fix ./my-app
+# 在 AI 对话框中
+/super-designer-build 摩托车修理店网站
+/super-designer-critique http://127.0.0.1:5173/
 ```
 
 ```bash
-# 在终端中（双引擎实测需 `pip install playwright`）
-sd verify ./my-app http://127.0.0.1:5173/
-sd verify ./my-app http://127.0.0.1:3000/ --routes /,/admin
-sd help
+# 终端（需要：pip install playwright）
+sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
+sd fingerprint check http://127.0.0.1:5173/
+sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
 ```
 
-## 核心指令
+## 指令
 
-| IDE 指令 | 执行内容 |
+| 指令 | 作用 |
 |---|---|
-| `/super-designer-build <需求>` | 五轴原创设计 → 空间 GPU 动效 → 静态审计 → Chrome + Edge Depth-2 深度实测 |
-| `/super-designer-renew <目录>` | 保留品牌基因焕新旧项目：全宽布局、空间因果反馈、Portal 下拉防裁切与移动端无损卡片 |
-| `/super-designer-review <目录> [URL]` | *（只读）* 前端代码审查 + 静态审计 + Chrome/Edge 深度基准 → `/100` 评分与根因报告 |
-| `/super-designer-fix <目录> [URL]` | 根治 Edge 掉帧、移动端裁切表格/下拉、Escape 泄漏与小触控目标并复测至通过 |
+| `/super-designer-build <需求>` | 研究题材、三个方向、构建、评审循环、验证 |
+| `/super-designer-renew <目录>` | 为已有产品重做结构；保留事实与功能 |
+| `/super-designer-critique <URL>` | 只看图片的独立评审，请在新会话中运行 |
+| `/super-designer-review <目录> [URL]` | 只读：先设计，再真实任务，最后工程 |
+| `/super-designer-fix <目录> [URL]` | 修复卡住的任务与缺陷，不改变设计方向 |
 
-## 10 个焕新示例项目（`v0.4.0`）
+## 示例
 
-![Super-Designer v0.4.0 — 10 个焕新项目全景](../media/00-showcase-collage.png)
-
-👉 **[查看 10 项目评测](./review.md)** · 本地运行 `python serve_all.py`。
+10 个示例由 v0.4.0 及更早版本构建，尚未重做。它们展示了干净的工程，也展示了 v0.4.2 想要终结的千篇一律。[v0.4 评测](./review.md) · [v0.3 至 v0.4 基准](../benchmarks/v0.3.0-vs-v0.4.0.md) · 运行 `python serve_all.py`。

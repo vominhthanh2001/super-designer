@@ -1,7 +1,10 @@
-# Super-Designer v0.4.1 Adapter for Claude Code (`CLAUDE.md`)
+# Super-Designer v0.4.2 adapter for Claude Code (`CLAUDE.md`)
 
-For every UI, frontend, dashboard, PWA, iOS, or Android task:
-1. Load `super-designer` (`~/.claude/skills/super-designer/SKILL.md`) plus its 2 references (`craft-and-motion.md`, `verify-and-fix.md`) — ~3.5K tokens total.
-2. Answer the **5-Axis Creative Compass** (Material & Brand Soul, Color Chemistry, Typography Tension, Desktop Viewport Ownership, One Living Signature Moment) and pick a style-matched GPU motion archetype (*Editorial Glide*, *Mechanical Snap*, or *Tactile Instrument*).
-3. Enforce Action-to-Target Spatial Causality (reachable scrolled receivers + GPU fly/pop feedback), Portal `Combobox`es with `Escape` guards (zero raw `<select>`), lossless stacked mobile cards below `md`, bespoke brand mark + synced SVG favicon, authentic copy (zero QA chrome or `(Mock)` leaks), and `prefers-reduced-motion`.
-4. Verify before sign-off: `npm run build` -> `sd audit <dir>` (`0E/0W`) -> `sd verify <dir> <url>` (Google Chrome + Microsoft Edge, `4x CPU`, Depth-2 Desktop & Mobile tabs, `0 FAIL`) -> visual screenshot check.
+For every UI, frontend, dashboard, PWA, iOS or Android task:
+1. Load `super-designer` (`~/.claude/skills/super-designer/SKILL.md`). It sends you to its three references when you reach each step; do not load them all up front.
+2. **Study before code.** Write `design-brief.md`: which version of the subject, 20 things found only in that world with sources, the promise, three directions with different structures, the swap test, the choice.
+3. **Build the peak first**, then the rest.
+4. **Independent critic.** `sd shots <url> --out critique/round-1`, then `/super-designer-critique` in a subagent (Task tool), with the images and the user's one-sentence request and nothing else. Rework the top 3 missing things. Round 1 never passes; stop after two fresh passes in a row or 5 rounds.
+5. **Engineering last.** Walk 3 real tasks, then `sd fingerprint check <url>`, `npm run build`, `sd audit <dir>`, `sd verify <dir> <url>`.
+
+A clean audit is not a sign of good design. Never remove an effect only to make a report green.

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs the 5 lean Super-Designer skills (super-designer + super-designer-build/renew/
+  Installs the 6 Super-Designer skills (super-designer + super-designer-build/renew/critique/
   review/fix) for Claude Code, OpenAI Codex, Google Gemini / Antigravity, cleans up any
   deprecated sub-skills, and installs the `sd` terminal CLI shim into $HOME\.local\bin.
 #>
@@ -37,7 +37,7 @@ foreach ($a in $AgentRoots) {
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Path (Join-Path $s.FullName "*") -Destination $dest -Recurse -Force
     }
-    Write-Output "[OK] Installed $($SkillDirs.Count) skills (super-designer + build/renew/review/fix) -> $($a.Agent): $($a.Root)"
+    Write-Output "[OK] Installed $($SkillDirs.Count) skills (super-designer + build/renew/critique/review/fix) -> $($a.Agent): $($a.Root)"
 }
 
 # Install `sd` CLI shim into $HOME\.local\bin
@@ -57,4 +57,13 @@ if ($Verify) {
     if ($LASTEXITCODE -ne 0) { throw "benchmark_ui.py self-test failed" }
     python (Join-Path $ScriptsDir "sd.py") --self-test
     if ($LASTEXITCODE -ne 0) { throw "sd.py self-test failed" }
+    python (Join-Path $ScriptsDir "fingerprint.py") --self-test
+    if ($LASTEXITCODE -ne 0) { throw "fingerprint.py self-test failed" }
+    python -c "import importlib.util as u, sys; sys.exit(0 if u.find_spec('playwright') else 1)"
+    if ($LASTEXITCODE -eq 0) {
+        python (Join-Path $ScriptsDir "shots.py") --self-test
+        if ($LASTEXITCODE -ne 0) { throw "shots.py self-test failed" }
+    } else {
+        Write-Output "[SKIP] shots.py needs Playwright: pip install playwright"
+    }
 }

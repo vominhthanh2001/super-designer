@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.1 Static Audit (Trap-Free Real Engineering Invariants).
-Checks ONLY real engineering/UX defects with JSX-safe comment stripping, opsz allowlist,
-2-line 100vh fallback tolerance, and zero creative handcuffs."""
+"""Super-Designer v0.4.2 static audit: engineering defects only.
+ERROR and WARN fail the audit. NOTE is information: it names something to measure in the live
+benchmark and never fails a build. A clean result says nothing about the quality of the design."""
 
 from __future__ import annotations
 
@@ -27,9 +27,19 @@ REPAINT_PROP_RE = re.compile(
 )
 
 
+# Test panels and mock switches shipped to users. Phrases seen in real projects, English and Vietnamese.
+# This list can only catch wording it knows; Gate 3 (walking real tasks) is what finds the rest.
+QA_CHROME_RE = re.compile(
+    r"(Reset sample data|Reset mock|Simulate (?:offline|error|slow)|QA\s+simulator|Mock\s+(?:data\s+)?mode|data-qa-sim|"
+    r"Force (?:API )?error|"
+    r"Chế độ xem thử|Kiểm thử trạng thái|Bảng thử|Gây lỗi tải|Mạng chậm \(|Đưa dữ liệu về ban đầu|Công cụ dữ liệu nội bộ)",
+    re.I,
+)
+
+
 @dataclass
 class Finding:
-    severity: str  # ERROR | WARN
+    severity: str  # ERROR | WARN | NOTE
     rule_id: str
     file: str
     line: int
@@ -153,8 +163,9 @@ def audit_project(target_dir: Path) -> dict:
                 m_rep = REPAINT_PROP_RE.search(body)
                 if m_rep:
                     findings.append(Finding(
-                        "ERROR", "repaint-keyframe-animation", rel, _line_of(code, start_idx),
-                        f"Keyframe animates repaint/layout property '{m_rep.group(1)}'; use transform, opacity, or clip-path.",
+                        "NOTE", "repaint-keyframe-animation", rel, _line_of(code, start_idx),
+                        f"Keyframe animates '{m_rep.group(1)}', which repaints. Keep the effect if benchmark_ui.py holds its "
+                        "frame rate; otherwise rebuild it with transform, opacity or clip-path.",
                     ))
 
         # 6. Excessive blur radius (>12px including TW blur-lg=16px, blur-xl+, and blur-[13px+])
@@ -181,11 +192,7 @@ def audit_project(target_dir: Path) -> dict:
 
         # 8. Developer / QA chrome leaked into user UI
         if ext in {".tsx", ".jsx", ".vue", ".svelte"}:
-            m_qa = re.search(
-                r"(Reset sample data|Simulate offline|Chế độ xem thử|Kiểm thử trạng thái|QA\s+simulator|Mock\s+data\s+mode|data-qa-sim)",
-                code,
-                re.I,
-            )
+            m_qa = QA_CHROME_RE.search(code)
             if m_qa:
                 findings.append(Finding(
                     "ERROR", "developer-qa-chrome-in-header", rel, _line_of(code, m_qa.start()),
@@ -219,10 +226,12 @@ def audit_project(target_dir: Path) -> dict:
 
     errs = sum(1 for f in findings if f.severity == "ERROR")
     warns = sum(1 for f in findings if f.severity == "WARN")
+    notes = sum(1 for f in findings if f.severity == "NOTE")
     return {
         "files_scanned": len(files),
         "error_count": errs,
         "warn_count": warns,
+        "note_count": notes,
         "findings": [asdict(f) for f in findings],
     }
 
@@ -240,7 +249,7 @@ def run_self_test() -> None:
         (bad / "App.tsx").write_text(
             'const url = "https://example.com";\n'
             'export function App(){ return <div className="min-h-screen transition-all backdrop-blur-lg blur-[20px] overflow-y-auto backdrop-blur-md">'
-            '<select><option>A</option></select><button>Reset sample data</button>'
+            '<select><option>A</option></select><button>Reset sample data</button><button>Gây lỗi tải API</button>'
             '<p>John Doe</p></div>; }',
             encoding="utf-8",
         )
@@ -254,6 +263,16 @@ def run_self_test() -> None:
             "developer-qa-chrome-in-header", "uncanny-fake-placeholder-data", "missing-synced-svg-favicon",
         }
         assert expected.issubset(hit_ids), f"Missed rules: {expected - hit_ids}"
+        assert all(QA_CHROME_RE.search(t) for t in ("Bảng thử cục bộ", "Mạng chậm (900ms)", "Đưa dữ liệu về ban đầu"))
+        # A repainting keyframe alone is a NOTE and must not fail the audit
+        glow = Path(tmp) / "glow"
+        glow.mkdir()
+        (glow / "a.css").write_text(
+            "@keyframes glow { 50% { box-shadow: 0 0 24px #3f8; } }\n@media (prefers-reduced-motion: reduce) { * { animation: none; } }",
+            encoding="utf-8",
+        )
+        rep_glow = audit_project(glow)
+        assert (rep_glow["error_count"], rep_glow["warn_count"], rep_glow["note_count"]) == (0, 0, 1), rep_glow
 
         clean = Path(tmp) / "clean"
         clean.mkdir()
@@ -281,7 +300,7 @@ def run_self_test() -> None:
         )
         rep_clean = audit_project(clean)
         assert rep_clean["error_count"] == 0 and rep_clean["warn_count"] == 0, f"False positive: {rep_clean['findings']}"
-    print("SELF-TEST PASSED: Super-Designer v0.4.1 audit_ui.py (JSX-safe, 2-line 100vh, blur-lg/px, opsz allowlist, Next.js safe, 0 false positives).")
+    print("SELF-TEST PASSED: audit_ui.py v0.4.2 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
 
 
 def main() -> int:
@@ -299,9 +318,11 @@ def main() -> int:
     if as_json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
-        print(f"Super-Designer v0.4.1 Audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s)")
+        print(f"Super-Designer v0.4.2 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
         for f in rep["findings"]:
             print(f"  [{f['severity']}] {f['rule_id']} ({f['file']}:{f['line']}): {f['message']}")
+        if not rep["error_count"] and not rep["warn_count"]:
+            print("  Engineering only. Whether the page belongs to its subject is the critic's call (/super-designer-critique).")
     if rep["error_count"] > 0 or (not allow_warn and rep["warn_count"] > 0):
         return 1
     return 0

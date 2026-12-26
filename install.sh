@@ -34,7 +34,7 @@ for entry in "${AGENT_ROOTS[@]}"; do
     cp -R "${skill_dir}." "$dest/"
     count=$((count + 1))
   done
-  echo "[OK] Installed $count skills (super-designer + build/renew/review/fix) -> $agent: $root"
+  echo "[OK] Installed $count skills (super-designer + build/renew/critique/review/fix) -> $agent: $root"
 done
 
 # Install `sd` CLI shim into $HOME/.local/bin
@@ -53,4 +53,10 @@ if [[ "${1:-}" == "--verify" ]]; then
   python3 "$SCRIPTS_DIR/audit_ui.py" --self-test
   python3 "$SCRIPTS_DIR/benchmark_ui.py" --self-test
   python3 "$SCRIPTS_DIR/sd.py" --self-test
+  python3 "$SCRIPTS_DIR/fingerprint.py" --self-test
+  if python3 -c "import playwright" 2>/dev/null; then
+    python3 "$SCRIPTS_DIR/shots.py" --self-test
+  else
+    echo "[SKIP] shots.py needs Playwright: pip install playwright"
+  fi
 fi
