@@ -1,19 +1,21 @@
-# Super-Designer v0.4.2 (Tiếng Việt)
+# Super-Designer v0.4.3 (Tiếng Việt)
 
 > **Ngôn ngữ:** **🇻🇳 Tiếng Việt** · [🇬🇧 English](../en/README.md) · [🇨🇳 中文](../zh/README.md) · [Trang gốc](../../README.md)
 
 Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI tìm hiểu đề tài trước khi vẽ, phác nhiều bố cục khác hẳn nhau chứ không chỉ đổi màu, rồi để một phiên AI khác chỉ nhìn màn hình mà chấm. Kiểm tra kỹ thuật đứng cuối cùng.
 
-Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm và thứ tự chấm.
+Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm. Bản 0.4.3 thôi gom luật cho từng lỗi: nó bắt trang tự lộ ra mình làm gì, đòi bằng chứng trước khi báo xong, và để máy của bạn tự nhớ những gì từng lọt lưới.
 
 ## Cách hoạt động
 
 1. **Đào đề tài.** Chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn, và lời hứa phải hiện ra trên màn hình.
 2. **Ba hướng.** Khác nhau về cấu trúc. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
 3. **Dựng** phần người ta sẽ nhớ trước tiên.
-4. **Chấm.** Một phiên AI mới nhận ảnh chụp, bản che hết chữ, dải khung hình chuyển động và dải thao tác thật, rồi nói còn thiếu gì. Vòng 1 không bao giờ đạt.
-5. **Sửa** đến khi hai người chấm mới liên tiếp không thấy thiếu gì quan trọng, tối đa 5 vòng.
-6. **Kiểm tra.** Làm trọn 3 việc thật từ đầu đến cuối, rồi mới đo trên Chrome và Edge.
+4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái trên máy tính và điện thoại rồi ghi lại trang trả lời gì.
+5. **Chấm.** Một phiên AI mới nhận ảnh chụp, bản che hết chữ, dải khung hình chuyển động và bản ghi đó, rồi nói còn thiếu gì và trang nuốt lời ở đâu. Vòng 1 không bao giờ đạt.
+6. **Sửa** đến khi hai người chấm mới liên tiếp không thấy thiếu gì quan trọng, tối đa 5 vòng.
+7. **Kiểm tra.** Làm trọn 3 việc thật của từng loại người dùng, theo dõi thứ đi qua lại giữa họ, rồi mới đo trên Chrome và Edge.
+8. **Chứng minh và ghi nhớ.** `sd gate` liệt kê những gì còn thiếu trước khi được nói "xong". `sd lesson` giữ các loại lỗi ngay trên máy bạn, mọi dự án sau đều đọc, không cần chờ bản mới.
 
 ## Một lần chạy thử
 
@@ -48,8 +50,10 @@ bash ./install.sh --verify
 ```bash
 # Terminal (cần: pip install playwright)
 sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
-sd fingerprint check http://127.0.0.1:5173/
+sd probe http://127.0.0.1:5173/ --routes /,/admin
+sd fingerprint check http://127.0.0.1:5173/ --name my-app
 sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
+sd gate ./my-app
 ```
 
 ## Lệnh
@@ -64,4 +68,4 @@ sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
 
 ## Trang mẫu
 
-10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà bản 0.4.2 muốn chấm dứt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.
+10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà các bản sau muốn chấm dứt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.

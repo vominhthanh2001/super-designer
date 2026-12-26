@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.2 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
+"""Super-Designer v0.4.3 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
 Combines Google Chrome + Microsoft Edge (4x CPU) FPS & layout stress with trap-free live checks:
   1. Depth-2 BFS tab & same-origin multi-route <a href> crawl (top-level tabs, sidebar/drawer <Link>s,
      explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (375x812).
@@ -725,11 +725,11 @@ def run_self_test() -> None:
     benchmark_core.run_self_test()
     audit_ui.run_self_test()
     assert json.dumps("Đi chợ", ensure_ascii=False) == '"Đi chợ"'
-    print("SELF-TEST PASSED: benchmark_ui.py v0.4.2 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
+    print("SELF-TEST PASSED: benchmark_ui.py v0.4.3 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Super-Designer v0.4.2 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
+    parser = argparse.ArgumentParser(description="Super-Designer v0.4.3 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")

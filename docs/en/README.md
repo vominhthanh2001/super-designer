@@ -1,19 +1,21 @@
-# Super-Designer v0.4.2 (English)
+# Super-Designer v0.4.3 (English)
 
 > **Language:** **🇬🇧 English** · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 中文](../zh/README.md) · [Repo root](../../README.md)
 
 A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. It makes the AI study a subject before drawing it, sketch structures instead of colourways, and face an independent critic who sees only the screen. Engineering checks come last.
 
-A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changes what gets judged, and in what order.
+A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changed what gets judged. v0.4.3 stops collecting rules for single mistakes: it makes the page show what it does, asks for proof before "done", and lets your computer remember what slipped through.
 
 ## How it works
 
 1. **Study.** Which version of the subject, 20 things found only in that world with sources, the promise to be shown on screen.
 2. **Direct.** Three directions with different structures. Any that still works with another trade's brand on it is a template and is dropped.
 3. **Build** the part people will remember first.
-4. **Critique.** A fresh AI session gets screenshots, a wordless version, motion strips and a strip of someone using the page. It names what is missing. Round 1 never passes.
-5. **Rework** until two fresh critics in a row find nothing important, or 5 rounds.
-6. **Verify.** Three real tasks end to end, then Chrome and Edge.
+4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it on desktop and phone and writes down what the page answers.
+5. **Critique.** A fresh AI session gets screenshots, a wordless version, motion strips and that record. It names what is missing and which promises the page breaks. Round 1 never passes.
+6. **Rework** until two fresh critics in a row find nothing important, or 5 rounds.
+7. **Verify.** Three real tasks for every kind of person, what travels between them, then Chrome and Edge.
+8. **Prove and remember.** `sd gate` lists what is still missing before anyone may say "done". `sd lesson` keeps kinds of mistakes on your computer and every later project reads them, without a new release.
 
 ## A trial run
 
@@ -48,8 +50,10 @@ bash ./install.sh --verify
 ```bash
 # Terminal (needs: pip install playwright)
 sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
-sd fingerprint check http://127.0.0.1:5173/
+sd probe http://127.0.0.1:5173/ --routes /,/admin
+sd fingerprint check http://127.0.0.1:5173/ --name my-app
 sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
+sd gate ./my-app
 ```
 
 ## Commands
@@ -64,4 +68,4 @@ sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
 
 ## Showcases
 
-The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness v0.4.2 is meant to end. [Review of v0.4](./review.md) · [Benchmark v0.3 to v0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.
+The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness later versions are meant to end. [Review of v0.4](./review.md) · [Benchmark v0.3 to v0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.

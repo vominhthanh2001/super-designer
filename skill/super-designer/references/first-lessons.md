@@ -1,0 +1,16 @@
+# Questions from earlier projects
+
+Shipped with the skill. Each is a kind of mistake that got past every check once. `sd lesson list` prints these together with the ones this computer learned.
+
+1. Did the page choose, add or charge anything before the visitor did?
+2. Does the one thing people will remember still work on a phone, under a thumb, with its words readable?
+3. Does any answer jump further than the page's own advice says it should?
+4. Do most sections open the same way although they do different jobs?
+5. Does every ruler, meter and chart put its labels where their values are?
+6. Do counts, rankings, logs and stock agree with each other on every screen, and after a reload?
+7. Does the thing the page is about behave like itself, or is it a picture with buttons on it?
+8. Does the next step already know what the person just said, or does it ask again?
+9. Is every date a real day of the week, and is every total the sum of what is shown?
+10. Is the admin area a workplace for this trade, or the same dashboard as everywhere?
+11. When something changes on one side, does the other side see it?
+12. Does the ordinary path, the one most people take, get the same care as the impressive one?

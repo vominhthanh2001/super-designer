@@ -2,7 +2,10 @@
 """Super-Designer CLI (`sd`): one entry for the scripts next to this file.
 
   sd shots <url> [--out DIR] [--routes /,/admin] [--use "type #name Ana | press Enter"]
-  sd fingerprint check|save|list|forget ...
+  sd probe <url> [--routes /,/admin] [--out critique/probe]
+  sd fingerprint claim|check|save|list|forget ...
+  sd gate <project-dir>
+  sd lesson list|add|drop
   sd audit <project-dir> [--json]
   sd bench <url...> [--routes ...] [--engines chrome,msedge] [--viewports desktop,mobile]
   sd verify <project-dir> <url> [--routes ...]
@@ -11,6 +14,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,21 +24,30 @@ AUDIT = SCRIPTS_DIR / "audit_ui.py"
 BENCH = SCRIPTS_DIR / "benchmark_ui.py"
 SHOTS = SCRIPTS_DIR / "shots.py"
 FINGERPRINT = SCRIPTS_DIR / "fingerprint.py"
+PROBE = SCRIPTS_DIR / "probe.py"
+EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle"}
 
-HELP_TEXT = """Super-Designer v0.4.2 CLI (sd)
+HELP_TEXT = """Super-Designer v0.4.3 CLI (sd)
 ------------------------------
+Before building
+  sd lesson list                              Questions that earlier projects taught this computer
+  sd fingerprint claim --name shop --type "A,B" --ground "#.." --accent "#.."   Is this look still free?
+
 See (before judging)
+  sd probe <url> --routes /,/admin            Press everything on desktop and phone, write down what happens
   sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
            --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
-  sd fingerprint check <url>                  Is this page a sibling of an earlier project?
-  sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
+  sd fingerprint check <url> --name <project> Sibling of an earlier page? Same section opening again and again?
 
 Check (after the critic is done)
   sd audit <dir>                              Static engineering audit
   sd bench <url...> [--routes ...]            Live Chrome + Edge run at 4x CPU
   sd verify <dir> <url> [--routes ...]        Both
+  sd gate <dir>                               What is still missing before this may be called finished
+  sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
+  sd lesson add "<question?>" --from "<project>"   Teach this computer a kind of mistake
 
 In your AI chat (Claude Code, Codex, Gemini / Antigravity)
   /super-designer-build <idea>                Study, three directions, build, critic loop, verify
@@ -79,6 +92,10 @@ def build_command(argv: list[str]) -> list[str]:
         return [sys.executable, str(SHOTS), *rest]
     if cmd == "fingerprint":
         return [sys.executable, str(FINGERPRINT), *rest]
+    if cmd == "probe":
+        return [sys.executable, str(PROBE), *rest]
+    if cmd in ("gate", "lesson"):
+        return [sys.executable, str(EVIDENCE), cmd, *rest]
     if cmd in ("audit", "check"):
         if not rest:
             raise ValueError("Missing directory path: sd audit <project-dir>")
@@ -114,6 +131,25 @@ def build_command(argv: list[str]) -> list[str]:
     raise ValueError(f"Unknown CLI command: '{cmd}'. Run `sd help` to see CLI & IDE commands.")
 
 
+def keep_proof(argv: list[str], code: int) -> None:
+    """Leave a record for `sd gate`: which source this result belongs to."""
+    import evidence
+
+    cmd, rest = argv[0].lower(), argv[1:]
+    where = None
+    if cmd == "verify":
+        urls, dirs, _ = _split_args(rest)
+        where = Path(dirs[0]) if dirs and urls else None
+    elif cmd == "probe" and "--self-test" not in rest:
+        where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path.cwd()
+    elif cmd == "fingerprint" and rest[:1] == ["check"]:
+        where = Path.cwd()
+    root = where and evidence.find_project(where.resolve())
+    if root:
+        i = rest.index("--routes") + 1 if "--routes" in rest[:-1] else 0
+        evidence.record(root, cmd, code == 0, rest[i] if i else "/")
+
+
 def run_self_test() -> None:
     assert build_command(["audit", "./app"])[1:] == [str(AUDIT), "./app"]
     b = build_command(["bench", "http://127.0.0.1:4201/", "--routes", "/,/admin"])
@@ -124,9 +160,11 @@ def run_self_test() -> None:
     assert v[v.index("--engines") + 1] == "chrome"
     assert build_command(["shots", "http://x/", "--out", "o"]) == [sys.executable, str(SHOTS), "http://x/", "--out", "o"]
     assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
+    assert build_command(["probe", "http://x/"])[1:] == [str(PROBE), "http://x/"]
+    assert build_command(["gate", "."])[1:] == [str(EVIDENCE), "gate", "."]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
-    print("SELF-TEST PASSED: sd CLI dispatcher (shots / fingerprint / audit / bench / verify) verified.")
+    print("SELF-TEST PASSED: sd CLI dispatcher (shots / probe / fingerprint / audit / bench / verify / gate / lesson) verified.")
 
 
 def main() -> int:
@@ -141,7 +179,9 @@ def main() -> int:
     if not cmd:
         print(HELP_TEXT)
         return 0
-    return subprocess.run(cmd).returncode
+    code = subprocess.run(cmd, env={"PYTHONIOENCODING": "utf-8", **os.environ}).returncode  # Vietnamese survives a Windows pipe
+    keep_proof(sys.argv[1:], code)
+    return code
 
 
 if __name__ == "__main__":
