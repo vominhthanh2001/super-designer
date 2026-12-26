@@ -119,7 +119,7 @@ def _full_page(page, h: int, path: Path) -> None:
     page.evaluate("() => document.querySelectorAll('[data-sd-hidden]').forEach((e) => { e.style.visibility = e.dataset.sdHidden.trim(); delete e.dataset.sdHidden; })")
 
 
-def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = None) -> list[Path]:
+def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = None, first: str = "", door: str = "") -> list[Path]:
     from playwright.sync_api import sync_playwright
 
     out.mkdir(parents=True, exist_ok=True)
@@ -127,10 +127,21 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
     with sync_playwright() as p:
         exe = benchmark_core.find_browser_executable(engine)
         browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+        state = None
+        if first:  # get past a sign-in once, then keep what the site stored
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            page = ctx.new_page()
+            page.goto(door or urls[-1], wait_until="load", timeout=30000)
+            page.wait_for_timeout(700)
+            for s in first.split(" | "):
+                _step(page, s)
+            page.wait_for_timeout(600)
+            state = ctx.storage_state()
+            ctx.close()
         for url in urls:
             slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(url).path.lower()).strip("-") or "home"
             for vp, (w, h) in VIEWPORTS.items():
-                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone")
+                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone", storage_state=state)
                 page = ctx.new_page()
                 name = out / f"{slug}-{vp}"
 
@@ -211,15 +222,19 @@ def main() -> int:
     ap.add_argument("--routes", default="")
     ap.add_argument("--engine", default="chrome")
     ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.png)')
+    ap.add_argument("--first", default="", help="Steps to get past a sign-in, done once at --door before any picture")
+    ap.add_argument("--door", default="", help="Route where --first happens (default: the last of --routes)")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):  # Vietnamese names survive a Windows pipe
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if a.self_test:
         run_self_test()
         return 0
     if not a.url:
         ap.error("Give a URL (or --self-test)")
     urls = [urljoin(a.url, r.strip()) for r in a.routes.split(",") if r.strip()] or [a.url]
-    for m in capture(urls, Path(a.out), a.engine, a.use):
+    for m in capture(urls, Path(a.out), a.engine, a.use, a.first, urljoin(a.url, a.door) if a.door else ""):
         print(m)
     return 0
 

@@ -3,27 +3,32 @@ name: super-designer
 description: >-
   Designs and builds interfaces that belong to their subject. Studies the subject first,
   sketches directions with different structures, builds one, then loops with an independent
-  critic who only sees the screen, and checks engineering last. For web, desktop and mobile
-  UI in Claude Code, OpenAI Codex and Google Gemini / Antigravity.
+  critic who only sees the screen, presses everything on the page, and proves it before saying
+  done. For web, desktop and mobile UI in Claude Code, OpenAI Codex and Google Gemini /
+  Antigravity.
 ---
 
-# Super-Designer v0.4.2
+# Super-Designer v0.4.3
 
 A page can have zero defects and still be forgettable. Work in this order: make it belong to its subject, then make it correct. No step below hands you a colour, a font, a grid or a motion style. If you catch yourself reaching for one you used last time, that is the signal to go back to the subject.
 
 ## Read when you get there
+- `sd lesson list` first: questions this computer learned from earlier projects.
 - [references/subject-study.md](./references/subject-study.md) before any code.
 - [references/craft-and-motion.md](./references/craft-and-motion.md) while building.
 - [references/verify-and-fix.md](./references/verify-and-fix.md) after the critic is done.
+- [references/many-hands.md](./references/many-hands.md) when several agents or several projects run at once.
 
 ## The loop
-1. **Study.** Write `design-brief.md` following `subject-study.md`: which version of the subject, 20 things found only in that world with where you saw them, the one promise.
-2. **Direct.** Sketch 3 directions that differ in structure, not in colour. Drop any that survives the swap test (put a brand from another trade on it; if it still works, it is a template). Choose one and write why.
-3. **Build** the chosen direction, peak first: the one part people will remember gets built before the header, the footer and the cards.
-4. **Critique.** Run `/super-designer-critique` in a fresh session or subagent that sees only screenshots and motion strips, never the brief, the code or your reasoning.
-5. **Rework** the top 3 things it says are missing, then critique again with another fresh session. Round 1 never passes. Stop when two fresh critics in a row name nothing important that is missing, or after 5 rounds; then hand the remaining list to the user instead of declaring success.
-6. **Verify.** Only now walk 3 real tasks end to end and run the engineering checks in `verify-and-fix.md`. If a check forces a visible change to the peak, critique once more.
-7. **Remember.** Save the page's fingerprint so the next project cannot quietly become this one.
+1. **Study.** Write `design-brief.md` following `subject-study.md`: which version of the subject, who uses it and for what, 20 things found only in that world with where you saw them, the one promise.
+2. **Direct.** Sketch 3 directions that differ in structure, not in colour. Drop any that survives the swap test (put a brand from another trade on it; if it still works, it is a template). Choose one and write why. `sd fingerprint claim` tells you whether its type and colours are still free.
+3. **Build** the chosen direction, peak first: the one part people will remember gets built before the header, the footer and the cards. Build it for the phone at the same time, in its own form.
+4. **Press everything.** `sd probe <url> --routes ...` before anyone judges. Fix the cause of each FAIL, then every place like it.
+5. **Critique.** Run `/super-designer-critique` in a fresh session or subagent that sees only images, motion strips and `probe.md`, never the brief, the code or your reasoning.
+6. **Rework** the top 3 things it says are missing, then critique again with another fresh session. Round 1 never passes. Stop when two fresh critics in a row name nothing important that is missing, or after 5 rounds; then hand the remaining list to the user instead of declaring success.
+7. **Verify.** Go through the gates in `verify-and-fix.md`. If a check forces a visible change to the peak, critique once more.
+8. **Prove.** `sd gate <dir>` must end with "This may be called finished". It reads files, not claims. If you cannot get there, tell the user exactly which lines are missing.
+9. **Remember.** `sd fingerprint save`. If someone finds a fault that got past all of this, fix it, then save the kind of mistake as a question: `sd lesson add`.
 
 Keep a short `design-log.md`: per round, what the critic said, what you changed, what you chose not to change and why.
 
@@ -31,16 +36,17 @@ Keep a short `design-log.md`: per round, what the critic said, what you changed,
 Ask these of the screen, not of the plan:
 - **Peak.** What will someone remember tomorrow? One thing should be clearly larger, stranger or more alive than everything else. If all parts carry the same weight, there is no peak.
 - **Belonging.** Which decisions here would be wrong on any other site? Count them. Photos and headlines do not count; they are swapped in a minute.
-- **Structure.** Blur the photos and grey out the words. Does the shape alone still hint at the subject?
-- **Motion.** What does the movement say that a still picture cannot? If the answer is "it responds", it is feedback, which is needed but is not expression.
-- **Proof.** Does the screen show the promise being kept, or only claim it in words?
+- **Structure.** Blur the photos and grey out the words. Does the shape alone still hint at the subject? Do the sections open in different ways because they do different jobs?
+- **Motion.** What does the movement say that a still picture cannot? If the answer is "it responds", it is feedback, which is needed but is not expression. The thing the page is about should behave like itself.
+- **Proof.** Does the screen show the promise being kept, or only claim it in words? Does anything the page does break it?
 - **The hundredth visit.** How often will the same person see this screen? What delights once can tire on the hundredth time. Let that decide how much moves, not the category of site.
 
 ## The floor
 These protect the person using the page. They are never a reason to make it plainer.
-- Text contrast at least 4.5:1 (3:1 for large text); touch targets at least 44×44px and inputs at least 16px on mobile; no hidden columns or clipped controls.
+- Text contrast at least 4.5:1 (3:1 for large text). On a phone, anything that can be pressed answers to a 44×44px thumb and inputs are at least 16px. Text is measured as it appears on screen, also inside drawings and scaled parts. No hidden columns or clipped controls.
 - Every action shows its result inside the current view.
+- The page never chooses, adds or charges anything the person did not ask for.
 - Loading, empty, error and offline states say what happened in the product's own voice. Destructive actions can be undone.
 - `prefers-reduced-motion` gets a finished, still version, not a broken one.
 - No test panels, mock labels or developer language on screen. No two parts of the page make different promises.
-- Numbers, dates and currency use one explicit locale and one format.
+- Numbers, dates and currency use one explicit locale and one format. Whatever measures (a ruler, a chart, a meter) puts each label where its value is.
