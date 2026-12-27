@@ -33,6 +33,7 @@ PAPERS = ("critique", "design-brief.md", "design-log.md", "tasks.md")
 CODE = {".html", ".htm", ".css", ".scss", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".vue", ".svelte", ".astro", ".php", ".json"}
 MAX_LESSONS = 40
 MAX_ROUNDS = 10
+FRESH_ROUNDS = 2  # after that more critics only find more wishes: the user decides whether to go on
 SHIPPED = Path(__file__).resolve().parent.parent / "references" / "first-lessons.md"
 
 
@@ -98,6 +99,60 @@ def rounds(root: Path) -> list[tuple[int, str, str]]:
     return sorted(out)
 
 
+BLOCK = re.compile(r"\[(?:BLOCK|CHẶN|CHAN)\s*(\d)?", re.I)
+
+
+def lists(root: Path) -> dict[int, dict]:
+    """Every round is a list of blockers from fresh critics, and then that list gets closed. Nobody adds to it."""
+    walked = root / "tasks.md"
+    cleared = set(re.findall(r"^Cleared after round (\d+):\s*\S", walked.read_text(encoding="utf-8", errors="replace") if walked.is_file() else "", re.M | re.I))
+    out: dict[int, dict] = {}
+    for n, v, t in rounds(root):
+        r = out.setdefault(n, {"fresh": [], "nums": set(), "checks": []})
+        r["fresh"].append(v)
+        if v != "PASS":
+            r["nums"] |= set(BLOCK.findall(t))
+    for n, r in out.items():
+        found = []
+        for p in (root / "critique" / f"round-{n}").glob("check*.md"):
+            k = re.fullmatch(r"check(?:-(\d+))?\.md", p.name)
+            v = re.search(r"CHECK:\W*(PASS|REWORK)", p.read_text(encoding="utf-8", errors="replace"))
+            if k:
+                found.append((int(k.group(1) or 1), v.group(1) if v else "?"))
+        r["checks"] = [v for _, v in sorted(found)]
+        facts = bool(r["nums"]) and r["nums"] <= {"4", "5"} and str(n) in cleared  # a contradiction or a dead end: the bug hunter can say it is gone
+        r["closed"] = all(v == "PASS" for v in r["fresh"]) or r["checks"][-1:] == ["PASS"] or facts
+    return out
+
+
+def may_open(root: Path, n: int) -> str:
+    """Why a new round of fresh critics should not be opened now, or nothing."""
+    had = lists(root)
+    before = had.get(n - 1)
+    if n in had or n < 2 or not had:
+        return ""
+    if before and not before["closed"]:
+        if len(before["checks"]) >= 2:
+            return f"Round {n - 1} was checked twice and something on its list is still there. Trying again will not solve it: show the user the item and the picture, and ask."
+        return f"The list of round {n - 1} is not closed. No new critics: fix it, take pictures of what you touched (--out critique/round-{n - 1}-check) and let a fresh session go through that list only (check.md)."
+    if len(had) >= MAX_ROUNDS:
+        return f"{MAX_ROUNDS} rounds are used up. Hand it over as not finished, with what is open."
+    if n > FRESH_ROUNDS:
+        return f"{len(had)} round(s) of fresh critics have been heard. Another one would find other wishes, not a better page. Run sd final, or show the user where it stands and ask."
+    return ""
+
+
+def minutes(root: Path, start: bool = False) -> int:
+    """Since the first critics were called."""
+    f = root / "critique" / "started.txt"
+    if start and not f.is_file():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(str(int(time.time())), encoding="utf-8")
+    with contextlib.suppress(OSError, ValueError):
+        return int((time.time() - int(f.read_text(encoding="utf-8"))) / 60)
+    return 0
+
+
 def rows(text: str, heading: str) -> list[str]:
     m = re.search(rf"^#+\s*{heading}.*?$(.*?)(?=^#+\s|\Z)", text, re.S | re.M | re.I)
     body = m.group(1) if m else ""
@@ -116,23 +171,18 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     out.append((bool(roles), "People named", f"{len(roles)} kind(s) of people" if roles else 'add "## People" to the brief: who uses it, and the 3 tasks of each'))
 
     rs = rounds(root)
-    by: dict[int, list[str]] = {}
-    for n, v, _ in rs:
-        by.setdefault(n, []).append(v)
-    walked = root / "tasks.md"
-    cleared = set(re.findall(r"^Cleared after round (\d+):\s*\S", walked.read_text(encoding="utf-8", errors="replace") if walked.is_file() else "", re.M | re.I))
-
-    def fine(n: int, v: str, t: str) -> bool:
-        """Blockers 4 and 5 (a contradiction, a task that ends nowhere) are facts: the bug hunter can say they are gone."""
-        nums = re.findall(r"\[(?:BLOCK|CHẶN|CHAN)\s*(\d)?", t, re.I)
-        return v == "PASS" or (v == "REWORK" and bool(nums) and set(nums) <= {"4", "5"} and str(n) in cleared)
-
-    good = {n: all(fine(m, v, t) for m, v, t in rs if m == n) for n in by}
-    last = sorted(by)[-2:]
-    done = bool(by) and good[last[-1]] and (len(by[last[-1]]) >= 2 or (len(last) > 1 and good[last[0]]))
-    say = ", ".join(f"{n}:{'+'.join(vs)}" for n, vs in sorted(by.items())) or "no critique/round-N/verdict.md"
-    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critics' blockers" if len(by) >= MAX_ROUNDS else ". Needs two fresh critics who both pass the same round"
-    out.append((done, "Independent critics", say + more))
+    had = lists(root)
+    last = max(had, default=0)
+    fresh = sum(len(r["fresh"]) for r in had.values())
+    say = "; ".join(f"round {n}: {'+'.join(r['fresh'])}" + (f", list checked: {'+'.join(r['checks'])}" if r["checks"] else "") for n, r in sorted(had.items())) or "no critique/round-N/verdict-a.md"
+    if had and not had[last]["closed"]:
+        say += ". " + ("Checked twice and still open: hand it over as NOT finished and let the user decide" if len(had[last]["checks"]) >= 2 else f"The list of round {last} is not closed: fix it, then a fresh session checks that list only (critique/round-{last}/check.md)")
+    elif had and fresh < 2:
+        say += ". One more fresh critic on the same pictures"
+    out.append((bool(had) and had[last]["closed"] and fresh >= 2, "Independent critics", say))
+    done = out[-1][0]
+    if done and last == 1 and had[1]["nums"] & {"1", "2", "3"}:
+        out.append((False, "Fresh eyes on what was rebuilt", "round 1 stopped the first screen itself (blocker 1, 2 or 3). One fresh critic has to see the new one: round 2, then nobody else"))
     bare = [str(n) for n, _, t in rs if not re.search(r"^Take away:\s*\S", t, re.M)]
     if bare:
         out.append((False, "Critics who only add", f"round {', '.join(bare)} has no 'Take away:' line"))
@@ -149,17 +199,17 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     rec = root / "critique" / "record.json"
     d = json.loads(rec.read_text(encoding="utf-8")) if rec.is_file() else {}
     if done:
-        seen = next((r for r in d.values() if r["what"] == "shots" and f"round-{last[-1]}" in r["routes"]), None)
+        seen = next((r for r in d.values() if r["what"] == "shots" and {f"round-{last}", f"round-{last}-check"} & set(r["routes"]) and r["source"] == now), None)
         final = next((r for r in d.values() if r["what"] == "shots" and "final" in r["routes"]), None)
         note = root / "critique" / "final" / "same.json"
         if seen and seen["source"] == now:
-            out.append((True, "What was judged is what is there", f"the source has not changed since round {last[-1]}"))
+            out.append((True, "What was judged is what is there", f"the source has not changed since round {last}"))
         elif final and final["source"] == now and note.is_file():
             diff = json.loads(note.read_text(encoding="utf-8"))
-            ok = not diff["changed"] and diff["round"] == last[-1]
-            out.append((ok, "What was judged is what is there", "code changed after the last critics, the pictures did not" if ok else "it looks different from what the last critics passed (" + ", ".join(diff["changed"][:3]) + "): one more round"))
+            ok = not diff["changed"] and diff["round"] == last
+            out.append((ok, "What was judged is what is there", "code changed after the last critics, the pictures did not" if ok else "it looks different from what the last critics passed (" + ", ".join(diff["changed"][:3]) + "): photograph it as round-N-check and let a fresh session say whether the list is still closed"))
         else:
-            out.append((False, "What was judged is what is there", f"the page changed after round {last[-1]}, or that round has no recorded shots: sd shots <url> --out critique/final, then gate again"))
+            out.append((False, "What was judged is what is there", f"the page changed after round {last}, or that round has no recorded shots: sd shots <url> --out critique/final, then gate again"))
 
     held = root / "critique" / "open.md"
     if any(re.search(r"\[(?:BLOCK|CHẶN|CHAN|IDEA)\b", t, re.I) for _, _, t in rs):
@@ -222,7 +272,7 @@ def archive(root: Path) -> list[str]:
     return [f"before/{n}/{f.name}" for f in found]
 
 
-PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^lineup.*\.(png|jpg)$")
+PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^(lineup.*|others)\.(png|jpg)$")
 
 
 def old_pictures(folder: Path) -> list[Path]:
@@ -235,10 +285,10 @@ def old_pictures(folder: Path) -> list[Path]:
             crits.append(Path(base) / "critique")
             dirs.remove("critique")
     for crit in crits:
-        rounds_ = sorted((int(m.group(1)), d) for d in crit.iterdir() if (m := re.fullmatch(r"round-(\d+)", d.name)))
-        keep = rounds_[-1][1] if rounds_ and "before" not in crit.relative_to(folder).parts else None
+        old = [int(m.group(1)) for d in crit.iterdir() if (m := re.fullmatch(r"round-(\d+)", d.name))]
+        keep = {crit / f"round-{max(old)}", crit / f"round-{max(old)}-check"} if old and "before" not in crit.relative_to(folder).parts else set()
         for f in crit.rglob("*"):
-            if f.is_file() and PICTURE.search(f.name) and not (keep and keep in f.parents) and "final" not in f.relative_to(crit).parts and f.parent != crit:
+            if f.is_file() and PICTURE.search(f.name) and not keep & set(f.parents) and "final" not in f.relative_to(crit).parts and f.parent != crit:
                 out.append(f)
     return out
 
@@ -318,28 +368,40 @@ def run_self_test() -> None:
         def missing() -> list[str]:
             return [n for ok, n, _ in check(root) if not ok]
 
+        def looked(n: int, name: str, text: str) -> None:
+            (root / "critique" / f"round-{n}" / name).write_text(f"CHECK: {text}", encoding="utf-8")
+
         says(1, "a", "REWORK\n[BLOCK 6] the clothes are not shown")
-        says(1, "b", "PASS")
-        says(2, "a", "PASS\n[IDEA] calmer footer")
-        says(2, "b", "PASS")
-        (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| calmer footer | 2 | taste | - |\n", encoding="utf-8")
-        record(root, "shots", True, "round-2")
+        says(1, "b", "PASS\n[IDEA] calmer footer")
+        (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| calmer footer | 1 | taste | - |\n", encoding="utf-8")
+        record(root, "shots", True, "round-1-check")
         record(root, "probe", True, "/", homes=["chrome", "safari", "app"])
         for k in ("verify", "fingerprint"):
             record(root, k, True)
-        assert not missing(), check(root)
-        says(2, "b", "PASS\n[BLOCK 4] the date is wrong")
-        assert missing() == ["Verdict against itself"], check(root)
-        says(2, "b", "REWORK")
-        assert missing() == ["Independent critics", "Verdict without a reason"], check(root)
-        for n in range(2, 11):  # ten rounds without two critics who pass is not finished, however many rounds it took
-            says(n, "a", f"REWORK\n[BLOCK 1] x{n}")
-        assert "NOT finished" in str(check(root))
-        for n in range(3, 11):
-            (root / "critique" / f"round-{n}" / "verdict-a.md").unlink()
+        assert missing() == ["Independent critics"] and "not closed" in may_open(root, 2), check(root)
+        looked(1, "check.md", "REWORK\n- [BLOCK 6] still there")
+        assert "not closed" in may_open(root, 2)
+        looked(1, "check-2.md", "REWORK\n- [BLOCK 6] still there")
+        assert "twice" in may_open(root, 2) and "let the user decide" in str(check(root))
+        looked(1, "check-2.md", "PASS\n- [BLOCK 6] gone")
+        assert not missing() and not may_open(root, 2), check(root)  # two critics heard once, one list closed: finished
+        says(1, "a", "REWORK\n[BLOCK 2] the same page again")
+        assert missing() == ["Fresh eyes on what was rebuilt"], check(root)
         says(2, "a", "PASS")
-        says(2, "b", "PASS")
+        record(root, "shots", True, "round-2")
+        assert not missing() and "have been heard" in may_open(root, 3), check(root)
+        says(1, "a", "REWORK\n[BLOCK 6] the clothes are not shown")
+        says(2, "a", "PASS\n[BLOCK 4] the date is wrong")
+        assert missing() == ["Verdict against itself"], check(root)
+        says(2, "a", "REWORK")
+        assert missing() == ["Independent critics", "Verdict without a reason"], check(root)
+        says(2, "a", "REWORK\n[BLOCK 4] the date is wrong")
+        keep = (root / "tasks.md").read_text(encoding="utf-8")
+        (root / "tasks.md").write_text(keep + "\nCleared after round 2: the date", encoding="utf-8")
         assert not missing(), check(root)
+        (root / "tasks.md").write_text(keep, encoding="utf-8")
+        says(2, "a", "PASS")
+        assert minutes(root, True) == 0
         # the same wish from two critics is not the builder's to wave away
         (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| show the clothes | 2, 4 | style | - |\n", encoding="utf-8")
         assert missing() == ["Items not followed"], check(root)
@@ -410,6 +472,9 @@ def main() -> int:
         print("Put away: " + ", ".join(put) + ". Rounds start again at 1." if put else "Nothing to put away: no earlier brief, log, tasks or critique here.")
         return 0
     if a.what == "gate":
+        spent = minutes(root)
+        if spent > 60:
+            print(f"[time] {spent} minutes since the first critics were called. Tell the user where it stands and ask before starting anything long.")
         res = check(root, tuple(x.strip() for x in a.without.split(",") if x.strip()))
         for ok, name, why in res:
             print(f"[{'ok' if ok else 'MISSING'}] {name}: {why}")

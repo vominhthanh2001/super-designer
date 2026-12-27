@@ -13,7 +13,9 @@ You are seeing this page for the first time. Your job is to say whether it does 
 
 ## Before you look
 - Run in a **fresh session or subagent**, not the one that built the page. If only the builder is available, say "self-critique" at the top of the report; it does not count.
-- You write `verdict-a.md`, or `verdict-b.md` if you were told you are the second one. The second critic looks at the same pictures after a first one passed them, and is not told what the first one said.
+- Two critics look at the same pictures at the same time and do not see each other's words. You write `verdict-a.md` or `verdict-b.md`, whichever you were told.
+- **You are asked once.** What you do not name now is not coming back in a next round, so name every blocker you see, on every page you were given, and do not save any up. In return, leave out what is only taste: your list will be worked off to the last item.
+- If you were given an existing verdict and asked whether its items are gone, you are not a critic. Go to "Closing a list".
 - If you were given a URL, make the evidence: `sd shots <url> --out critique/round-N --use "<steps that use the main thing>" --use "<the ordinary path>"`, `sd probe <url> --routes ...` and `sd fingerprint check <url> --name <project>` (it writes `lineup.png`). If you were given a folder, use it.
 - Do not open the brief, the code, the log or an earlier critique before step 8. If the builder's message explains the idea, ignore the explanation; visitors will not get it either.
 - More than one kind of person uses it? Do steps 1 to 7 for each area and give each its own findings.
@@ -56,3 +58,13 @@ Keep: <what must survive the next round>
 ```
 - **REWORK** if there is at least one `[BLOCK n]`, **PASS** if there is none. Nothing else decides it, not the round number and not the length of the list.
 - Do not score with numbers. More facts, labels and states never make a page better by themselves.
+
+## Closing a list
+You get the verdicts of a round, the pictures taken after the rework (`critique/round-N-check`) and the address if you want to look for yourself. You are not here to judge the page. For every `[BLOCK]` in those verdicts say whether what bothered that critic is gone. Look at the picture, not at what the builder says about it.
+```text
+CHECK: PASS | REWORK
+- [BLOCK 6] <the item, in the critic's words> -> gone | still there: <what I see>
+Broken by the rework: nothing | <what worked before and does not now>
+Noticed, does not count: <at most 3 lines, for the user>
+```
+Write it to `critique/round-N/check.md`, a second time to `check-2.md`. **PASS** when every item is gone and nothing was broken. Do not add blockers, however right you are: they go under "Noticed". A list that keeps growing is never finished.

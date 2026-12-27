@@ -17,9 +17,8 @@ Lần chạy đó lộ ra lỗi tiếp theo. Người chấm không có điểm 
 3. **Dựng** phần người ta sẽ nhớ trước tiên.
 4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái rồi ghi lại trang trả lời gì. Nó cũng bắt chữ tràn khỏi khung, chữ đè lên nhau và chữ "hôm nay" ghi sai ngày.
 5. **Săn lỗi.** Một phiên AI mới làm trọn 3 việc thật của từng loại người dùng, thử bẻ các lời hứa và đối chiếu mọi con số xuất hiện ở hai nơi.
-6. **Chấm.** Một phiên AI mới xem bộ ảnh, đặt cạnh ảnh các dự án của bạn đã bỏ màu, và nói thứ cần bỏ trước. Khi nó cho đạt thì phiên thứ hai phải đồng ý. Chỉ sáu điều được phép chặn một trang, mọi thứ khác là góp ý.
-7. **Sửa** đến khi hai người chấm cùng cho đạt trong một vòng. Tối đa 10 vòng; quá 10 vòng thì bàn giao là chưa xong. Điều hai người chấm cùng nói mà bên dựng không làm thì bạn là người quyết.
-8. **Chứng minh và ghi nhớ.** `sd gate` liệt kê những gì còn thiếu trước khi được nói "xong". `sd lesson` giữ các loại lỗi ngay trên máy bạn, mọi dự án sau đều đọc, không cần chờ bản mới.
+6. **Chấm một lần.** Hai phiên AI mới cùng lúc xem bộ ảnh, đặt cạnh ảnh các dự án của bạn đã bỏ màu. Họ nói thứ cần bỏ trước. Chỉ sáu điều được phép chặn một trang, mọi thứ khác là góp ý.
+7. **Đóng danh sách.** Bên dựng sửa hết những điều đã chặn trang, một phiên mới chỉ kiểm lại đúng danh sách đó, rồi xong. Chỉ gọi giám khảo mới khi phải dựng lại màn đầu, hoặc khi bạn yêu cầu. Điều gì kiểm hai lần vẫn còn thì bạn là người quyết.
 
 ## Một lần chạy thử
 

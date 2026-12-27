@@ -5,7 +5,9 @@
            [--use "type #name Ana | press Enter"] [--use "<another path>"]
 
 For every route it writes, on desktop (1440x900) and phone (375x812); strips and the masked picture only for the
-first route, so put the page people will remember first:
+first route, so put the page people will remember first.
+Three routes get the full set, the rest one picture each on others.jpg.
+Fresh critics look at critique/round-N; critique/round-N-check is for closing that round's list:
   *-first.png   first screen after it has settled
   *-full.jpg    the whole page, scrolled through first so late content has appeared
   *-masked.jpg  first screen with pictures blurred and words greyed out (the structure alone)
@@ -34,6 +36,7 @@ sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
 VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
+ROUTES = 3  # what a critic can really look at; the others go on one sheet
 LOAD_MS = [0, 200, 500, 1000, 1800]
 REST_STEP_MS, REST_FRAMES, SCROLL_FRAMES = 500, 5, 5
 JPG = {"type": "jpeg", "quality": 74}  # a tenth of the disk, and critics see the same
@@ -129,6 +132,7 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
 
     out.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
+    urls, others = urls[:ROUTES], urls[ROUTES:]
     with sync_playwright() as p:
         kit, opts, why = benchmark_core.engine_launch(p, engine)
         if why:
@@ -211,6 +215,16 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                     _full_page(page, h, Path(f"{name}-{tag}-full.jpg"))
                     made += [Path(f"{name}-{tag}.jpg"), Path(f"{name}-{tag}-full.jpg")]
                 ctx.close()
+        if others:  # one look each, all on one sheet: enough to see where the idea ends
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, storage_state=state)
+            page, seen = ctx.new_page(), []
+            for url in others:
+                page.goto(url, wait_until="load", timeout=30000)
+                page.wait_for_timeout(900)
+                seen.append((urlsplit(url).path, [_frame(page)]))
+            _strip(browser, seen, out / "others.jpg", 900, 1)
+            made.append(out / "others.jpg")
+            ctx.close()
         browser.close()
         # The same first screens in Safari's engine, for the critic to lay beside the others
         kit, opts, why = benchmark_core.engine_launch(p, "webkit") if engine != "webkit" else (None, {}, "same")
@@ -248,7 +262,7 @@ def tidy(out: Path) -> int:
     m = re.fullmatch(r"round-(\d+)", out.name)
     gone = 0
     for d in out.parent.glob("round-*") if m else []:
-        k = re.fullmatch(r"round-(\d+)", d.name)
+        k = re.fullmatch(r"round-(\d+)(-check)?", d.name)
         if k and int(k.group(1)) <= int(m.group(1)) - 2:
             for f in d.iterdir():
                 if f.is_file() and evidence.PICTURE.search(f.name):
@@ -261,24 +275,27 @@ def compare_with_last_round(out: Path) -> dict | None:
     """After the last critics only the code should have changed. Lay the new pictures over the ones they saw."""
     from playwright.sync_api import sync_playwright
 
-    rounds = sorted((int(m.group(1)), d) for d in out.parent.glob("round-*") if (m := re.search(r"round-(\d+)$", d.name)) and list(d.glob("*-first.png")))
+    rounds = [int(m.group(1)) for d in out.parent.glob("round-*") if (m := re.fullmatch(r"round-(\d+)(-check)?", d.name)) and list(d.glob("*-first.png"))]
     if not rounds:
         return None
-    n, old = rounds[-1]
+    n = max(rounds)
+    seen = [out.parent / f"round-{n}-check", out.parent / f"round-{n}"]  # the newest pictures anyone judged
+    met = 0
     changed, uri = [], lambda f: f"data:image/{'png' if f.suffix == '.png' else 'jpeg'};base64," + base64.b64encode(f.read_bytes()).decode()  # noqa: E731
     with sync_playwright() as p:
         kit, opts, _ = benchmark_core.engine_launch(p, "chrome")
         browser = kit.launch(**opts)
         page = browser.new_page()
         for f in sorted([*out.glob("*-first.png"), *out.glob("*-full.jpg")]):
-            was = old / f.name
-            if "-use" in f.name:
+            was = next((d / f.name for d in seen if (d / f.name).is_file()), None)
+            if "-use" in f.name or was is None:
                 continue
-            share = page.evaluate(DIFF_JS, [uri(was), uri(f)]) if was.is_file() else 1
+            met += 1
+            share = page.evaluate(DIFF_JS, [uri(was), uri(f)]) 
             if share > 0.04:
                 changed.append(f"{f.stem}: {share:.0%} of the picture")
         browser.close()
-    got = {"round": n, "changed": changed}
+    got = {"round": n, "changed": changed if met else ["no picture of the same page to compare with"]}
     (out / "same.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
     return got
 
@@ -299,6 +316,7 @@ def run_self_test() -> None:
         assert compare_with_last_round(rd / "final")["changed"]
         (rd / "round-2" / "verdict-a.md").write_text("x", encoding="utf-8")
         (rd / "round-4").mkdir()
+        (rd / "round-3-check").mkdir()
         assert tidy(rd / "round-4") == 1 and (rd / "round-2" / "verdict-a.md").is_file()
         assert len([m for m in made if "safari" not in m.name]) == 15 and all(m.stat().st_size > 800 for m in made), made
     print("SELF-TEST PASSED: shots.py (first, masked, motion, full, use on desktop and phone).")
@@ -313,6 +331,7 @@ def main() -> int:
     ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.jpg)')
     ap.add_argument("--first", default="", help="Steps to get past a sign-in, done once at --door before any picture")
     ap.add_argument("--door", default="", help="Route where --first happens (default: the last of --routes)")
+    ap.add_argument("--go-on", action="store_true", help="open another round although sd says stop; only after the user said so")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):  # Vietnamese names survive a Windows pipe
@@ -322,6 +341,19 @@ def main() -> int:
         return 0
     if not a.url:
         ap.error("Give a URL (or --self-test)")
+    import evidence
+
+    out = Path(a.out).resolve()
+    root = evidence.find_project(out)
+    m = re.fullmatch(r"round-(\d+)", out.name)
+    if root and m:
+        why = "" if a.go_on else evidence.may_open(root, int(m.group(1)))
+        if why:
+            print(f"[stop] {why}\n       Only when the user has said to go on: --go-on", file=sys.stderr)
+            return 3
+        spent = evidence.minutes(root, start=True)
+        if spent > 60:
+            print(f"[time] {spent} minutes since the first critics were called. Show the user where it stands.", file=sys.stderr)
     urls = [urljoin(a.url, r.strip()) for r in a.routes.split(",") if r.strip()] or [a.url]
     for m in capture(urls, Path(a.out), a.engine, a.use, a.first, urljoin(a.url, a.door) if a.door else ""):
         print(m)
@@ -331,7 +363,7 @@ def main() -> int:
     if Path(a.out).name == "final":
         got = compare_with_last_round(Path(a.out))
         if got:
-            print(f"Compared with round {got['round']}: " + ("looks the same" if not got["changed"] else "DIFFERENT, so fresh critics have to see it: " + "; ".join(got["changed"])))
+            print(f"Compared with round {got['round']}: " + ("looks the same" if not got["changed"] else "DIFFERENT from what was judged, so a fresh session has to check that nothing on the list came back: " + "; ".join(got["changed"])))
     return 0
 
 

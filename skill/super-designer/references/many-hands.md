@@ -23,7 +23,7 @@ Then split by **owner of files**, not by kind of work: one agent per area of the
 One agent joins the parts and walks what crosses between them.
 
 ## What must stay separate
-- The critics never built anything in this project and get no explanation. A new one each round; the second one, who confirms a pass, does not see the first verdict.
+- The critics never built anything in this project and get no explanation. Two at the same time, once; neither sees the other's verdict. Whoever closes the list is a third session.
 - The bug hunter who writes `tasks.md` built none of it either, and is not one of the critics.
 - Findings go to the owner of the file. Two agents never fix the same file at the same time.
 

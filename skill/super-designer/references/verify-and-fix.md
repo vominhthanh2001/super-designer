@@ -57,12 +57,15 @@ sd fingerprint save <url> --name <project>   # once it is accepted
 ```
 "SAME KIND" and "USUAL PAGE" compare what the first screens are made of and ignore the idea behind them. Both go back to section 6 of the brief: another material, not another coat. "FADES" says the picture ends with the first screen. Open `critique/lineup.png` yourself: if you need to read it to know which subject is which, so does everyone else.
 
-## Gate 5: two critics
+## Gate 5: two critics, one list
 ```bash
-sd shots <url> --out critique/round-1 --use "type #name Ana | press Enter"
-# the page people will remember goes first in --routes: only that one gets motion strips. Add --use for the path that goes wrong if it matters
+sd shots <url> --routes "/,/checkout,/admin" --out critique/round-1 --use "type #name Ana | press Enter"
+# at most three pages in full, the one people will remember first; the others end up together on others.jpg
+sd shots <url> --routes "/checkout" --out critique/round-1-check    # after the rework: only what you touched
 ```
-One fresh critic looks. REWORK: fix, new round. PASS: a second fresh critic looks at the same pictures, without knowing what the first one said. **Finished when both pass the same round**, after 10 rounds at most; then it is handed over as **not finished**, with the blockers. What they mark `[BLOCK]` gets done. What they mark `[IDEA]` you weigh. Most pages need 2 or 3 rounds. If round 5 still finds new blockers of kind 1, 2, 3 or 6, stop polishing: the material is wrong, go back to the brief.
+Two fresh critics look once, at the same time. Their `[BLOCK]` items are the list. You fix it, a fresh session checks it (`critique/round-1/check.md`), and that is the end of it: **nobody adds to a list**. Two checks at most; what is still there then is a question for the user. If the list stopped the first screen itself (blocker 1, 2 or 3), one fresh critic sees the rebuilt page as round 2. `sd shots` refuses a third round and refuses a new one while a list is open.
+
+Why so strict: in one project seven rounds with fourteen fresh critics took an hour and a half, and the number of blockers went 11, 11, 8, 9, 4, 6, 11. They were real, but a page always has a next one. Fresh eyes are for finding the big things once.
 
 **Two critics said it, so it is not yours to refuse.** Keep `critique/open.md`:
 ```text

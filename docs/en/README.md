@@ -17,9 +17,8 @@ That run showed the next faults. The critics could not stop: 22 verdicts in a ro
 3. **Build** the part people will remember first.
 4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it and writes down what the page answers. It also finds words that leave their box or lie on each other, and a "today" that is not today.
 5. **Hunt bugs.** A fresh AI session walks three real tasks for every kind of person, attacks the promises and compares every fact that appears twice.
-6. **Critique.** A fresh AI session looks at the pictures, next to a line-up of your projects without colour, and says first what to take away. When it passes them, a second one has to agree. Only six things can stop a page; everything else is an idea.
-7. **Rework** until two pass the same round. At most 10 rounds; after that it is handed over as not finished. What two critics said and the builder refused is your decision.
-8. **Prove and remember.** `sd gate` lists what is still missing before anyone may say "done". `sd lesson` keeps kinds of mistakes on your computer and every later project reads them, without a new release.
+6. **Critique, once.** Two fresh AI sessions look at the pictures at the same time, next to a line-up of your projects without colour. They say first what to take away. Only six things can stop a page; everything else is an idea.
+7. **Close the list.** The builder fixes what stopped the page, a fresh session checks that list and nothing else, and it is finished. New critics come back only if the first screen had to be rebuilt, or if you ask. What stays open after two checks is your decision.
 
 ## A trial run
 
