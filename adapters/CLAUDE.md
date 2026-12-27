@@ -1,14 +1,13 @@
-# Super-Designer v0.4.5 adapter for Claude Code (`CLAUDE.md`)
+# Super-Designer v0.5.0 adapter for Claude Code (`CLAUDE.md`)
 
-For every UI, frontend, dashboard, PWA, iOS or Android task:
-1. Load `super-designer` (`~/.claude/skills/super-designer/SKILL.md`) and run `sd lesson list`. The skill sends you to its references when you reach each step; do not load them all up front.
-2. **Study before code.** Write `design-brief.md`: what people come for (to want, wander, find, work), which version of the subject, 20 things found only in that world with sources, **what the page is made of** (photographs, a living scene, letterforms, data ...) and its budget, the promise, three directions in three materials, the choice. `sd fingerprint claim` says whether it is still free.
-3. **Build the peak first**, desktop and phone, then the rest.
-4. **Press everything.** `sd probe <url> --routes ...` until no FAIL is left. Fix causes, not single spots.
-5. **Bug hunt before taste, once.** A subagent that built nothing walks the tasks, attacks the promises and compares facts that appear twice (`tasks.md`). Fix the whole list at once.
-6. **Independent critics, once.** `sd shots <url> --out critique/round-1`, then `/super-designer-critique` in two subagents at the same time, with the images, `lineup.png`, `probe.md` and the user's one-sentence request and nothing else. Their `[BLOCK]` items are the list. Fix it in one go, photograph what you touched (`--out critique/round-1-check`), and let a fresh session check that list only (`check.md`). Nobody adds to it. No further critics, except one if the first screen itself had to be rebuilt. More rounds only when the user asks.
-7. **At the end, once:** `sd final <dir> <url> --name <project> --routes ... --workplace /admin`. Never say "done" before it says "This may be called finished". Otherwise name what is missing.
+For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.claude/skills/super-designer/SKILL.md`) and follow its "One pass":
 
-**Go easy on the computer:** every check opens a browser. Check only what you touched, never start a second `sd` while one says `[waiting]`, two projects at a time, close what you opened.
+1. `sd new <dir>`: the kit, empty pages, the form for `design.md`. An existing project keeps its stack.
+2. **Decide once.** Fill in `design.md`: what people come for, what the page is made of, what they will remember, what moves, and **every function** of every kind of person. No code before that.
+3. **The peak first**, desktop and phone. `sd look <url>`, open the first sheet, change it now if it falls short.
+4. **Everything else in one go**, down the list of functions. Kit first, then the browser, then what the project has; your own code is for the peak and for what this trade does differently. Every file once, whole.
+5. `sd probe <url> --routes ...`: fix causes, not single spots.
+6. **One review** by a subagent that built nothing (`/super-designer-critique`). Its list is closed: fix all of it, `sd look`, the same reviewer marks each item gone or still there. Two checks at most, then ask the user. No further reviewers unless the user wants them.
+7. `sd final <dir> <url> --name <project> --routes ... --workplace /admin/`. Never say "done" before it says "This may be called finished"; otherwise name what is missing.
 
-Several agents or projects at once: `references/many-hands.md`. A clean report is not a sign of good design. Never remove an effect only to make a report green.
+Keep the chat short: no plans, files or progress printed; a report of 15 lines. Every check opens a browser on someone's computer: never start a second `sd` while one says `[waiting]`. Never remove the living part only to make a report green.

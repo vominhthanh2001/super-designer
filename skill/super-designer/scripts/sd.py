@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Super-Designer CLI (`sd`): one entry for the scripts next to this file.
 
-  sd shots <url> [--out DIR] [--routes /,/admin] [--use "type #name Ana | press Enter"]
-  sd probe <url> [--routes /,/admin] [--out critique/probe] [--homes chrome,safari,app]
+  sd new <project-dir>
+  sd look <url> [--routes /,/admin/] [--use "type #name Ana | press Enter"]
+  sd probe <url> [--routes /,/admin/] [--homes chrome,safari,app]
   sd setup                                   (once per computer: Safari's engine)
   sd fingerprint claim|check|save|list|forget ...
-  sd final <project-dir> <url> --name <project> [--routes /,/admin] [--workplace /admin] [--without safari]
+  sd final <project-dir> <url> --name <project> [--routes /,/admin/] [--workplace /admin/] [--without safari]
   sd gate <project-dir> [--without safari]
   sd clean <dir> [--yes]
   sd archive <project-dir>
@@ -19,9 +20,11 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import os
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -39,51 +42,91 @@ EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle", "--name", "--workplace", "--without", "--homes", "--out", "--max", "--budget"}
 
-HELP_TEXT = """Super-Designer v0.4.5 CLI (sd)
+HELP_TEXT = """Super-Designer v0.5.0 CLI (sd)
 ------------------------------
 Once per computer
-  sd setup                                    Get WebKit, the engine of Safari and iPhones, for probe, shots and verify
+  sd setup                                    Get WebKit, the engine of Safari and iPhones
 
-Before building
-  sd lesson list                              Questions that earlier projects taught this computer
+Start
+  sd new <dir>                                The kit (store, forms, dialogs, undo, dates, motion that pauses), empty pages,
+                                              the form for design.md, and the questions earlier projects taught this computer
   sd fingerprint claim --name shop --lead "living cloth" --type "A,B" --ground "#.." --accent "#.."
                                               Is this material and look still free?
 Before a renew
   sd fingerprint save <url> --name "shop before"   Remember the old look, so the new one has to differ (admin: --workplace)
-  sd archive <dir>                            Put the old brief, log, tasks and critique away; rounds start again at 1
+  sd archive <dir>                            Put the old design.md and critique away
 
-See (before judging)
-  sd probe <url> --routes /,/admin            Press everything on desktop and phone and write down what happens
-  sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
-  sd shots <url> --out critique/round-1-check After the rework: only the pages you touched, to close the critics' list
-           --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
-  sd fingerprint check <url> --name <project> Same kind of page as an earlier one, or as generated pages everywhere?
-                                              Writes critique/lineup.png: all of them without colour
-           --workplace                        ...for an admin area or a tool
+While building
+  sd look <url> --routes /,/admin/            Three sheets: first sight, all pages to the end, how it moves
+         --use "type #name Ana | press Enter"     ...and someone using it
+  sd probe <url> --routes /,/admin/           Press everything on desktop and phone, and say what is wrong
 
 At the end, once
-  sd final <dir> <url> --name shop --routes /,/admin --workplace /admin
+  sd final <dir> <url> --name shop --routes /,/admin/ --workplace /admin/
                                               Whatever is still open: Safari's engine, an app window (WebView), speed, sameness, gate.
                                               Stops at the first fault; what was clean is not repeated
-  sd clean <dir>                              Pictures of old rounds and leftovers of stopped runs: how much disk (--yes removes them)
+  sd clean <dir>                              Old pictures and leftovers of stopped runs: how much disk (--yes removes them)
 
 One check runs at a time on this computer; the others wait. A clean result is not computed twice (--again forces it).
 
 Single checks
-  sd audit <dir>                              Static engineering audit
+  sd audit <dir>                              Reads the source only
   sd bench <url...> [--routes ...]            Live run in Chrome and Edge at 4x CPU
   sd verify <dir> <url> [--routes ...]        Both
-  sd shots <url> --out critique/final         Changed code after the last critics? Compares the pictures with what they saw
+  sd fingerprint check <url> --name <project> Same kind of page as an earlier one? Writes critique/lineup.png (admin: --workplace)
   sd gate <dir>                               What is still missing before this may be called finished
   sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
   sd lesson add "<question?>" --from "<project>"   Teach this computer a kind of mistake
 
 In your AI chat (Claude Code, Codex, Gemini / Antigravity)
-  /super-designer-build <idea>                Study, three directions, build, critic loop, verify
-  /super-designer-renew <dir>                 New structure for an existing product
-  /super-designer-critique <url>              Independent critic, images only (use a fresh session)
-  /super-designer-review <dir> [url]          Read-only: design, tasks, engineering
+  /super-designer-build <idea>                Decide once, build once, one review, done
+  /super-designer-renew <dir>                 Another page out of the same product
   /super-designer-fix <dir> [url]             Repair without changing the direction
+  /super-designer-critique <url>              The one reviewer (a fresh session)
+  /super-designer-review <dir> [url]          Read-only report: design, functions, engineering
+"""
+
+PAGE = """<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title></title>
+<meta name="description" content="">
+<meta name="theme-color" content="">
+<link rel="icon" href="{up}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{up}kit/kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main></main>
+<script src="{up}kit/kit.js"></script>
+<script src="{up}data.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
+"""
+
+DESIGN = """# {name}
+Asked for: <the user's own sentence>
+They come to: <each kind of person: what they have when they leave happy>
+Version: <which of the worlds with this name: decade, place, class. Not "modern">
+Seen: <8 things found only there, each with where you saw it>
+Made of: <the one material of the public side> / <the one of the workplace>
+First screen: <how much of it the material covers, how many words are left, how large the largest thing is, what is not there although every site has it>
+Look: <type, ground, accent, edges> because <what in the subject>
+Remembered: <the one thing someone tells a friend>
+Moves: <the one signature movement: what drives it, what is irregular, what holds, how it ends>. Everything else only answers a hand
+On a phone: <the same idea held in one hand, not smaller>
+Thrown away: <two other directions made of other materials, and why they lost>
+
+## Functions
+| Who | Does | Where | Ends with | When it goes wrong |
+|---|---|---|---|---|
+
+## Facts that appear twice
+| Fact | Worked out from | Shown in |
+|---|---|---|
 """
 
 
@@ -117,7 +160,7 @@ def build_command(argv: list[str]) -> list[str]:
     if not argv or argv[0] in ("help", "-h", "--help"):
         return []
     cmd, rest = argv[0].lower(), argv[1:]
-    if cmd == "shots":
+    if cmd in ("look", "shots"):
         return [sys.executable, str(SHOTS), *rest]
     if cmd == "fingerprint":
         return [sys.executable, str(FINGERPRINT), *rest]
@@ -175,12 +218,14 @@ def keep_proof(argv: list[str], code: int) -> None:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path.cwd()
     elif cmd == "fingerprint" and rest[:1] == ["check"]:
         where = Path(rest[rest.index("--out") + 1]).parent if "--out" in rest[:-1] else Path.cwd()
-    elif cmd == "shots" and "--self-test" not in rest:
-        where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path("critique/round-1")
+    elif cmd in ("look", "shots") and "--self-test" not in rest:
+        where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path("critique/look")
     root = where and evidence.find_project(where.resolve())
-    if root and cmd == "shots":
+    if root and cmd != "fingerprint":
+        evidence.minutes(root, start=True)
+    if root and cmd in ("look", "shots"):
         if code == 0:
-            evidence.record(root, cmd, True, where.name)
+            evidence.record(root, "look", True, where.name)
     elif root and cmd == "probe":
         f = where / "critique" / "probe" / "probe.json" if where == Path.cwd() else where / "probe.json"
         got = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
@@ -199,7 +244,14 @@ def run_self_test() -> None:
     assert "--project-dir" in v and "./app" in v
     assert v[v.index("--routes") + 1] == "/,/admin/orders"
     assert v[v.index("--engines") + 1] == "chrome"
-    assert build_command(["shots", "http://x/", "--out", "o"]) == [sys.executable, str(SHOTS), "http://x/", "--out", "o"]
+    assert build_command(["look", "http://x/", "--out", "o"]) == [sys.executable, str(SHOTS), "http://x/", "--out", "o"]
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        assert new([tmp + "/shop"]) == 0 and new([tmp + "/shop"]) == 0
+        made = {p.relative_to(tmp + "/shop").as_posix() for p in Path(tmp, "shop").rglob("*") if p.is_file()}
+        assert made == {"kit/kit.js", "kit/kit.css", "index.html", "admin/index.html", "design.md", "critique/started.txt"}, made
+        Path(tmp, "old").mkdir()
+        Path(tmp, "old", "package.json").write_text("{}", encoding="utf-8")
+        assert new([tmp + "/old"]) == 0 and not Path(tmp, "old", "index.html").exists() and Path(tmp, "old", "design.md").is_file()
     assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
     assert build_command(["probe", "http://x/"])[1:] == [str(PROBE), "http://x/"]
     assert build_command(["gate", "."])[1:] == [str(EVIDENCE), "gate", "."]
@@ -211,7 +263,7 @@ def run_self_test() -> None:
     assert build_command(["archive", "."])[1:] == [str(EVIDENCE), "archive", "."]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
-    print("SELF-TEST PASSED: sd CLI dispatcher (shots / probe / fingerprint / audit / bench / verify / gate / lesson) verified.")
+    print("SELF-TEST PASSED: sd CLI dispatcher (new / look / probe / fingerprint / audit / bench / verify / gate / lesson) verified.")
 
 
 def main() -> int:
@@ -221,6 +273,8 @@ def main() -> int:
     for out in (sys.stdout, sys.stderr):  # Vietnamese survives a Windows pipe
         if hasattr(out, "reconfigure"):
             out.reconfigure(encoding="utf-8", errors="replace")
+    if sys.argv[1:2] == ["new"]:
+        return new(sys.argv[2:])
     if sys.argv[1:2] == ["final"]:
         return final(sys.argv[2:])
     try:
@@ -234,7 +288,7 @@ def main() -> int:
     return go(sys.argv[1:], cmd)
 
 
-HEAVY = ("probe", "shots", "fingerprint", "verify", "bench", "fps")
+HEAVY = ("probe", "look", "shots", "fingerprint", "verify", "bench", "fps")
 
 
 @contextlib.contextmanager
@@ -335,6 +389,36 @@ def here(cmd: list[str]) -> int:
         sys.argv = old
 
 
+def new(rest: list[str]) -> int:
+    """What every product needs, copied instead of written. Never writes over a file that is there."""
+    import evidence
+
+    dirs = [a for a in rest if not a.startswith("-")]
+    if len(dirs) != 1:
+        print("[sd] Use: sd new <project-dir>", file=sys.stderr)
+        return 2
+    root = Path(dirs[0]).resolve()
+    (root / "kit").mkdir(parents=True, exist_ok=True)
+    for f in ("kit.js", "kit.css"):
+        shutil.copyfile(SCRIPTS_DIR.parent / "kit" / f, root / "kit" / f)
+    own = (root / "package.json").is_file() or (root / "index.html").is_file() or (root / "src").is_dir()
+    pages = {"design.md": DESIGN.format(name=root.name)} if own else {"design.md": DESIGN.format(name=root.name), "index.html": PAGE.format(up=""), "admin/index.html": PAGE.format(up="../")}
+    made = []
+    for name, text in pages.items():
+        p = root / name
+        if not p.exists():
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+            made.append(name)
+    evidence.minutes(root, start=True)
+    print(f"{root}: kit/ copied" + (", " + ", ".join(made) + " written" if made else "") + (". This project has its own stack: keep it, take from the kit what is missing (references/kit.md)." if own else ". No packages, no build."))
+    print(f"Fill in design.md first. To see it: python -m http.server 4300 --directory \"{root}\"")
+    ls = evidence.lessons()
+    if ls:
+        print("Learned on this computer:\n" + "\n".join(f"- {x}" for x in ls[-12:]))
+    return 0
+
+
 def final(rest: list[str]) -> int:
     """Everything the gate asks for, once, in the cheapest order. Stops at the first thing that has to be fixed."""
     import evidence
@@ -353,9 +437,9 @@ def final(rest: list[str]) -> int:
              *[["fingerprint", "check", urljoin(url, r), "--name", f"{name} {r}", "--workplace", "--out", "critique/lineup-work.png"] for r in desk[:1]],
              ["verify", ".", url, "--routes", routes]]
     f = root / "critique" / "record.json"
-    seen = [r for r in (json.loads(f.read_text(encoding="utf-8")).values() if f.is_file() else []) if r["what"] == "shots" and any(x.startswith("round-") for x in r["routes"])]
-    if seen and all(r["source"] != evidence.source_hash(root) for r in seen):
-        steps.append(["shots", url, "--routes", routes, "--out", "critique/final"])
+    done = json.loads(f.read_text(encoding="utf-8")).values() if f.is_file() else []
+    if not any(r["what"] == "look" and r["source"] == evidence.source_hash(root) for r in done):
+        steps.insert(1, ["look", url, "--routes", routes])
     for n, s in enumerate(steps, 1):
         print(f"\n--- {n} of {len(steps)}: sd {s[0]} ---", flush=True)
         if go(s, build_command(s)):

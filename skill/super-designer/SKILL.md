@@ -1,64 +1,58 @@
 ---
 name: super-designer
 description: >-
-  Designs and builds interfaces that belong to their subject. Asks what people come for, chooses
-  what the page is made of before how it is laid out, builds one direction, then loops with an
-  independent critic who only sees the screen, presses everything on the page, and proves it
-  before saying done. For web, desktop and mobile UI in Claude Code, OpenAI Codex and Google
-  Gemini / Antigravity.
+  Designs and builds interfaces that belong to their subject, right in the first go and with little
+  code. Decides everything on one page before the first line, copies what every product needs instead
+  of writing it, spends the effort on the one thing people will remember, and is seen once by fresh
+  eyes. For web, desktop and mobile UI in Claude Code, OpenAI Codex and Google Gemini / Antigravity.
 ---
 
-# Super-Designer v0.4.5
+# Super-Designer v0.5.0
 
-A page can have zero defects and still be forgettable. Work in this order: make people want it, make it belong to its subject, then make it correct. No step below hands you a colour, a font, a grid or a motion style. If you catch yourself reaching for one you used last time, that is the signal to go back to the subject.
+A page can have zero defects and still be forgettable. Make people want it, make it belong to its subject, make it work. Nothing here hands you a colour, a font, a grid or a motion style: tables of ready-made styles give a repair shop and a dressmaker the same page. If you catch yourself reaching for what you used last time, go back to the subject.
 
-## Read when you get there
-- `sd lesson list` first: questions this computer learned from earlier projects.
-- [references/subject-study.md](./references/subject-study.md) before any code.
-- [references/craft-and-motion.md](./references/craft-and-motion.md) while building.
-- [references/verify-and-fix.md](./references/verify-and-fix.md) before the first critic, and at the end.
-- [references/many-hands.md](./references/many-hands.md) when several agents or several projects run at once.
+## One pass
+Time goes into deciding, not into repeating. Later rounds find other wishes, not a better page.
 
-## The loop
-1. **Study.** Write `design-brief.md` following `subject-study.md`: what people come for, which version of the subject, 20 things found only in that world with where you saw them, the one promise.
-2. **Material.** Decide what the page is made of (photographs, a living scene, letterforms, a drawing, data ...) and write its budget: how much of the first screen it covers, how many words are left, what is not there at all. Then sketch 3 directions with three different materials, drop any that survives the swap test, choose one. `sd fingerprint claim` tells you whether it is still free.
-3. **Get the material** and look at it full size. Then **build**, peak first: the one part people will remember gets built before the header, the footer and the cards. Build it for the phone at the same time, in its own form.
-4. **Press everything.** `sd probe <url> --routes ...` before anyone judges. Fix the cause of each FAIL, then every place like it.
-5. **Hunt bugs, once.** A fresh session that built nothing walks every task, attacks every promise and compares every fact that appears twice, and writes `tasks.md` (gate 2 of `verify-and-fix.md`). Fix the whole list in one go. Critics come after this, or they will spend their rounds on it.
-6. **Critique, once.** `sd shots`, then two fresh `/super-designer-critique` at the same time on the same pictures: images, motion strips, the colourless line-up and `probe.md`, never the brief, the code or your reasoning. Their `[BLOCK]` items together are **the list**. It is closed for additions from here on.
-7. **Close the list.** Fix all of it in one go. First take away what the critics want gone, then add; **what comes in pushes something out**. Weigh the ideas; what you do not follow goes into `critique/open.md`. Then photograph only what you touched (`--out critique/round-1-check`), and one fresh session goes through that list and nothing else: gone, or still there. Still there after a second check: stop and ask the user. **No new critics**, with one exception: if the list stopped the first screen itself (blocker 1, 2 or 3), one fresh critic sees the new one as round 2, and that list is closed the same way. A fresh critic always finds something; asking again and again is how a page takes two hours and gets no better. More rounds only if the user asks, 10 at most.
-8. **Prove, once.** `sd final <dir> <url> --name <project> --routes ... --workplace /admin` runs everything that is still open, in the cheapest order, and ends with `sd gate`. It has to say "This may be called finished". If you cannot get there, tell the user exactly which lines are missing.
-9. **Remember.** `sd fingerprint save`. If someone finds a fault that got past all of this, fix it, then save the kind of mistake as a question: `sd lesson add`.
+1. **Start.** `sd new <dir>` copies the kit, writes empty pages and the form for `design.md`, and prints what earlier projects taught this computer.
+2. **Decide, once.** Fill in `design.md` following [subject-study.md](./references/subject-study.md). One page, a line or two for each entry. **Functions** is the definition of done: every function of every kind of person, where it lives, what it ends with, what can go wrong. Name what you leave out. `sd fingerprint claim` says whether the look is still free.
+3. **The peak first.** Get the material and look at it full size. Read [craft-and-motion.md](./references/craft-and-motion.md) and [kit.md](./references/kit.md). Build only the part people will remember, desktop and phone, then `sd look <url>` and open sheet 1. Ask the questions below. Not there yet? Now is the cheap moment: change it, twice at most, before anything is built around it.
+4. **Everything else in one go**, down the list of functions, each with its empty, late and wrong cases. Every file is written once and whole.
+5. **Let the computer find faults.** `sd probe <url> --routes ...`: fix the causes, everywhere they occur. `sd look` again and go down the sheets yourself.
+6. **One review.** A fresh session that built none of it follows `/super-designer-critique`: it tries every function and names what stops the page. That list is closed from then on. Fix all of it in one go, `sd look` again, and the same reviewer marks each item gone or still there.
+7. **Close.** `sd final <dir> <url> --name <project> --routes ... --workplace /admin/`, details in [verify-and-fix.md](./references/verify-and-fix.md). It ends with "This may be called finished" or with what is missing. Then `sd fingerprint save`.
 
-Keep a short `design-log.md`: per round, what the critic said, what you took away, what you added, what you chose not to change and why.
+Still open after the second check: show the user the item and the picture, and ask. More reviewers or more rounds only when the user asks for them.
 
-## Go easy on the computer
-Someone is working on it, and every check opens a browser.
-- Reading the code and one look at the page answer most questions. A check is for what they cannot answer.
-- During rounds: `sd probe` and `sd shots`, only for the routes you touched. Safari, the app window, `sd verify` and the comparison with other projects belong to `sd final`, once.
-- `sd` runs one check at a time on the whole computer and says `[waiting]` if another project is at it. Leave it waiting, with a long timeout; never start a second one. It says `[skipped]` when nothing changed since a clean run.
-- Two projects at a time, not five. Building is quick; the checks queue up anyway.
-- Your own scripts: one browser, closed at the end, and look at a screenshot instead of keeping it. Stop the servers you started.
+Several agents or projects at once: [many-hands.md](./references/many-hands.md).
 
-## Judging taste
+## Write less
+Output is the expensive part, and code nobody wrote has no faults.
+- Before writing any part, stop at the first yes: does a function in `design.md` need it? Is it in the kit? Does the browser do it (`<dialog>`, `<details>`, `<select>`, `popover`, `position: sticky`, `grid`, `Intl`)? Is it already in the project? Only then write it.
+- **Your own code is for the peak and for what this trade does differently.** That is where the saved effort goes. Never shorten there, and never by dropping a function or one of its cases.
+- No framework, package or build step for a new project unless the user wants one or a function needs it. An existing project keeps its stack.
+- No wrapper used once, no option nobody asked for, no comment that repeats the line, no second way of doing the same thing. One stylesheet for each area, about one rule for each kind of thing.
+- 8 to 12 real records and everything else worked out from them. Among them the ones that cause trouble: sold out, late, no picture, a very long name.
+- Change a file with small edits. Do not print files, plans or progress into the chat. The report at the end fits in 15 lines.
+
+## Taste
 Ask these of the screen, not of the plan:
-- **Want.** Would the person it is for want this, go there, stay a minute longer? Say so before looking for faults.
-- **Peak.** What will someone remember tomorrow? One thing should be clearly larger, stranger or more alive than everything else. If all parts carry the same weight, there is no peak.
-- **Belonging.** Which decisions here would be wrong on any other site? The right picture counts; a stock picture of the general idea does not.
-- **Kind.** Take the colour away and stand it next to your last projects, then next to what everybody's generated pages look like. Is it another kind of page, or the same one in a new coat?
-- **To the end.** Scroll down and go two pages deeper. Is it still made of the same thing? Wherever someone chooses, do they see what they are choosing?
-- **Room.** What could leave without anyone missing it? Every fact on the first screen has to be worth more than the empty space it takes.
-- **Motion.** What does the movement say that a still picture cannot? If the answer is "it responds", it is feedback, which is needed but is not expression. The thing the page is about should behave like itself.
-- **Proof.** Does the screen show the promise being kept, or only claim it in words? Does anything the page does break it?
-- **The hundredth visit.** How often will the same person see this screen? What delights once can tire on the hundredth time. Let that decide how much moves, not the category of site.
+- **Want.** Would the person it is for stay a minute longer, before reading a word?
+- **Peak.** What will someone remember tomorrow? One thing is clearly larger, stranger or more alive than the rest. If everything weighs the same, there is no peak.
+- **Belonging.** Which decisions would be wrong on any other site? Swap in a brand from another trade: whatever still works is a template.
+- **Kind.** Without colour, next to your last projects (`critique/lineup.png`): another kind of page, or the same one in a new coat?
+- **To the end.** Two pages deeper, is it still made of the same thing? Wherever someone chooses, do they see what they are choosing?
+- **Room.** What could leave without anyone missing it?
+- **Motion.** What does it say that a still picture cannot? One signature movement that behaves like the real thing; the rest only answers a hand. If it would tire someone on the hundredth visit, it is too much.
+- **Proof.** Does the screen keep the promise, or only claim it?
 
 ## The floor
-These protect the person using the page. They are never a reason to make it plainer or to explain it in small print.
-- Text contrast at least 4.5:1 (3:1 for large text), also over pictures. On a phone, anything that can be pressed answers to a 44×44px thumb and inputs are at least 16px. Text is measured as it appears on screen, also inside drawings and scaled parts. No hidden columns or clipped controls.
-- Every action shows its result inside the current view.
-- The page never chooses, adds or charges anything the person did not ask for.
-- Loading, empty, error and offline states say what happened in the product's own voice. Destructive actions can be undone.
-- It works where people really open it: Chrome, Safari on an iPhone, and inside an app that shows web pages (no back button, no second window, no browser question box).
-- `prefers-reduced-motion` gets a finished, still version, not a broken one.
-- No test panels, mock labels or developer language on screen. No two parts of the page make different promises.
-- Numbers, dates and currency use one explicit locale and one format. Whatever measures (a ruler, a chart, a meter) puts each label where its value is.
+Never a reason to make the page plainer.
+- Text contrast 4.5:1 (3:1 for large text), also over pictures. On a phone, targets of 44×44px, inputs of 16px, nothing cut off or hidden.
+- Every action shows its result where the person is looking. Loading, empty, wrong and offline say what happened, in the product's voice. What was deleted can come back.
+- The page never chooses, adds or charges anything by itself.
+- Chrome, Safari on an iPhone, and inside an app (no back button, no second window, no `confirm()`). Keyboard and visible focus. `prefers-reduced-motion` gets a finished still picture.
+- One locale and one format for numbers, dates and money. "Today" comes from the clock. A fact that appears twice is worked out once. No test panels, mock labels or developer words on screen.
+
+## Go easy on the computer
+Someone is working on it. `sd` runs one check at a time and says `[waiting]`: leave it waiting, with a timeout of 10 minutes. `[skipped]` means nothing changed since a clean run. Two projects at a time at most. Stop the servers you started.

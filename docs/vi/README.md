@@ -1,32 +1,28 @@
-# Super-Designer v0.4.5 (Tiếng Việt)
+# Super-Designer v0.5.0 (Tiếng Việt)
 
 > **Ngôn ngữ:** **🇻🇳 Tiếng Việt** · [🇬🇧 English](../en/README.md) · [🇨🇳 中文](../zh/README.md) · [Trang gốc](../../README.md)
 
-Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI hỏi khách đến để làm gì, chọn trang được làm từ chất liệu nào rồi mới xếp bố cục, sau đó để một phiên AI khác chỉ nhìn màn hình mà chấm. Kiểm tra kỹ thuật đứng cuối cùng.
+Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI quyết hết trên một trang giấy trước dòng code đầu tiên, chép sẵn những thứ sản phẩm nào cũng cần thay vì viết lại, dồn sức cho đúng một điều người ta sẽ nhớ, rồi đưa cho một người không tham gia dựng xem một lần.
 
-Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm. Bản 0.4.3 đòi bằng chứng trước khi báo xong và để máy của bạn tự nhớ những gì từng lọt lưới.
-
-Rồi năm dự án dựng bằng bản 0.4.3 ra cùng một kiểu: chợ sỉ, tiệm may, công ty du lịch, sàn mua bán tài khoản đều thành những tờ thông tin chữ nhỏ trong ô viền mảnh, số liệu bằng chữ máy đánh. Khác màu, cùng một trang. Lỗi nằm ở chính skill: nó hỏi về biểu mẫu, nhãn, số liệu chính xác mà không hỏi có gì để ngắm. Bản 0.4.4 đổi các câu hỏi đó và so các trang sau khi bỏ hết màu. Cũng năm dự án ấy, làm lại bằng bản này, ra năm kiểu trang khác hẳn nhau.
-
-Lần chạy đó lộ ra lỗi tiếp theo. Người chấm không có điểm dừng: 22 lượt chấm liền đều bắt làm lại, phần lớn vì cộng sai và nút bị cắt; đến khi được dặn tách lỗi khỏi góp ý thì lại cho đạt một tiệm thời trang mà sáu mẫu áo chỉ là hình vẽ nét nhỏ. Bản 0.4.5 bắt lỗi trước rồi mới hỏi thẩm mỹ, chỉ cho người chấm sáu lý do để chặn một trang, còn lại là góp ý, và mở mọi trang cả trong nhân của Safari lẫn trong cửa sổ ứng dụng.
+Các bản trước đã học được điều gì làm nên một trang đáng nhớ, nhưng trả giá bằng thời gian: có dự án mất 100 phút và bảy vòng chấm, số lỗi mỗi vòng là 11, 11, 8, 9, 4, 6, 11. Trang nào cũng luôn còn một lỗi nữa. Bản 0.5.0 giữ lại những gì làm trang đẹp và bỏ phần lặp. Hai skill khác được mổ ra để học: từ [ponytail](https://github.com/DietrichGebert/ponytail) là câu hỏi "cái này có cần viết không?", từ [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) là bốn phép kiểm rẻ nhất trong `sd probe`. Các bảng phong cách có sẵn của nó thì cố ý không lấy: hỏi cho tiệm sửa xe máy và tiệm may áo dài, nó đưa ra cùng một bộ màu và cùng một bố cục.
 
 ## Cách hoạt động
 
-1. **Đào đề tài.** Khách đến để làm gì, chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn. Giấy tờ sổ sách chiếm tối đa 3 trong 20.
-2. **Chọn chất liệu.** Ba hướng làm từ ba thứ khác nhau (ảnh chụp, một cảnh sống, con chữ, tranh vẽ, dữ liệu...), mỗi hướng có hạn mức số chữ. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
-3. **Dựng** phần người ta sẽ nhớ trước tiên.
-4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái rồi ghi lại trang trả lời gì. Nó cũng bắt chữ tràn khỏi khung, chữ đè lên nhau và chữ "hôm nay" ghi sai ngày.
-5. **Săn lỗi.** Một phiên AI mới làm trọn 3 việc thật của từng loại người dùng, thử bẻ các lời hứa và đối chiếu mọi con số xuất hiện ở hai nơi.
-6. **Chấm một lần.** Hai phiên AI mới cùng lúc xem bộ ảnh, đặt cạnh ảnh các dự án của bạn đã bỏ màu. Họ nói thứ cần bỏ trước. Chỉ sáu điều được phép chặn một trang, mọi thứ khác là góp ý.
-7. **Đóng danh sách.** Bên dựng sửa hết những điều đã chặn trang, một phiên mới chỉ kiểm lại đúng danh sách đó, rồi xong. Chỉ gọi giám khảo mới khi phải dựng lại màn đầu, hoặc khi bạn yêu cầu. Điều gì kiểm hai lần vẫn còn thì bạn là người quyết.
+1. **Bắt đầu.** `sd new` chép bộ lõi: một tệp script và một tệp CSS, 21 KB, không cài gói, không build. Có kho dữ liệu chung cho hai phía, biểu mẫu tự nói chỗ sai, hộp thoại, hoàn tác, ngày và tiền Việt, cảnh động tự dừng khi không ai nhìn. Bộ lõi không có màu hay kiểu dáng, nên không làm các trang giống nhau.
+2. **Quyết một lần.** Một trang `design.md`: khách đến để làm gì, trang làm từ chất liệu nào, người ta sẽ nhớ gì, cái gì chuyển động, và mọi chức năng của từng loại người dùng kèm chỗ có thể trục trặc. Danh sách đó là định nghĩa của "xong".
+3. **Dựng điểm nhấn trước**, cả máy tính lẫn điện thoại. Nhìn một lần, sửa một lần, lúc còn rẻ.
+4. **Phần còn lại viết một lượt**, mỗi tệp một lần.
+5. **Để máy tìm lỗi.** `sd probe` bấm hết mọi thứ, `sd look` gom cả sản phẩm vào ba tấm ảnh.
+6. **Một lần xem lại** bởi một phiên AI mới: thử từng chức năng, ra một danh sách rồi khóa lại. Sửa hết một lượt, chính người đó kiểm lại.
+7. **`sd final`**: nhân của Safari, cửa sổ ứng dụng, tốc độ, độ giống các dự án trước, và một cổng chỉ tin bằng chứng.
 
 ## Một lần chạy thử
 
-Đầu vào chỉ một câu: *"Làm trang web dạng hacker cho một giải thi CTF 24 giờ ở Hà Nội"*. Ô đăng ký trên trang này mô phỏng một vùng nhớ 16 byte: tên đội dài quá thì đè lên địa chỉ trả về, trang sập, và cú sập đó trao luôn lá cờ đầu tiên.
+Đầu vào chỉ một câu: *"web bán diều sáo của một xưởng làng Bá Dương Nội, có trang khách và trang xưởng, dữ liệu mock"*. Giữ nút thì diều bốc lên, dây căng ra và ba ống sáo bắt đầu kêu. Ở xưởng, chính những con diều đó nằm trên bàn, làm tới đâu hiện tới đó.
 
-![Trang thử: lúc nghỉ, sau khi tên đội tràn bộ đệm, và trên điện thoại](../media/trial-ctf.jpg)
+![Trang thử: con diều lúc chạng vạng trên máy tính và điện thoại, và bàn thợ](../media/trial-dieu.jpg)
 
-Năm phiên AI khác nhau chấm trang này, chỉ qua ảnh chụp. Ba phiên đầu đòi làm lại; hai phiên cuối liên tiếp không thấy thiếu gì quan trọng. Những thứ bên dựng bỏ sót và người chấm bắt được: không có chỗ nộp cờ, không có bảng đề, không có lịch, ngày thi rơi vào chủ nhật và thứ hai, bảng xếp hạng mâu thuẫn với số đội đã giải. Kết quả cuối: 60 FPS trên máy tính và điện thoại (Chrome, CPU làm chậm 4 lần), 0 lỗi, 0 cảnh báo. Đây mới là một đề tài, thử một lần; nó cho thấy vòng lặp hoạt động ra sao, chưa chứng minh lần nào cũng tốt hơn.
+Một phiên AI quyết và dựng một lượt: bốn trang, chín chức năng, 465 dòng code riêng (41 KB). Một phiên khác xem lại một lần và tìm ra 14 điều: món hàng vừa ngừng bán bị lặng lẽ đổi thành món khác, bấm đúp ra hai đơn, hoàn tác lại quay về một ngày đang gõ dở. Sau hai lần kiểm, cả 14 đều hết, và `sd final` kết thúc bằng "This may be called finished". Từ `sd new` tới đó mất 34 phút, tính cả lúc sửa chính bộ skill. Năm trong 14 lỗi là loại sản phẩm nào cũng có thể mắc, nên được sửa trong bộ lõi và sẽ không quay lại. Đây là một đề tài, thử một lần. Tốc độ: 53 khung hình mỗi giây trên màn hình máy tính khi làm chậm bộ xử lý bốn lần, trong môi trường không có card đồ họa.
 
 ## Bắt đầu nhanh
 
@@ -48,30 +44,29 @@ bash ./install.sh --verify
 # Trong khung chat AI
 /super-designer-build web cho tiệm sửa xe máy
 /super-designer-renew ./my-app
-/super-designer-critique http://127.0.0.1:5173/
+/super-designer-fix ./my-app http://127.0.0.1:5173/
 ```
 
 ```bash
 # Terminal (cần: pip install playwright)
-sd setup    # một lần cho mỗi máy: WebKit, nhân của Safari và iPhone
-sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
-sd probe http://127.0.0.1:5173/ --routes /,/admin
-sd fingerprint check http://127.0.0.1:5173/ --name my-app
-sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
-sd final ./my-app http://127.0.0.1:5173/ --name my-app --routes /,/admin --workplace /admin   # lúc cuối: WebKit, cửa sổ ứng dụng (WebView), tốc độ, cổng gate
-sd clean ./my-app     # xem các vòng cũ để lại gì trên ổ đĩa
+sd setup                      # một lần cho mỗi máy: WebKit, nhân của Safari và iPhone
+sd new ./my-shop              # bộ lõi, trang trống, mẫu design.md
+sd look http://127.0.0.1:4300/ --routes /,/admin/ --use "type #name Ana | press Enter"   # ba tấm ảnh
+sd probe http://127.0.0.1:4300/ --routes /,/admin/      # bấm hết mọi thứ
+sd final ./my-shop http://127.0.0.1:4300/ --name my-shop --routes /,/admin/ --workplace /admin/   # lúc cuối, một lần
+sd clean ./my-shop            # ảnh cũ để lại gì trên ổ đĩa
 ```
 
 ## Lệnh
 
 | Lệnh | Tác dụng |
 |---|---|
-| `/super-designer-build <ý tưởng>` | Đào đề tài, ba hướng, dựng, vòng chấm, kiểm tra |
-| `/super-designer-renew <thư mục>` | Làm một trang khác từ cùng sản phẩm: giữ chức năng, cất kiểu cũ đi trước và bản mới buộc phải khác nó |
-| `/super-designer-critique <url>` | Người chấm độc lập, chỉ xem ảnh. Chạy trong phiên mới |
-| `/super-designer-review <thư mục> [url]` | Chỉ đọc: thiết kế, việc thật, rồi kỹ thuật |
-| `/super-designer-fix <thư mục> [url]` | Sửa việc bị kẹt và lỗi, không đổi hướng thiết kế |
+| `/super-designer-build <ý tưởng>` | Quyết một lần, dựng một lần, một người xem lại, xong |
+| `/super-designer-renew <thư mục>` | Làm một trang khác từ cùng sản phẩm: giữ chức năng, cất kiểu cũ đi và bản mới buộc phải khác nó |
+| `/super-designer-fix <thư mục> [url]` | Sửa chức năng và lỗi, không đổi hướng thiết kế |
+| `/super-designer-critique <url>` | Người xem lại duy nhất. Chạy trong phiên mới |
+| `/super-designer-review <thư mục> [url]` | Chỉ đọc và báo cáo: thiết kế, chức năng, kỹ thuật |
 
-## Trang mẫu
+## Nên biết
 
-10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà các bản sau muốn chấm dứt. Chưa có trang nào được dựng trọn vẹn bằng bản 0.4.5. WebKit trên Windows và Linux gần giống Safari nhưng không phải iPhone, còn cửa sổ ứng dụng là mô phỏng: hãy thử thật cả hai trước khi ra mắt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.
+Bộ lõi đã thử trên Chrome và WebKit. WebKit trên Windows và Linux gần giống Safari nhưng không phải iPhone, còn cửa sổ ứng dụng là mô phỏng: hãy thử thật cả hai trước khi ra mắt. 10 trang mẫu được dựng bằng bản 0.4.0 trở về trước, cho thấy đúng sự giống nhau mà các bản sau muốn chấm dứt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.

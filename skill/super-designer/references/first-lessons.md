@@ -20,3 +20,5 @@ Shipped with the skill. Each is a kind of mistake that got past every check once
 16. Where someone chooses, buys or books, do they see that very thing, or an icon and a list of measurements?
 17. Is every "today", "tomorrow" and "in 3 days" worked out from the clock, or typed in by hand?
 18. What did two critics say that was waved away as style?
+19. When something stops being available while someone is choosing it, does the page say so, or does it quietly choose something else?
+20. Does a page that confirms something still tell the truth after that thing was cancelled?

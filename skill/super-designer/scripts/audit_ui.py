@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.5 static audit: engineering defects only.
+"""Super-Designer v0.5.0 static audit: engineering defects only.
 ERROR and WARN fail the audit. NOTE is information: it names something to measure in the live
 benchmark and never fails a build. A clean result says nothing about the quality of the design."""
 
@@ -140,12 +140,13 @@ def audit_project(target_dir: Path) -> dict:
                     ))
                     break
 
-        # 3. Native <select> webview snap
-        if ext in {".tsx", ".jsx", ".html", ".vue", ".svelte"}:
-            for m in re.finditer(r"<select\b", code):
+        # 3. A list box written by hand: hundreds of lines for what the browser does better on every phone
+        if ext in {".tsx", ".jsx", ".html", ".vue", ".svelte", ".js"}:
+            m = re.search(r"role=[\"']listbox[\"']", code)
+            if m:
                 findings.append(Finding(
-                    "ERROR", "native-select-webview-snap", rel, _line_of(code, m.start()),
-                    "Replace raw <select> with an animated accessible Combobox for consistent webview rendering.",
+                    "NOTE", "list-box-by-hand", rel, _line_of(code, m.start()),
+                    "What can this do that a plain <select> or a row of radio buttons cannot? If nothing, use those.",
                 ))
 
         # 4. Layout-thrashing transition-all
@@ -249,7 +250,7 @@ def run_self_test() -> None:
         (bad / "App.tsx").write_text(
             'const url = "https://example.com";\n'
             'export function App(){ return <div className="min-h-screen transition-all backdrop-blur-lg blur-[20px] overflow-y-auto backdrop-blur-md">'
-            '<select><option>A</option></select><button>Reset sample data</button><button>Gây lỗi tải API</button>'
+            '<div role="listbox"></div><button>Reset sample data</button><button>Gây lỗi tải API</button>'
             '<p>John Doe</p></div>; }',
             encoding="utf-8",
         )
@@ -257,7 +258,7 @@ def run_self_test() -> None:
         rep_bad = audit_project(bad)
         hit_ids = {f["rule_id"] for f in rep_bad["findings"]}
         expected = {
-            "webkit-100vh-trap", "ios-safe-area-viewport-fit", "native-select-webview-snap",
+            "webkit-100vh-trap", "ios-safe-area-viewport-fit", "list-box-by-hand",
             "layout-thrashing-property-animation", "repaint-keyframe-animation", "excessive-blur-radius",
             "scrolling-blur-trap", "ignored-reduced-motion", "google-fonts-invalid-opsz-axis",
             "developer-qa-chrome-in-header", "uncanny-fake-placeholder-data", "missing-synced-svg-favicon",
@@ -300,7 +301,7 @@ def run_self_test() -> None:
         )
         rep_clean = audit_project(clean)
         assert rep_clean["error_count"] == 0 and rep_clean["warn_count"] == 0, f"False positive: {rep_clean['findings']}"
-    print("SELF-TEST PASSED: audit_ui.py v0.4.5 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
+    print("SELF-TEST PASSED: audit_ui.py v0.5.0 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
 
 
 def main() -> int:
@@ -318,7 +319,7 @@ def main() -> int:
     if as_json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
-        print(f"Super-Designer v0.4.5 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
+        print(f"Super-Designer v0.5.0 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
         for f in rep["findings"]:
             print(f"  [{f['severity']}] {f['rule_id']} ({f['file']}:{f['line']}): {f['message']}")
         if not rep["error_count"] and not rep["warn_count"]:

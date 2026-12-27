@@ -1,0 +1,39 @@
+/* Super-Designer kit: behaviour every page needs, no look at all. It sits in the lowest layer,
+   so any rule of the project wins without a fight. <link rel="stylesheet" href="kit.css"> first. */
+@layer kit {
+  *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* apps with a dark mode invert pages that say nothing; write "dark" on a dark page */
+  body { min-height: 100vh; min-height: 100dvh; line-height: 1.5; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { font: inherit; line-height: 1.16; text-wrap: balance; } /* 1.16 leaves room for the marks on Vietnamese capitals */
+  p, li, dd { text-wrap: pretty; }
+  img, svg, video, canvas { display: block; max-width: 100%; }
+  img, video { height: auto; }
+  ul, ol { list-style: none; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { background: none; border: 0; line-height: 1.35; }
+  input, select, textarea { font-size: max(1rem, 16px); min-width: 0; } /* smaller, and an iPhone zooms in on touch */
+  button, summary, label, select, [data-do], [data-open], [data-close] { cursor: pointer; touch-action: manipulation; } /* without the pointer an iPhone ignores taps on a plain element */
+  button, select, input:not([type=checkbox], [type=radio], [type=range]), summary { min-height: 44px; }
+  :disabled, [aria-disabled=true] { cursor: not-allowed; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th { text-align: start; font: inherit; }
+  fieldset { border: 0; min-width: 0; }
+  [id] { scroll-margin-top: var(--bar, 88px); } /* what a jump lands on is not under the header */
+
+  dialog { border: 0; margin: auto; max-width: min(100vw, 40rem); max-height: 100dvh; overflow: auto; overscroll-behavior: contain; color: inherit; background: Canvas; }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+  .kit-ask { padding: 24px; } .kit-ask footer { display: flex; gap: 12px; justify-content: end; margin-top: 20px; } .kit-ask button { padding: 0 18px; }
+  .kit-say { position: fixed; z-index: 99; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; max-width: min(100% - 32px, 34rem); display: flex; gap: 16px; align-items: center; padding: 12px 18px; background: CanvasText; color: Canvas; }
+  .kit-say.up { inset: calc(16px + env(safe-area-inset-top)) 16px auto; }
+  .kit-say:empty { display: none; } .kit-say button { text-decoration: underline; font-weight: 600; white-space: nowrap; }
+  .kit-wrong { margin-top: 6px; font-size: .9375rem; } [aria-invalid=true] { outline: 2px solid currentColor; outline-offset: 1px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}

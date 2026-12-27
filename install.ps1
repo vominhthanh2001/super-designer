@@ -68,7 +68,9 @@ if ($Verify) {
         if ($LASTEXITCODE -ne 0) { throw "shots.py self-test failed" }
         python (Join-Path $ScriptsDir "probe.py") --self-test
         if ($LASTEXITCODE -ne 0) { throw "probe.py self-test failed" }
+        python (Join-Path $ScriptsDir "kit_test.py")
+        if ($LASTEXITCODE -ne 0) { throw "kit_test.py self-test failed" }
     } else {
-        Write-Output "[SKIP] shots.py and probe.py need Playwright: pip install playwright"
+        Write-Output "[SKIP] shots.py, probe.py and kit_test.py need Playwright: pip install playwright"
     }
 }

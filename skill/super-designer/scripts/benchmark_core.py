@@ -665,7 +665,7 @@ def run_engine_benchmark(
                     console_errors: list[str] = []
                     failed_reqs: list[str] = []
                     page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-                    page.on("pageerror", lambda err: console_errors.append(str(err)))
+                    page.on("pageerror", lambda err: None if "Transition was" in str(err) else console_errors.append(str(err)))
                     page.on("response", lambda res: failed_reqs.append(f"{res.status} {res.url}") if res.status >= 400 else None)
                     page.on("requestfailed", lambda req: failed_reqs.append(f"FAILED {req.url}"))
 

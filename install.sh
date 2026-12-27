@@ -59,7 +59,8 @@ if [[ "${1:-}" == "--verify" ]]; then
   if python3 -c "import playwright" 2>/dev/null; then
     python3 "$SCRIPTS_DIR/shots.py" --self-test
     python3 "$SCRIPTS_DIR/probe.py" --self-test
+    python3 "$SCRIPTS_DIR/kit_test.py"
   else
-    echo "[SKIP] shots.py and probe.py need Playwright: pip install playwright"
+    echo "[SKIP] shots.py, probe.py and kit_test.py need Playwright: pip install playwright"
   fi
 fi

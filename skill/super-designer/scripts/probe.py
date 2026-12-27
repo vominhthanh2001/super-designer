@@ -44,6 +44,8 @@ import benchmark_core  # noqa: E402
 VIEWS = {"desktop": (1440, 900), "phone": (375, 812)}
 WIDTHS = [320, 360, 768, 1024, 1760]
 HOMES = ("chrome", "safari", "app")
+FOCUS_STEPS = 14
+OUTSIDE = re.compile(r"(?!https?:|javascript:|file:|blob:|data:)[a-z][a-z0-9+.-]*:", re.I)
 BUDGET_S = 240  # one run never keeps a computer busy for longer; what was not pressed is named
 LATER_DAYS = 3  # a date typed in by hand is right only on the day it was typed
 THUMB, READABLE = 44, 9.0
@@ -137,6 +139,11 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
       if (f.length && !f.some(([d, mo, y]) => y === Y && ((d === D && mo === M) || (d === M && mo === D)))) bad.push(t.slice(0, 90)); } return [...new Set(bad)].slice(0, 4); };
   S.asks = () => { const o = new Set(); for (const e of document.querySelectorAll('a[href],input[type=file],input[capture]')) { if (!S.seen(e) && e.type !== 'file') continue; if (e.type === 'file') o.add('choosing a file'); else { const h = e.getAttribute('href'); if (/^(tel|sms|mailto|zalo|viber|geo|intent):/i.test(h)) o.add(h.split(':')[0] + ': links'); if (e.hasAttribute('download') || /^blob:/.test(h)) o.add('downloads'); if (e.target === '_blank') o.add('links that open a new window'); } } return [...o]; };
   S.leads = () => [...document.querySelectorAll('a[href]')].some((a) => S.seen(a) && a.origin === location.origin && a.pathname + a.search + (/^#\//.test(a.hash) ? a.hash : '') !== location.pathname + location.search + (/^#\//.test(location.hash) ? location.hash : ''));
+  S.mute = () => [...document.images].filter((i) => S.seen(i) && !i.hasAttribute('alt') && !i.closest('[aria-hidden=true]')).map((i) => decodeURIComponent((i.currentSrc || i.src).split('/').pop()).slice(-40));
+  S.jumps = () => new Promise((ok) => { let s = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) s += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {} setTimeout(() => ok(s), 80); });
+  S.focused = () => { const e = document.activeElement; if (!e || e === document.body || !S.seen(e) || +getComputedStyle(e).opacity < .1 || e.getBoundingClientRect().width < 4) return null; const all = [e, e.parentElement, e.nextElementSibling].filter(Boolean);
+    const look = () => all.map((x) => { const c = getComputedStyle(x); return [c.outlineStyle === 'none' ? '' : c.outlineWidth + c.outlineColor, c.boxShadow, c.backgroundColor, c.borderColor, c.borderWidth, c.color, c.textDecorationLine].join(); }).join('|');
+    const still = document.head.appendChild(document.createElement('style')); still.textContent = '*{transition:none!important}'; const on = look(); e.blur(); const off = look(); still.remove(); e.focus(); return { name: S.name(e), shows: on !== off }; };
   S.over = () => { const d = document.documentElement; return Math.max(0, d.scrollWidth - d.clientWidth); };
   S.watch = (i) => { S.me = document.querySelector(`[data-sd="${i}"]`); S.wide = S.over(); S.hits = new Set(); S.count = 0; S.txt = new Set(S.texts().map((x) => x.t)); S.y = scrollY; S.foc = document.activeElement; window.__sdOut.length = 0; S.vals = [...document.querySelectorAll('input,select,textarea')].map((e) => e.value + e.checked).join('|');
     S.mo = S.mo || new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes' && (/^data-sd/.test(m.attributeName) || m.oldValue === m.target.getAttribute(m.attributeName))) continue; S.count++; if (m.type === 'childList') { m.addedNodes.forEach((n) => S.hits.add(n.nodeType === 1 ? n : n.parentElement)); if (m.removedNodes.length) S.hits.add(m.target); } else S.hits.add(m.target.nodeType === 1 ? m.target : m.target.parentElement); } });
@@ -208,7 +215,7 @@ async def _open(browser, url: str, view: str, log: list[str], gone: list[str], h
     if days and hasattr(page, "clock"):
         await page.clock.set_system_time(datetime.now() + timedelta(days=days))
     here = urlsplit(url).netloc
-    page.on("pageerror", lambda e: log.append(str(e).splitlines()[0][:160]))
+    page.on("pageerror", lambda e: None if "Transition was" in str(e) else log.append(str(e).splitlines()[0][:160]))  # a page change that overtook its own animation
     page.on("dialog", lambda d: asyncio.ensure_future(_dialog(d, gone)))
     page.on("download", lambda d: gone.append("downloads a file"))
 
@@ -300,6 +307,8 @@ async def _press_at(page, view: str, c: dict, where: str, log: list[str], gone: 
     await el.evaluate("(e, w) => e.scrollIntoView({ block: w, inline: 'center', behavior: 'instant' })", where)
     await page.wait_for_timeout(60)
     out["reach"] = await el.evaluate("e => window.__sd.reach(e)")
+    if OUTSIDE.match(c["href"]):  # pressing it opens a question of the system that no later press gets past
+        return {**out, "said": [f"hands over to the {c['href'].split(':')[0]} app"]}
     before = page.url
     await page.evaluate("i => window.__sd.watch(i)", c["i"])
     try:
@@ -369,7 +378,9 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
     gone: list[str] = []
     ctx, page = await _open(browser, url, view, log, gone, home)
     piled: dict[str, None] = {}
+    plain = view == "desktop" and home == "chrome"
     try:
+        jumps = await page.evaluate("() => window.__sd.jumps()") if plain else 0
         h = await page.evaluate("document.documentElement.scrollHeight")
         for y in range(0, min(h, 24000), 700):
             await page.evaluate("y => scrollTo({ top: y, behavior: 'instant' })", y)
@@ -384,7 +395,15 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
             got["reach"] = await page.evaluate("() => [...document.querySelectorAll('[data-sd]')].slice(0, 140).map((e) => { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); return { i: +e.dataset.sd, ...window.__sd.reach(e) }; })")
             await page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
         got["errors"] = list(log)
-        if view == "desktop" and home == "chrome":
+        got["mute"] = await page.evaluate("() => window.__sd.mute()") if plain else []
+        got["jumps"], got["dark"] = jumps, []
+        if plain:
+            for _ in range(FOCUS_STEPS):
+                await page.keyboard.press("Tab")
+                f = await page.evaluate("() => window.__sd.focused()")
+                if f and not f["shows"] and f["name"] not in got["dark"]:
+                    got["dark"].append(f["name"])
+            await page.evaluate("() => { document.activeElement && document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); }")
             wide = {}
             got["spills"], got["piles"], got["unders"] = {}, {}, {}
             for w in WIDTHS:
@@ -512,6 +531,16 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                 fail("words-leave-their-box", view, f'"{t}" sticks out by {by}px')
             for t in s["piled"]:
                 fail("words-on-words", view, t)
+        d = pg["desktop"]
+        if d.get("mute"):
+            fail("picture-without-words", "desktop", f"{len(d['mute'])} picture(s) without alt, such as {', '.join(d['mute'][:3])}. A picture that only decorates gets alt=\"\"")
+        if d.get("dark"):
+            fail("focus-not-visible", "desktop", "moving with the Tab key shows nothing on: " + " | ".join(d["dark"][:6]))
+        blank = [c["tag"] for v in VIEWS for c in pg[v]["controls"] if c["sure"] and (c["name"].startswith("(unnamed") or c["name"].startswith("#"))]
+        if blank:
+            fail("control-without-name", "desktop", f"{len(blank)} control(s) that say nothing to someone who cannot see them ({', '.join(dict.fromkeys(blank))}): text or aria-label")
+        if d.get("jumps", 0) > 0.1:
+            look("page-jumps-while-loading", "desktop", f"layout shift {d['jumps']:.2f} (0.1 is the limit): give pictures and late parts their size beforehand")
         told = {(r["what"]) for r in fails if r["route"] == route}
         for w, bad in pg["desktop"].get("spills", {}).items():
             for t, by in bad.items():
@@ -632,8 +661,8 @@ def report(url: str, res: dict, fails: list[dict], looks: list[dict]) -> str:
 
 FIXTURE = """<!doctype html><html lang=vi><meta name=viewport content='width=device-width,initial-scale=1'><style>body{margin:0;font:16px sans-serif}button{min-height:48px;min-width:48px}
 svg{width:100%;max-width:640px;display:block}.r{position:relative;width:300px;margin:20px}.r input{width:300px;margin:0}.l{display:flex;justify-content:space-between;width:390px}.far{margin-top:2400px}</style>
-<h1>Thu</h1><svg viewBox='0 0 1500 600'><g role=button tabindex=0 aria-label='Chon 3' id=pin><circle cx=300 cy=300 r=32 fill=red /><text x=290 y=306 font-size=18 fill=#fff>3</text></g><text x=100 y=100 font-size=20>De tach tach</text></svg>
-<button id=dead>Khong lam gi</button><button id=far>Xa</button><button id=ok>Tot</button><button id=err>Loi</button><button id=win>Mo cua so</button><p id=o></p>
+<h1>Thu</h1><button id=bare style='outline:none'></button><img width=20 height=20 src='data:image/gif;base64,R0lGODlhAQABAAAAACw='><svg viewBox='0 0 1500 600'><g role=button tabindex=0 aria-label='Chon 3' id=pin><circle cx=300 cy=300 r=32 fill=red /><text x=290 y=306 font-size=18 fill=#fff>3</text></g><text x=100 y=100 font-size=20>De tach tach</text></svg>
+<a href='tel:0912345678' style='display:inline-block;min-height:48px;min-width:48px'>Goi xuong</a><button id=dead>Khong lam gi</button><button id=far>Xa</button><button id=ok>Tot</button><button id=err>Loi</button><button id=win>Mo cua so</button><p id=o></p>
 <div style='width:220px;padding:8px;border:1px solid #999;border-radius:12px'><span style='white-space:nowrap'>Mang: IP Dan cu TP.HCM so 01, nguon MT-046</span> <b>Trong the</b></div>
 <div style='position:relative;height:70px'><b style='position:absolute;left:4px;top:10px'>Thuy Chi</b><i style='position:absolute;left:44px;top:12px'>+2,5 m</i><em style='position:absolute;left:160px;top:12px'>Kenh Te</em></div>
 <p>Hôm nay, Thứ Bảy, 26/12/2020</p><p id=now></p>
@@ -650,7 +679,8 @@ def run_self_test() -> None:
     fails, _ = judge(res)
     got = {(f["rule"], f["view"]) for f in fails}
     text = " ".join(f["what"] for f in fails)
-    for want in (("too-small-for-a-thumb", "phone"), ("text-unreadable", "phone"), ("dead-control", "desktop"), ("bad-answer", "desktop"), ("label-off-its-scale", "desktop")):
+    for want in (("too-small-for-a-thumb", "phone"), ("text-unreadable", "phone"), ("dead-control", "desktop"), ("bad-answer", "desktop"), ("label-off-its-scale", "desktop"),
+                 ("picture-without-words", "desktop"), ("focus-not-visible", "desktop"), ("control-without-name", "desktop")):
         assert want in got, (want, fails)
     assert '"Mo cua so" only works through the browser' in text and ("needs-a-browser", "phone inside an app") in got, fails
     assert "nguon MT-046" in text and "Trong the" not in text and '"Thuy Chi" and "+2,5 m"' in text and "Kenh Te" not in text, fails
