@@ -55,6 +55,7 @@ Before a renew
 See (before judging)
   sd probe <url> --routes /,/admin            Press everything on desktop and phone and write down what happens
   sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
+  sd shots <url> --out critique/round-1-check After the rework: only the pages you touched, to close the critics' list
            --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
   sd fingerprint check <url> --name <project> Same kind of page as an earlier one, or as generated pages everywhere?
                                               Writes critique/lineup.png: all of them without colour
