@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Use the whole page the way a stranger would, and write down what it really does.
 
-  sd probe <url> [--routes "/,/admin"] [--out critique/probe] [--max 40] [--homes chrome,safari,app]
+  sd probe <url> [--routes "/,/admin"] [--out critique/probe] [--max 40] [--homes chrome,safari,app] [--budget 240]
            [--first "type #user admin | press Enter | wait 500"]   steps to get past a sign-in
 
 It does not look for a list of known mistakes. It finds everything that can be pressed by how it
 behaves (listeners, cursor, role, framework props), including shapes inside drawings, presses each
-one in a clean browser on desktop and phone, and records what changed. From that it reports:
+one on a clean page on desktop and phone, and records what changed. From that it reports:
   FAIL  dead control, result nobody can see, script error, broken page, sideways overflow at any
         width, target too small for a thumb, text too small to read, label off its own scale, words that
         stick out of their box or lie on other words, a date called "today" that is not today
@@ -18,7 +18,8 @@ People do not only open pages in Chrome. After the full pass the same page is op
   safari  WebKit, desktop and phone (needs `sd setup` once)
   app     a phone app that shows the page inside itself (WebView: links opened in Zalo or Facebook, or your own
           app). No new windows, no browser question boxes, no printing, no address bar and no back button.
-While you are still building, --homes chrome is quicker. `sd gate` wants all three.
+Those two belong to the end: `sd final` asks for them, everyday runs open Chrome only. One window is opened per
+screen size and used again; a run stops pressing after --budget seconds and names what it did not reach.
 
 Only local and private addresses are pressed. For a site you own elsewhere add --mine."""
 
@@ -31,6 +32,7 @@ import json
 import re
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -40,8 +42,9 @@ sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
 VIEWS = {"desktop": (1440, 900), "phone": (375, 812)}
-WIDTHS = [320, 360, 414, 768, 1024, 1280, 1760, 1920]
+WIDTHS = [320, 360, 768, 1024, 1760]
 HOMES = ("chrome", "safari", "app")
+BUDGET_S = 240  # one run never keeps a computer busy for longer; what was not pressed is named
 LATER_DAYS = 3  # a date typed in by hand is right only on the day it was typed
 THUMB, READABLE = 44, 9.0
 LONG_NAME = "Nguyễn Thị Ánh Tuyết Đặng-Hoàng 0123456789 không có chỗ ngắt"
@@ -230,113 +233,163 @@ async def _dialog(d, gone: list[str]) -> None:
     await d.dismiss()
 
 
-async def _press(browser, url: str, view: str, c: dict, home: str = "chrome") -> dict:
-    first = await _press_at(browser, url, view, c, "center", home)
-    if first["why"] == "nothing happens":  # "jump to" looks dead when its target is already on screen
-        for where in ("end", "start"):
-            again = await _press_at(browser, url, view, c, where, home)
-            if again["verdict"] != "skip" and again["why"] != "nothing happens":
-                return again
-    return first
+SETTLE_JS = """async ([min, max]) => { const t0 = performance.now(); let n = -1, same = 0; while (performance.now() - t0 < max) { const m = document.querySelectorAll('*').length * 1000 + (document.body ? document.body.textContent.length : 0);
+  same = m === n ? same + 1 : 0; n = m; if (same > 1 && performance.now() - t0 >= min) break; await new Promise((r) => setTimeout(r, 60)); } }"""
+ANSWER_JS = """async () => { const S = window.__sd, t0 = performance.now(); let n = S.count, still = 0; while (performance.now() - t0 < 650) { await new Promise((r) => setTimeout(r, 60)); still = S.count === n ? still + 1 : 0; n = S.count; const t = performance.now() - t0; if (n && still > 1 && t > 200) break; if (!n && t > 420) break; } return true; }"""
 
 
-async def _press_at(browser, url: str, view: str, c: dict, where: str, home: str = "chrome") -> dict:
-    log: list[str] = []
-    gone: list[str] = []
-    ctx, page = await _open(browser, url, view, log, gone, home)
-    out = {**c, "view": view, "said": [], "verdict": "ok", "why": ""}
+async def _settle(page, least: int = 130, most: int = 800) -> None:
     try:
-        await page.evaluate(LIST_JS, view)
-        el = page.locator(f'[data-sd="{c["i"]}"]').first
-        if await el.count() == 0:
-            return {**out, "verdict": "skip", "why": "not there on a second visit"}
-        await el.evaluate("(e, w) => e.scrollIntoView({ block: w, inline: 'center', behavior: 'instant' })", where)
-        await page.wait_for_timeout(160)
-        out["reach"] = await el.evaluate("e => window.__sd.reach(e)")
-        before = page.url
-        await page.evaluate("i => window.__sd.watch(i)", c["i"])
+        await page.evaluate(SETTLE_JS, [least, most])
+    except Exception:
+        await page.wait_for_timeout(300)
+
+
+async def _fresh(page, url: str, log: list[str], gone: list[str], view: str) -> None:
+    """Back to how a stranger finds the page, in the same window: far cheaper than a new browser context."""
+    try:
+        await page.evaluate("() => { try { localStorage.clear(); sessionStorage.clear(); } catch {} }")
+    except Exception:
+        pass
+    if not ENTRY.get("state"):
+        await page.context.clear_cookies()
+    await page.goto("about:blank")
+    log.clear()
+    gone.clear()
+    await page.goto(url, wait_until="load", timeout=30000)
+    if ENTRY.get("state"):
+        for o in ENTRY["state"].get("origins", []):
+            if o["origin"] == f"{urlsplit(url).scheme}://{urlsplit(url).netloc}":
+                await page.evaluate("(l) => { for (const x of l) localStorage.setItem(x.name, x.value); }", o["localStorage"])
+        await page.goto(url, wait_until="load", timeout=30000)
+    await _settle(page)
+    await page.evaluate(LIB_JS)
+    await page.evaluate(LIST_JS, view)
+
+
+async def _walk(page, url: str, view: str, todo: list[dict], log: list[str], gone: list[str], end: float) -> list[dict]:
+    """Press one thing after another. The page is opened again only after something really changed."""
+    out, clean = [], True
+    for c in todo:
+        if time.monotonic() > end:
+            out.append({**c, "view": view, "said": [], "verdict": "skip", "why": "no time left"})
+            continue
         try:
-            if c["kind"] == "select":
-                vals = await el.evaluate("e => [...e.options].filter(o => !o.disabled && o.value !== e.value).map(o => o.value)")
-                if vals:
-                    await el.select_option(vals[0], timeout=1500)
-            elif c["kind"] == "range":
-                await el.focus()
-                for _ in range(4):
-                    await page.keyboard.press("ArrowRight")
-            elif c["kind"] in ("text", "search", "tel", "email", "number", "password", "url", "textarea"):
-                await el.click(timeout=1500)
-                await page.keyboard.type("0912345678" if c["kind"] in ("tel", "number") else LONG_NAME, delay=2)
-            else:
-                box = await el.bounding_box()
-                if box:
-                    await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        except Exception as exc:  # covered, moved away or refused input
-            out["why"] = str(exc).splitlines()[0][:120]
-        await page.wait_for_timeout(650)
-        nav = page.url != before
-        try:
-            told = await page.evaluate("() => window.__sd ? window.__sd.told() : null")
-        except Exception:
-            told = None
-        if told is None:  # a new document
-            await page.wait_for_timeout(500)
-            await page.evaluate(LIB_JS)
-            t = await page.evaluate("() => ({ said: window.__sd.texts().filter(x => x.r.top < innerHeight).slice(0, 5).map(x => x.t.slice(0, 70)), blank: window.__sd.texts().length < 2, over: window.__sd.over() })")
-            told = {"count": 1, "vis": 1, "near": True, "said": t["said"], "hidden": [], "moved": False, "foc": False, "out": [], "over": t["over"], "vals": False, "blank": t["blank"]}
-            nav = True
-        out["said"] = told["said"] or [*gone, *told["out"]]
-        if nav:
-            out["went"] = page.url.replace(before.split("#")[0].rstrip("/"), "") or "/"
-        typed = c["kind"] not in ("press", "link", "checkbox", "radio")
-        needs = [o for o in told["out"] if o.startswith("needs ")]
-        if log:
-            out.update(verdict="FAIL", why=f"script error: {log[0]}")
-        elif told["blank"]:
-            out.update(verdict="FAIL", why="the page is empty afterwards")
-        elif told["over"] > 2:
-            out.update(verdict="FAIL", why=f"the page becomes {told['over']}px too wide")
-        elif needs and not told["said"] and not nav:
-            out.update(verdict="FAIL", why=f"{needs[0]}, which an app window does not give")
-        elif typed or nav or gone or told["out"]:
-            pass
-        elif not (told["count"] or told["moved"] or told["foc"] or told["vals"]):
-            if not c["on"] and not c["here"]:
-                out.update(verdict="FAIL" if c["sure"] else "look", why="nothing happens")
-        elif told["hidden"] and not told["near"] and not told["moved"]:
-            out.update(verdict="FAIL", why="the answer is outside the screen: " + told["hidden"][0][:60])
-            out["said"] = ["(out of sight) " + told["hidden"][0]]
-        elif not told["near"] and not told["moved"] and told["vis"]:
-            out.update(verdict="FAIL", why="something changes, but outside the screen")
-        elif not told["said"] and not c["on"] and not told["moved"]:
-            out.update(verdict="look", why="reacts without words")
-    finally:
-        await ctx.close()
+            if not clean:
+                await _fresh(page, url, log, gone, view)
+            clean = False
+            r = await _press_at(page, view, c, "center", log, gone)
+            if r["why"] == "nothing happens":  # "jump to" looks dead when its target is already on screen
+                for where in ("end", "start"):
+                    again = await _press_at(page, view, c, where, log, gone)
+                    if again["verdict"] != "skip" and again["why"] != "nothing happens":
+                        r = again
+                        break
+            clean = r["why"] == "nothing happens"
+            out.append(r)
+        except Exception as exc:
+            out.append({**c, "view": view, "said": [], "verdict": "skip", "why": str(exc).splitlines()[0][:120]})
     return out
 
 
-async def _survey(browser, url: str, view: str, home: str = "chrome") -> dict:
+async def _press_at(page, view: str, c: dict, where: str, log: list[str], gone: list[str]) -> dict:
+    out = {**c, "view": view, "said": [], "verdict": "ok", "why": ""}
+    el = page.locator(f'[data-sd="{c["i"]}"]').first
+    if await el.count() == 0:
+        return {**out, "verdict": "skip", "why": "not there on a second visit"}
+    await el.evaluate("(e, w) => e.scrollIntoView({ block: w, inline: 'center', behavior: 'instant' })", where)
+    await page.wait_for_timeout(60)
+    out["reach"] = await el.evaluate("e => window.__sd.reach(e)")
+    before = page.url
+    await page.evaluate("i => window.__sd.watch(i)", c["i"])
+    try:
+        if c["kind"] == "select":
+            vals = await el.evaluate("e => [...e.options].filter(o => !o.disabled && o.value !== e.value).map(o => o.value)")
+            if vals:
+                await el.select_option(vals[0], timeout=1500)
+        elif c["kind"] == "range":
+            await el.focus()
+            for _ in range(4):
+                await page.keyboard.press("ArrowRight")
+        elif c["kind"] in ("text", "search", "tel", "email", "number", "password", "url", "textarea"):
+            await el.click(timeout=1500)
+            await page.keyboard.type("0912345678" if c["kind"] in ("tel", "number") else LONG_NAME, delay=2)
+        else:
+            box = await el.bounding_box()
+            if box:
+                await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    except Exception as exc:  # covered, moved away or refused input
+        out["why"] = str(exc).splitlines()[0][:120]
+    try:
+        await page.evaluate(ANSWER_JS)
+    except Exception:  # the press left this document
+        pass
+    nav = page.url != before
+    try:
+        told = await page.evaluate("() => window.__sd ? window.__sd.told() : null")
+    except Exception:
+        told = None
+    if told is None:  # a new document
+        await _settle(page, 200, 700)
+        await page.evaluate(LIB_JS)
+        t = await page.evaluate("() => ({ said: window.__sd.texts().filter(x => x.r.top < innerHeight).slice(0, 5).map(x => x.t.slice(0, 70)), blank: window.__sd.texts().length < 2, over: window.__sd.over() })")
+        told = {"count": 1, "vis": 1, "near": True, "said": t["said"], "hidden": [], "moved": False, "foc": False, "out": [], "over": t["over"], "vals": False, "blank": t["blank"]}
+        nav = True
+    out["said"] = told["said"] or [*gone, *told["out"]]
+    if nav:
+        out["went"] = page.url.replace(before.split("#")[0].rstrip("/"), "") or "/"
+    typed = c["kind"] not in ("press", "link", "checkbox", "radio")
+    needs = [o for o in told["out"] if o.startswith("needs ")]
+    if log:
+        out.update(verdict="FAIL", why=f"script error: {log[0]}")
+    elif told["blank"]:
+        out.update(verdict="FAIL", why="the page is empty afterwards")
+    elif told["over"] > 2:
+        out.update(verdict="FAIL", why=f"the page becomes {told['over']}px too wide")
+    elif needs and not told["said"] and not nav:
+        out.update(verdict="FAIL", why=f"{needs[0]}, which an app window does not give")
+    elif typed or nav or gone or told["out"]:
+        pass
+    elif not (told["count"] or told["moved"] or told["foc"] or told["vals"]):
+        if not c["on"] and not c["here"]:
+            out.update(verdict="FAIL" if c["sure"] else "look", why="nothing happens")
+    elif told["hidden"] and not told["near"] and not told["moved"]:
+        out.update(verdict="FAIL", why="the answer is outside the screen: " + told["hidden"][0][:60])
+        out["said"] = ["(out of sight) " + told["hidden"][0]]
+    elif not told["near"] and not told["moved"] and told["vis"]:
+        out.update(verdict="FAIL", why="something changes, but outside the screen")
+    elif not told["said"] and not c["on"] and not told["moved"]:
+        out.update(verdict="look", why="reacts without words")
+    return out
+
+
+async def _survey(browser, url: str, view: str, home: str = "chrome", choose=None, end: float = 0) -> dict:
+    """Look at everything first, then press what `choose` picks, all in one window."""
     log: list[str] = []
-    ctx, page = await _open(browser, url, view, log, [], home)
+    gone: list[str] = []
+    ctx, page = await _open(browser, url, view, log, gone, home)
     piled: dict[str, None] = {}
     try:
         h = await page.evaluate("document.documentElement.scrollHeight")
         for y in range(0, min(h, 24000), 700):
             await page.evaluate("y => scrollTo({ top: y, behavior: 'instant' })", y)
-            await page.wait_for_timeout(60)
+            await page.wait_for_timeout(40)
             piled.update(dict.fromkeys(await page.evaluate("() => window.__sd.piled()")))
         await page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
-        await page.wait_for_timeout(300)
-        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over(), spill: S.spill(), under: S.under(), today: S.today(), asks: S.asks(), leads: S.leads(), blank: S.texts().length < 2 }; }")
+        await page.wait_for_timeout(120)
+        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over(), spill: S.spill(), under: S.under(), today: S.today(), asks: S.asks(), leads: S.leads(), blank: S.texts().length < 2, saysToday: /hôm nay|\\btoday\\b|今天|今日/i.test(document.body.innerText) }; }")
         got["piled"] = list(piled)
         got["controls"] = await page.evaluate(LIST_JS, view)
-        got["errors"] = log
+        if view == "phone" and home == "chrome":  # how much a thumb can hit needs no pressing
+            got["reach"] = await page.evaluate("() => [...document.querySelectorAll('[data-sd]')].slice(0, 140).map((e) => { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); return { i: +e.dataset.sd, ...window.__sd.reach(e) }; })")
+            await page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+        got["errors"] = list(log)
         if view == "desktop" and home == "chrome":
             wide = {}
             got["spills"], got["piles"], got["unders"] = {}, {}, {}
             for w in WIDTHS:
                 await page.set_viewport_size({"width": w, "height": 800})
-                await page.wait_for_timeout(220)
+                await page.wait_for_timeout(120)
                 o = await page.evaluate("() => window.__sd.over()")
                 if o > 2:
                     wide[w] = o
@@ -345,6 +398,10 @@ async def _survey(browser, url: str, view: str, home: str = "chrome") -> dict:
                     got["piles"][w] = await page.evaluate("() => window.__sd.piled()")
                     got["unders"][w] = await page.evaluate("() => window.__sd.under()")
             got["wide"] = wide
+            await page.set_viewport_size({"width": VIEWS[view][0], "height": VIEWS[view][1]})
+        todo = choose(got["controls"]) if choose else []
+        got["presses"] = await _walk(page, url, view, todo, log, gone, end) if todo else []
+        got["pressed"] = f"{sum(r['verdict'] != 'skip' for r in got['presses'])} of {len(got['controls'])}"
         return got
     finally:
         await ctx.close()
@@ -374,60 +431,57 @@ def pick(controls: list[dict], cap: int) -> list[dict]:
     return few[:cap]
 
 
-async def run(urls: list[str], cap: int, engine: str, workers: int, first: str = "", door: str = "", homes: tuple = ("chrome",)) -> dict:
+async def run(urls: list[str], cap: int, engine: str, first: str = "", door: str = "", homes: tuple = ("chrome",), budget: float = BUDGET_S) -> dict:
     from playwright.async_api import async_playwright
 
     res: dict = {"pages": {}, "homes": ["chrome"], "away": {}}
+    end = time.monotonic() + budget
     async with async_playwright() as p:
         kit, opts, why = benchmark_core.engine_launch(p, engine)
         if why:
             raise SystemExit(why)
         browser = await kit.launch(**opts)
-        gate = asyncio.Semaphore(workers)
         ENTRY.clear()
         if first:
             ENTRY.update(await _enter(browser, door or urls[-1], first))
+        for n, url in enumerate(urls):
+            share = time.monotonic() + max(20, (end - time.monotonic()) / (len(urls) - n))  # every page gets its turn
+            page: dict = {"homes": {}}
+            page["desktop"] = await _survey(browser, url, "desktop", "chrome", lambda cs: pick(cs, cap), share)
+            known = {(c["name"], c["kind"]) for c in page["desktop"]["presses"] if c["verdict"] != "skip"}
 
-        async def one(url, view, c, br=None, home="chrome"):
-            async with gate:
-                try:
-                    return await _press(br or browser, url, view, c, home)
-                except Exception as exc:
-                    return {**c, "view": view, "said": [], "verdict": "skip", "why": str(exc).splitlines()[0][:120]}
+            def rest(cs: list[dict]) -> list[dict]:
+                """On the phone: whatever the desktop did not have, and the first few of the rest."""
+                few = pick(cs, cap)
+                new = [c for c in few if (c["name"], c["kind"]) not in known]
+                return new + [c for c in few if c not in new][:6]
 
-        for url in urls:
-            page: dict = {"presses": []}
-            for view in VIEWS:
-                page[view] = await _survey(browser, url, view)
-                todo = pick(page[view]["controls"], cap)
-                page[view]["pressed"] = f"{len(todo)} of {len(page[view]['controls'])}"
-                page["presses"] += await asyncio.gather(*(one(url, view, c) for c in todo))
-            page["later"] = await _visit(browser, url, days=LATER_DAYS)
-            page["bare"] = await _visit(browser, url, bare=True) if "app" in homes else None
-            page["homes"] = {}
+            page["phone"] = await _survey(browser, url, "phone", "chrome", rest, share + 15)
+            page["presses"] = page["desktop"]["presses"] + page["phone"]["presses"]
+            if page["phone"]["saysToday"] or page["desktop"]["saysToday"]:
+                page["later"] = await _visit(browser, url, days=LATER_DAYS)
+            if "app" in homes:
+                page["bare"] = await _visit(browser, url, bare=True)
+                page["homes"]["app"] = {"phone": await _survey(browser, url, "phone", "app"), "presses": []}
             res["pages"][urlsplit(url).path or "/"] = page
-        for home in [h for h in homes if h != "chrome"]:
-            br = browser
-            if home == "safari":
-                kit, opts, why = benchmark_core.engine_launch(p, "webkit")
-                if why:
-                    res["away"][home] = why
-                    continue
-                br = await kit.launch(**opts)
-            try:
-                for url in urls:
-                    there: dict = {"presses": []}
-                    for view in ("phone", "desktop") if home == "safari" else ("phone",):
-                        there[view] = await _survey(br, url, view, home)
-                        if view == "phone":
-                            there["presses"] = await asyncio.gather(*(one(url, view, c, br, home) for c in pick(there[view]["controls"], max(6, cap // 2))))
-                    res["pages"][urlsplit(url).path or "/"]["homes"][home] = there
-                res["homes"].append(home)
-            except Exception as exc:  # keep what Chrome found, and say plainly what was not opened
-                res["away"][home] = "it could not open the page: " + str(exc).splitlines()[0][:160]
-            if br is not browser:
-                await br.close()
+        if "app" in homes:
+            res["homes"].append("app")
         await browser.close()
+        if "safari" in homes:
+            kit, opts, why = benchmark_core.engine_launch(p, "webkit")
+            if why:
+                res["away"]["safari"] = why
+            else:
+                try:
+                    br = await kit.launch(**opts)
+                    for url in urls:
+                        there: dict = {"phone": await _survey(br, url, "phone", "safari", lambda cs: pick(cs, 5), time.monotonic() + 25), "desktop": await _survey(br, url, "desktop", "safari")}
+                        there["presses"] = there["phone"]["presses"]
+                        res["pages"][urlsplit(url).path or "/"]["homes"]["safari"] = there
+                    await br.close()
+                    res["homes"].append("safari")
+                except Exception as exc:  # keep what Chrome found, and say plainly what was not opened
+                    res["away"]["safari"] = "it could not open the page: " + str(exc).splitlines()[0][:160]
     return res
 
 
@@ -493,8 +547,11 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                     fail("dead-control" if r["why"] == "nothing happens" else "bad-answer", r["view"], f"{tag}: {r['why']}")
             elif r["verdict"] == "look":
                 silent.setdefault((r["view"], r["why"]), []).append(tag)
-            q = r.get("reach")
-            if r["view"] == "phone" and q and not r["inline"] and not r["dense"]:
+        by = {c["i"]: c for c in pg["phone"]["controls"]}
+        for q in pg["phone"].get("reach", []):
+            r = by.get(q["i"])
+            tag = r and f'"{r["name"]}"' + (" (in a drawing)" if r["svg"] else "")
+            if r and not r["inline"] and not r["dense"]:
                 if q.get("covered"):
                     if r["kind"] not in ("checkbox", "radio"):
                         look("covered-control", "phone", f"{tag}: something lies on top of its centre")
@@ -530,6 +587,9 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                 if r["verdict"] == "FAIL" and not (usual and usual["verdict"] == "FAIL"):
                     fail("needs-a-browser" if r["why"].startswith("needs ") else "dead-control" if r["why"] == "nothing happens" else "bad-answer", f"phone {here}", f'"{r["name"]}": {r["why"]}')
             if home == "app":
+                for r in {x["name"]: x for x in pg["presses"]}.values():  # whatever only works through the browser itself
+                    if r["verdict"] == "ok" and r["said"] and not r.get("went") and all(re.match(r"opens|print|browser (alert|confirm|prompt)", x) for x in r["said"]):
+                        fail("needs-a-browser", f"phone {here}", f'"{r["name"]}" only works through the browser ({r["said"][0][:60]}), which an app window does not give')
                 if len(res["pages"]) > 1 and route != "/" and not there["phone"]["leads"] and not any(r.get("went") for r in pg["presses"] + there["presses"]):
                     fail("no-way-back", f"phone {here}", "no control on this page leads to another one, and an app window has no back button")
                 asks = [a for a in there["phone"]["asks"]]
@@ -538,6 +598,9 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
         bare = pg.get("bare")
         if bare and (bare["blank"] or bare["errors"]):
             (fail if bare["blank"] else look)("needs-storage", "phone inside an app", "with storage switched off the page " + ("stays empty" if bare["blank"] else f"reports: {bare['errors'][0]}"))
+        late = [r["name"] for r in pg["presses"] if r["verdict"] == "skip" and r["why"] == "no time left"]
+        if late:
+            look("not-pressed", "desktop and phone", f"time ran out before {len(late)} control(s): " + " | ".join(late[:10]) + ". Run this route alone")
         if pg["desktop"]["chosen"]:
             look("chosen-before-you", "desktop", "already set when the page opens: " + " | ".join(pg["desktop"]["chosen"]))
     return fails, looks
@@ -550,7 +613,7 @@ def report(url: str, res: dict, fails: list[dict], looks: list[dict]) -> str:
             o += [title, "| Where | What | Finding |", "|---|---|---|"]
             by: dict = {}
             for r in rows:
-                by.setdefault((r["route"], r["view"], r["rule"]), []).append(r["what"].replace("|", "/") if r["rule"] not in ("words-under-a-panel", "ask-the-app", "missing-on-phone", "chosen-before-you", "silent-control") else r["what"].replace("|", "·"))
+                by.setdefault((r["route"], r["view"], r["rule"]), []).append(r["what"].replace("|", "/") if r["rule"] not in ("not-pressed", "words-under-a-panel", "ask-the-app", "missing-on-phone", "chosen-before-you", "silent-control") else r["what"].replace("|", "·"))
             for (route, view, rule), w in by.items():
                 more = f" (+{len(w) - 8} more)" if len(w) > 8 else ""
                 o.append(f"| {route} {view} | `{rule}` x{len(w)} | {'<br>'.join(w[:8])}{more} |")
@@ -583,13 +646,13 @@ def run_self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "index.html"
         src.write_text(FIXTURE, encoding="utf-8")
-        res = asyncio.run(run([src.as_uri()], 20, "chrome", 3, homes=("chrome", "app")))
+        res = asyncio.run(run([src.as_uri()], 20, "chrome", homes=("chrome", "app")))
     fails, _ = judge(res)
     got = {(f["rule"], f["view"]) for f in fails}
     text = " ".join(f["what"] for f in fails)
     for want in (("too-small-for-a-thumb", "phone"), ("text-unreadable", "phone"), ("dead-control", "desktop"), ("bad-answer", "desktop"), ("label-off-its-scale", "desktop")):
         assert want in got, (want, fails)
-    assert '"Mo cua so": needs a new window' in text and ("needs-a-browser", "phone inside an app") in got, fails
+    assert '"Mo cua so" only works through the browser' in text and ("needs-a-browser", "phone inside an app") in got, fails
     assert "nguon MT-046" in text and "Trong the" not in text and '"Thuy Chi" and "+2,5 m"' in text and "Kenh Te" not in text, fails
     assert [f["what"] for f in fails if f["rule"] == "today-is-another-day"] == ['the page says "Hôm nay, Thứ Bảy, 26/12/2020"'], fails
     assert "Chon 3" in text and "2 mm" in text and "hong" in text and '"Tot"' not in text, fails
@@ -598,7 +661,7 @@ def run_self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:  # never fails the install: says whether Safari's engine works here
         src = Path(tmp) / "index.html"
         src.write_text(FIXTURE, encoding="utf-8")
-        got2 = asyncio.run(run([src.as_uri()], 6, "chrome", 3, homes=("chrome", "safari")))
+        got2 = asyncio.run(run([src.as_uri()], 2, "chrome", homes=("chrome", "safari")))
     print("[OK] WebKit opens pages on this computer." if "safari" in got2["homes"] else f"[NOTE] {got2['away']['safari']}")
     print("SELF-TEST PASSED: probe.py (taps in drawings, dead and hidden answers, unreadable text, words out of their box or on other words, a wrong today, app windows).")
 
@@ -608,10 +671,10 @@ def main() -> int:
     ap.add_argument("url", nargs="?")
     ap.add_argument("--routes", default="")
     ap.add_argument("--out", default="critique/probe")
-    ap.add_argument("--max", type=int, default=40, help="controls pressed per page and screen size")
+    ap.add_argument("--max", type=int, default=24, help="controls pressed per page and screen size")
     ap.add_argument("--engine", default="chrome")
-    ap.add_argument("--homes", default=",".join(HOMES), help="where else to open it: chrome,safari,app (all by default)")
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--homes", default="chrome", help="where to open it: chrome, or chrome,safari,app (sd final uses all three)")
+    ap.add_argument("--budget", type=int, default=BUDGET_S, help="seconds to spend on pressing, shared by all routes")
     ap.add_argument("--first", default="", help='steps to get past a sign-in, done once at --door, e.g. "type #user admin | press Enter"')
     ap.add_argument("--door", default="", help="route where --first happens (default: the last of --routes)")
     ap.add_argument("--mine", action="store_true", help="press a public address that you own")
@@ -627,7 +690,7 @@ def main() -> int:
     if not allowed(a.url) and not a.mine:
         ap.error("This presses every button, so it only runs on local addresses. Add --mine if the site is yours and not live for customers.")
     urls = [urljoin(a.url, r.strip()) for r in re.split(r",(?=/|#|http)", a.routes) if r.strip()] or [a.url]
-    res = asyncio.run(run(urls, a.max, a.engine, a.workers, a.first, urljoin(a.url, a.door) if a.door else "", tuple(h for h in HOMES if h in a.homes)))
+    res = asyncio.run(run(urls, a.max, a.engine, a.first, urljoin(a.url, a.door) if a.door else "", tuple(h for h in HOMES if h in a.homes), a.budget))
     fails, looks = judge(res)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

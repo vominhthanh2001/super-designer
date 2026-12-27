@@ -23,12 +23,12 @@ Then split by **owner of files**, not by kind of work: one agent per area of the
 One agent joins the parts and walks what crosses between them.
 
 ## What must stay separate
-- The critics never built anything in this project and get no explanation. Two new ones each round, at the same time, who do not see each other's verdict.
+- The critics never built anything in this project and get no explanation. A new one each round; the second one, who confirms a pass, does not see the first verdict.
 - The bug hunter who writes `tasks.md` built none of it either, and is not one of the critics.
 - Findings go to the owner of the file. Two agents never fix the same file at the same time.
 
 ## What to run side by side
-The two critics of a round; looking things up for the brief; the three directions; areas after the contract; probe, shots and verify on different projects. Benchmarks of frame rate run **alone**: other work on the same computer makes a smooth page look slow.
+Looking things up for the brief; the three directions; areas after the contract. **Checks do not run side by side.** `sd` lets one run at a time on the whole computer and the others wait their turn, so more than two projects at once mostly means more waiting and a computer nobody can use. Finish two, then start the next two, unless the user asks for all of them at once.
 
 ## Before reporting
 Each project shows its own `sd gate` result, and one line-up shows them all without colour. A project without one is reported as unfinished, however good it looks.

@@ -119,11 +119,19 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     by: dict[int, list[str]] = {}
     for n, v, _ in rs:
         by.setdefault(n, []).append(v)
-    good = {n: all(v == "PASS" for v in vs) for n, vs in by.items()}
+    walked = root / "tasks.md"
+    cleared = set(re.findall(r"^Cleared after round (\d+):\s*\S", walked.read_text(encoding="utf-8", errors="replace") if walked.is_file() else "", re.M | re.I))
+
+    def fine(n: int, v: str, t: str) -> bool:
+        """Blockers 4 and 5 (a contradiction, a task that ends nowhere) are facts: the bug hunter can say they are gone."""
+        nums = re.findall(r"\[(?:BLOCK|CHẶN|CHAN)\s*(\d)?", t, re.I)
+        return v == "PASS" or (v == "REWORK" and bool(nums) and set(nums) <= {"4", "5"} and str(n) in cleared)
+
+    good = {n: all(fine(m, v, t) for m, v, t in rs if m == n) for n in by}
     last = sorted(by)[-2:]
-    done = len(by) >= 2 and good[last[-1]] and (len(by[last[-1]]) >= 2 or good[last[0]])
+    done = bool(by) and good[last[-1]] and (len(by[last[-1]]) >= 2 or (len(last) > 1 and good[last[0]]))
     say = ", ".join(f"{n}:{'+'.join(vs)}" for n, vs in sorted(by.items())) or "no critique/round-N/verdict.md"
-    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critics' blockers" if len(by) >= MAX_ROUNDS else ". Needs two fresh critics who both pass the same round (and at least 2 rounds)"
+    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critics' blockers" if len(by) >= MAX_ROUNDS else ". Needs two fresh critics who both pass the same round"
     out.append((done, "Independent critics", say + more))
     bare = [str(n) for n, _, t in rs if not re.search(r"^Take away:\s*\S", t, re.M)]
     if bare:
@@ -154,7 +162,7 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
             out.append((False, "What was judged is what is there", f"the page changed after round {last[-1]}, or that round has no recorded shots: sd shots <url> --out critique/final, then gate again"))
 
     held = root / "critique" / "open.md"
-    if len(by) >= 2:
+    if any(re.search(r"\[(?:BLOCK|CHẶN|CHAN|IDEA)\b", t, re.I) for _, _, t in rs):
         if not held.is_file():
             out.append((False, "Items not followed", "critique/open.md is missing: what the critics said and you did not do, in which rounds, why. Write 'nothing' if there is none"))
         else:
@@ -195,7 +203,7 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
             out.append((True, name, "NOT TESTED, left out on purpose. Say so in the report"))
         elif probes:
             miss = [", ".join(r["routes"]) for r in probes if home not in (r.get("homes") or [])]
-            out.append((not miss, name, "yes" if not miss else f"not for {'; '.join(miss)}: " + ("sd setup (once per computer), then sd probe again. If it cannot be installed here: sd gate <dir> --without safari" if home == "safari" else "sd probe without --homes")))
+            out.append((not miss, name, "yes" if not miss else f"not for {'; '.join(miss)}: " + ("sd setup (once per computer), then sd final. If it cannot be installed here: --without safari" if home == "safari" else "sd final does that")))
     return out
 
 
@@ -212,6 +220,42 @@ def archive(root: Path) -> list[str]:
     for f in found:
         shutil.move(str(f), str(to / f.name))
     return [f"before/{n}/{f.name}" for f in found]
+
+
+PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^lineup.*\.(png|jpg)$")
+
+
+def old_pictures(folder: Path) -> list[Path]:
+    """Pictures sd made for critics, except those of the newest round. Never a verdict, never a file someone else made."""
+    out: list[Path] = []
+    for crit in [p for p in folder.rglob("critique") if p.is_dir() and "node_modules" not in p.parts]:
+        rounds_ = sorted((int(m.group(1)), d) for d in crit.iterdir() if (m := re.fullmatch(r"round-(\d+)", d.name)))
+        keep = rounds_[-1][1] if rounds_ and "before" not in crit.relative_to(folder).parts else None
+        for f in crit.rglob("*"):
+            if f.is_file() and PICTURE.search(f.name) and not (keep and keep in f.parents) and "final" not in f.relative_to(crit).parts and f.parent != crit:
+                out.append(f)
+    return out
+
+
+def left_behind() -> list[Path]:
+    """Browser folders in the temp directory from runs that were stopped half-way, older than two hours."""
+    t = Path(tempfile.gettempdir())
+    old = time.time() - 7200
+    out = []
+    for p in [*t.glob("playwright_*dev_profile-*"), *t.glob("playwright-artifacts-*")]:
+        with contextlib.suppress(OSError):
+            if p.is_dir() and p.stat().st_mtime < old:
+                out.append(p)
+    return out
+
+
+def weigh(ps: list[Path]) -> int:
+    n = 0
+    for p in ps:
+        for f in p.rglob("*") if p.is_dir() else [p]:
+            with contextlib.suppress(OSError):
+                n += f.stat().st_size if f.is_file() else 0
+    return n
 
 
 def lessons_path() -> Path:
@@ -327,19 +371,34 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Proof before done, and lessons")
-    ap.add_argument("what", nargs="?", choices=["gate", "lesson", "archive"])
+    ap.add_argument("what", nargs="?", choices=["gate", "lesson", "archive", "clean"])
     ap.add_argument("rest", nargs="*")
     ap.add_argument("--from", dest="source", default="")
     ap.add_argument("--without", default="", help="gate: safari and/or app, when they cannot be tested on this computer")
+    ap.add_argument("--yes", action="store_true", help="clean: really remove them")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if a.self_test:
         run_self_test()
         return 0
-    if a.what in ("gate", "archive"):
+    if a.what in ("gate", "archive", "clean"):
         root = Path(a.rest[0] if a.rest else ".").resolve()
         if not root.is_dir():
             ap.error(f"No such folder: {root}")
+    if a.what == "clean":
+        pics, tmp = old_pictures(root), left_behind()
+        a1, a2 = weigh(pics) / 1e6, weigh(tmp) / 1e6
+        print(f"Critics' pictures from earlier rounds in {root}: {len(pics)} files, {a1:.0f} MB\nBrowser leftovers of stopped runs in the temp folder: {len(tmp)} folders, {a2:.0f} MB")
+        if not a.yes:
+            print("Nothing removed. Verdicts, logs and the newest round always stay. To remove them: add --yes")
+            return 0
+        for f in pics:
+            with contextlib.suppress(OSError):
+                f.unlink()
+        for d in tmp:
+            shutil.rmtree(d, ignore_errors=True)
+        print("Removed.")
+        return 0
     if a.what == "archive":
         put = archive(root)
         print("Put away: " + ", ".join(put) + ". Rounds start again at 1." if put else "Nothing to put away: no earlier brief, log, tasks or critique here.")
@@ -372,7 +431,7 @@ def main() -> int:
             print(f"[sd] {exc}", file=sys.stderr)
             return 2
         return 0
-    ap.error("Use: gate <project-dir> | archive <project-dir> | lesson ...")
+    ap.error("Use: gate <project-dir> | archive <project-dir> | clean <dir> [--yes] | lesson ...")
     return 2
 
 

@@ -21,8 +21,8 @@ A renew makes another page out of the same product. If the structure stays and o
 5. Now look: `sd shots <current-url> --out critique/before` and `sd probe <current-url> --routes ... --out critique/before-probe`. Use them for one thing: a list of every function and where it will live. Every function stays reachable. **Reachable is not the same as on the first screen:** put there what most people came for, the rest one step away.
 6. **Start from an empty stylesheet.** Keep data, state and logic. Delete the old CSS and the old layout components instead of editing them; an edited layout keeps its skeleton. Fonts and colours go too, unless they are the client's mark.
 7. Build the peak first and run `sd fingerprint check` on it alone. If it names "<project> before" or says USUAL PAGE, go back to step 4: the first is a repaint, the second belongs to nobody.
-8. Finish, probe, hunt bugs, critique and rework exactly as in `/super-designer-build` steps 4 to 9. For the three tasks, the bug hunter uses things people could already do before, so nothing got lost.
-9. Finish with `sd gate <dir>`.
+8. Finish, probe, hunt bugs, critique and rework exactly as in `/super-designer-build` steps 4 to 8. For the three tasks, the bug hunter uses things people could already do before, so nothing got lost.
+9. Finish with `sd final`, as in step 9 there.
 
 ## Output
 Before and after side by side, what the page is made of now and why, what was free and left, functions that moved, the last two verdicts with their ideas, `critique/open.md` with anything that waits for the user, tasks walked, and the output of `sd gate`.

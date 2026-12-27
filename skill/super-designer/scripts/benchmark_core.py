@@ -607,6 +607,7 @@ def run_engine_benchmark(
     viewports: list[str],
     duration_ms: int,
     cpu_throttle: int = 1,
+    first_only: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     from playwright.sync_api import sync_playwright
 
@@ -646,7 +647,7 @@ def run_engine_benchmark(
                 "version": browser.version,
             }
 
-            for url in urls:
+            for url in urls[:1] if eng in first_only else urls:  # a second engine confirms, it does not walk the whole site again
                 t_entry = report["targets"].setdefault(url, {"by_engine": {}, "passed": {}, "issues": []})
                 t_entry["by_engine"].setdefault(eng, {})
                 for vp_name in viewports:

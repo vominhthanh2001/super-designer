@@ -733,7 +733,7 @@ def main() -> int:
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")
-    parser.add_argument("--engines", default="chrome,msedge,webkit")
+    parser.add_argument("--engines", default="chrome,msedge")
     parser.add_argument("--viewports", default="desktop,mobile")
     parser.add_argument("--duration-ms", type=int, default=1000)
     parser.add_argument("--cpu-throttle", type=int, default=4)
@@ -762,12 +762,12 @@ def main() -> int:
             if n not in seen_norm and len(rt_urls) < 6:
                 seen_norm.add(n)
                 rt_urls.append(urljoin(origin + "/", raw_rel.lstrip("/")))
-    rt_rep = benchmark_core.run_engine_benchmark(rt_urls, engines, viewports, args.duration_ms, args.cpu_throttle)
+    rt_rep = benchmark_core.run_engine_benchmark(rt_urls, engines, viewports, args.duration_ms, args.cpu_throttle, first_only=tuple(engines[1:]))
 
     multi_tab: dict[str, Any] = {}
     any_fail = any(rt_rep["targets"][u]["summary"]["fail_count"] > 0 for u in rt_urls)
     for idx, u in enumerate(args.url):
-        mt = audit_all_tabs(u, engines=engines, extra_routes=extra_routes if idx == 0 else None)
+        mt = audit_all_tabs(u, engines=engines[:1], extra_routes=extra_routes if idx == 0 else None)
         multi_tab[u] = mt
         if any(i["severity"] == "FAIL" for i in mt["issues"]):
             any_fail = True

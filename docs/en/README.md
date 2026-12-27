@@ -15,10 +15,10 @@ That run showed the next faults. The critics could not stop: 22 verdicts in a ro
 1. **Study.** What people come for, which version of the subject, 20 things found only in that world with sources. At most 3 of them may be paperwork.
 2. **Choose the material.** Three directions made of three different things (photographs, a living scene, letterforms, a drawing, data ...), each with a budget for words. Any that still works with another trade's brand on it is a template and is dropped.
 3. **Build** the part people will remember first.
-4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it in Chrome, in WebKit (Safari, iPhones) and inside an app window (WebView), and writes down what the page answers. It also finds words that leave their box or lie on each other, and a "today" that is not today.
+4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it and writes down what the page answers. It also finds words that leave their box or lie on each other, and a "today" that is not today.
 5. **Hunt bugs.** A fresh AI session walks three real tasks for every kind of person, attacks the promises and compares every fact that appears twice.
-6. **Critique.** Two fresh AI sessions look at the same pictures at the same time, next to a line-up of your projects without colour. They say first what to take away. Only six things can stop a page; everything else is an idea.
-7. **Rework** until both pass the same round. At most 10 rounds; after that it is handed over as not finished. What two critics said and the builder refused is your decision.
+6. **Critique.** A fresh AI session looks at the pictures, next to a line-up of your projects without colour, and says first what to take away. When it passes them, a second one has to agree. Only six things can stop a page; everything else is an idea.
+7. **Rework** until two pass the same round. At most 10 rounds; after that it is handed over as not finished. What two critics said and the builder refused is your decision.
 8. **Prove and remember.** `sd gate` lists what is still missing before anyone may say "done". `sd lesson` keeps kinds of mistakes on your computer and every later project reads them, without a new release.
 
 ## A trial run
@@ -59,7 +59,8 @@ sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | p
 sd probe http://127.0.0.1:5173/ --routes /,/admin
 sd fingerprint check http://127.0.0.1:5173/ --name my-app
 sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
-sd gate ./my-app
+sd final ./my-app http://127.0.0.1:5173/ --name my-app --routes /,/admin --workplace /admin   # at the end: WebKit, app window (WebView), speed, gate
+sd clean ./my-app     # what old rounds left on the disk
 ```
 
 ## Commands

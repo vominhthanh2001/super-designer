@@ -24,13 +24,21 @@ A page can have zero defects and still be forgettable. Work in this order: make 
 2. **Material.** Decide what the page is made of (photographs, a living scene, letterforms, a drawing, data ...) and write its budget: how much of the first screen it covers, how many words are left, what is not there at all. Then sketch 3 directions with three different materials, drop any that survives the swap test, choose one. `sd fingerprint claim` tells you whether it is still free.
 3. **Get the material** and look at it full size. Then **build**, peak first: the one part people will remember gets built before the header, the footer and the cards. Build it for the phone at the same time, in its own form.
 4. **Press everything.** `sd probe <url> --routes ...` before anyone judges. Fix the cause of each FAIL, then every place like it.
-5. **Hunt bugs.** A fresh session that built nothing walks every task, attacks every promise and compares every fact that appears twice, and writes `tasks.md` (gate 2 of `verify-and-fix.md`). Then `sd verify`. Fix the whole list in one go. Critics come after this, or they will spend their rounds on it.
-6. **Critique.** `/super-designer-critique` in **two** fresh sessions or subagents at the same time, on the same pictures: images, motion strips, the colourless line-up and `probe.md`, never the brief, the code, your reasoning or each other.
-7. **Rework.** `[BLOCK]` items get done, `[IDEA]` items get weighed. First take away what the critics want gone, then add. **What comes in pushes something out:** the first screen never ends a round with more words than its budget. What you do not follow goes into `critique/open.md`; what two critics said is the user's decision, not yours. Probe again, let the bug hunter walk what you touched, then two new critics. A round passes when both pass; at least 2 rounds, at most 10. If the tenth does not pass, hand it over as not finished, with the blockers.
-8. **Prove.** `sd gate <dir>` must end with "This may be called finished". It reads files, not claims. Code changed after the last critics? `sd shots <url> --out critique/final` shows whether the page still looks like what they passed. If you cannot get there, tell the user exactly which lines are missing.
+5. **Hunt bugs, once.** A fresh session that built nothing walks every task, attacks every promise and compares every fact that appears twice, and writes `tasks.md` (gate 2 of `verify-and-fix.md`). Fix the whole list in one go. Critics come after this, or they will spend their rounds on it.
+6. **Critique.** `sd shots`, then **one** `/super-designer-critique` in a fresh session or subagent: images, motion strips, the colourless line-up and `probe.md`, never the brief, the code or your reasoning. It says REWORK: go to 7. It says PASS: a second fresh critic looks at the same pictures. Both pass: go to 8.
+7. **Rework.** `[BLOCK]` items get done, `[IDEA]` items get weighed. First take away what the critic wants gone, then add. **What comes in pushes something out:** the first screen never ends a round with more words than its budget. What you do not follow goes into `critique/open.md`; what two critics said is the user's decision, not yours. If only blockers 4 and 5 were left, the bug hunter checks them and no new critic is needed. Otherwise probe, shots, a new critic. 10 rounds at most; if the tenth does not pass, hand it over as not finished, with the blockers.
+8. **Prove, once.** `sd final <dir> <url> --name <project> --routes ... --workplace /admin` runs everything that is still open, in the cheapest order, and ends with `sd gate`. It has to say "This may be called finished". If you cannot get there, tell the user exactly which lines are missing.
 9. **Remember.** `sd fingerprint save`. If someone finds a fault that got past all of this, fix it, then save the kind of mistake as a question: `sd lesson add`.
 
 Keep a short `design-log.md`: per round, what the critic said, what you took away, what you added, what you chose not to change and why.
+
+## Go easy on the computer
+Someone is working on it, and every check opens a browser.
+- Reading the code and one look at the page answer most questions. A check is for what they cannot answer.
+- During rounds: `sd probe` and `sd shots`, only for the routes you touched. Safari, the app window, `sd verify` and the comparison with other projects belong to `sd final`, once.
+- `sd` runs one check at a time on the whole computer and says `[waiting]` if another project is at it. Leave it waiting, with a long timeout; never start a second one. It says `[skipped]` when nothing changed since a clean run.
+- Two projects at a time, not five. Building is quick; the checks queue up anyway.
+- Your own scripts: one browser, closed at the end, and look at a screenshot instead of keeping it. Stop the servers you started.
 
 ## Judging taste
 Ask these of the screen, not of the plan:

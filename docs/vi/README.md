@@ -15,10 +15,10 @@ Lần chạy đó lộ ra lỗi tiếp theo. Người chấm không có điểm 
 1. **Đào đề tài.** Khách đến để làm gì, chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn. Giấy tờ sổ sách chiếm tối đa 3 trong 20.
 2. **Chọn chất liệu.** Ba hướng làm từ ba thứ khác nhau (ảnh chụp, một cảnh sống, con chữ, tranh vẽ, dữ liệu...), mỗi hướng có hạn mức số chữ. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
 3. **Dựng** phần người ta sẽ nhớ trước tiên.
-4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái trên Chrome, trên WebKit (Safari, iPhone) và trong cửa sổ ứng dụng (WebView) rồi ghi lại trang trả lời gì. Nó cũng bắt chữ tràn khỏi khung, chữ đè lên nhau và chữ "hôm nay" ghi sai ngày.
+4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái rồi ghi lại trang trả lời gì. Nó cũng bắt chữ tràn khỏi khung, chữ đè lên nhau và chữ "hôm nay" ghi sai ngày.
 5. **Săn lỗi.** Một phiên AI mới làm trọn 3 việc thật của từng loại người dùng, thử bẻ các lời hứa và đối chiếu mọi con số xuất hiện ở hai nơi.
-6. **Chấm.** Hai phiên AI mới cùng lúc xem cùng một bộ ảnh, đặt cạnh ảnh các dự án của bạn đã bỏ màu. Họ nói thứ cần bỏ trước. Chỉ sáu điều được phép chặn một trang, mọi thứ khác là góp ý.
-7. **Sửa** đến khi cả hai cùng cho đạt trong một vòng. Tối đa 10 vòng; quá 10 vòng thì bàn giao là chưa xong. Điều hai người chấm cùng nói mà bên dựng không làm thì bạn là người quyết.
+6. **Chấm.** Một phiên AI mới xem bộ ảnh, đặt cạnh ảnh các dự án của bạn đã bỏ màu, và nói thứ cần bỏ trước. Khi nó cho đạt thì phiên thứ hai phải đồng ý. Chỉ sáu điều được phép chặn một trang, mọi thứ khác là góp ý.
+7. **Sửa** đến khi hai người chấm cùng cho đạt trong một vòng. Tối đa 10 vòng; quá 10 vòng thì bàn giao là chưa xong. Điều hai người chấm cùng nói mà bên dựng không làm thì bạn là người quyết.
 8. **Chứng minh và ghi nhớ.** `sd gate` liệt kê những gì còn thiếu trước khi được nói "xong". `sd lesson` giữ các loại lỗi ngay trên máy bạn, mọi dự án sau đều đọc, không cần chờ bản mới.
 
 ## Một lần chạy thử
@@ -59,7 +59,8 @@ sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | p
 sd probe http://127.0.0.1:5173/ --routes /,/admin
 sd fingerprint check http://127.0.0.1:5173/ --name my-app
 sd verify ./my-app http://127.0.0.1:5173/ --routes /,/admin
-sd gate ./my-app
+sd final ./my-app http://127.0.0.1:5173/ --name my-app --routes /,/admin --workplace /admin   # lúc cuối: WebKit, cửa sổ ứng dụng (WebView), tốc độ, cổng gate
+sd clean ./my-app     # xem các vòng cũ để lại gì trên ổ đĩa
 ```
 
 ## Lệnh

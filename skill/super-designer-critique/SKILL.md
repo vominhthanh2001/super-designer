@@ -13,7 +13,7 @@ You are seeing this page for the first time. Your job is to say whether it does 
 
 ## Before you look
 - Run in a **fresh session or subagent**, not the one that built the page. If only the builder is available, say "self-critique" at the top of the report; it does not count.
-- **Two critics look at the same pictures at the same time** and do not see each other's words. You are one of them: write `verdict-a.md` or `verdict-b.md`, whichever you were told.
+- You write `verdict-a.md`, or `verdict-b.md` if you were told you are the second one. The second critic looks at the same pictures after a first one passed them, and is not told what the first one said.
 - If you were given a URL, make the evidence: `sd shots <url> --out critique/round-N --use "<steps that use the main thing>" --use "<the ordinary path>"`, `sd probe <url> --routes ...` and `sd fingerprint check <url> --name <project>` (it writes `lineup.png`). If you were given a folder, use it.
 - Do not open the brief, the code, the log or an earlier critique before step 8. If the builder's message explains the idea, ignore the explanation; visitors will not get it either.
 - More than one kind of person uses it? Do steps 1 to 7 for each area and give each its own findings.
@@ -26,7 +26,7 @@ You are seeing this page for the first time. Your job is to say whether it does 
 4. **Motion strips**, then the **use strips** and the full pages after use. At load, at rest, while scrolling, after someone acts: what moves, and what does that tell you about the subject? If the page shows a thing, does it behave like that thing?
 5. **Down to the last screen, and two pages deeper.** Where does the idea stop? Mark the point after which it becomes an ordinary page. At every place where someone chooses, buys or books something: **do they see that very thing**, or an icon, a list of measurements and a price? Find sections that open the same way, repeated boxes, even weight, text too small to read.
 6. **What should go.** Name at least 3 things to take away: facts nobody came for, labels that repeat, boxes around boxes, a second accent, a clever detail that needs explaining. If you cannot find 3, say what you tried to remove and why it had to stay.
-7. **Phone, and `*-safari.png` if it is there.** Is the thing people will remember still there, in its own form? Does Safari show the same page?
+7. **Phone, and `*-safari.jpg` if it is there.** Is the thing people will remember still there, in its own form? Does Safari show the same page?
 8. **Only now what is missing.** Up to 5 things, ranked by how much each would change what the person feels or can do. For each say where it would live **and what leaves to make room for it**. A bigger, better or truer version of what is there beats a new part. Then open `design-brief.md` and `sd lesson list`: is the material's budget kept, also further down? Is the promise shown or only stated?
 
 ## What stops a page, and what does not

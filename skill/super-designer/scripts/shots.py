@@ -4,14 +4,15 @@
   sd shots <url> --out critique/round-1 [--routes "/,/admin"] [--engine chrome|msedge|webkit]
            [--use "type #name Ana | press Enter"] [--use "<another path>"]
 
-For every route it writes, on desktop (1440x900) and phone (375x812):
+For every route it writes, on desktop (1440x900) and phone (375x812); strips and the masked picture only for the
+first route, so put the page people will remember first:
   *-first.png   first screen after it has settled
-  *-full.png    the whole page, scrolled through first so late content has appeared
-  *-masked.png  first screen with pictures blurred and words greyed out (the structure alone)
-  *-motion.png  three strips of frames: loading, at rest, scrolling
-  *-use.png     with --use: a frame after every step, then eight frames of what follows
-  *-use-full.png the whole page after those steps, to see how far the action reaches
-  *-safari.png  first screen in WebKit, when it is installed (sd setup)
+  *-full.jpg    the whole page, scrolled through first so late content has appeared
+  *-masked.jpg  first screen with pictures blurred and words greyed out (the structure alone)
+  *-motion.jpg  three strips of frames: loading, at rest, scrolling
+  *-use.jpg     with --use: a frame after every step, then eight frames of what follows
+  *-use-full.jpg the whole page after those steps, to see how far the action reaches
+  *-safari.jpg  first screen in WebKit, when it is installed (sd setup)
 Steps for --use are separated by " | ": click <css>, type <css> <text>, press <key>, hover <css>,
 drag <css> <pixels right>, wait <ms>. Needs only Playwright.
 --out critique/final also compares the result with the last round the critics saw."""
@@ -33,8 +34,9 @@ sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
 VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
-LOAD_MS = [0, 120, 260, 450, 700, 1000, 1400, 2000]
-REST_STEP_MS, REST_FRAMES, SCROLL_FRAMES = 450, 8, 8
+LOAD_MS = [0, 200, 500, 1000, 1800]
+REST_STEP_MS, REST_FRAMES, SCROLL_FRAMES = 500, 5, 5
+JPG = {"type": "jpeg", "quality": 74}  # a tenth of the disk, and critics see the same
 
 MASK_JS = r"""() => {
   const st = document.createElement('style');
@@ -71,7 +73,7 @@ def _strip(browser, rows: list[tuple[str, list[bytes]]], out: Path, frame_w: int
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as fh:
         fh.write("".join(html))
     page.goto(Path(fh.name).as_uri())
-    page.locator("body").screenshot(path=str(out))
+    page.locator("body").screenshot(path=str(out), **JPG)
     page.close()
     Path(fh.name).unlink(missing_ok=True)
 
@@ -118,7 +120,7 @@ def _full_page(page, h: int, path: Path) -> None:
     # A bar fixed to the bottom would be painted across the middle of the long picture
     page.evaluate("""() => { for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), r = e.getBoundingClientRect();
         if (s.position === 'fixed' && r.top > innerHeight / 2) { e.dataset.sdHidden = e.style.visibility || ' '; e.style.visibility = 'hidden'; } } }""")
-    page.screenshot(path=str(path), full_page=True)
+    page.screenshot(path=str(path), full_page=True, **JPG)
     page.evaluate("() => document.querySelectorAll('[data-sd-hidden]').forEach((e) => { e.style.visibility = e.dataset.sdHidden.trim(); delete e.dataset.sdHidden; })")
 
 
@@ -153,39 +155,43 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                 page.goto(url, wait_until="commit", timeout=30000)
                 page.wait_for_selector("body", state="attached", timeout=15000)
                 loading, t0 = [], page.evaluate("performance.now()")
-                for ms in LOAD_MS:
+                for ms in LOAD_MS if url == urls[0] else LOAD_MS[-1:]:
                     wait = ms - (page.evaluate("performance.now()") - t0)
                     if wait > 0:
                         page.wait_for_timeout(wait)
                     loading.append(_frame(page))
                 try:
-                    page.wait_for_load_state("networkidle", timeout=8000)
+                    page.wait_for_load_state("networkidle", timeout=3500)
                 except Exception:
                     pass
                 page.wait_for_timeout(700)
                 page.screenshot(path=f"{name}-first.png")
-                rest = []
-                for _ in range(REST_FRAMES):
+                peak = url == urls[0]  # the strips are about how the thing moves; one page shows that
+                rest, scrolling = [], []
+                for _ in range(REST_FRAMES if peak else 0):
                     rest.append(_frame(page))
                     page.wait_for_timeout(REST_STEP_MS)
-
                 page.mouse.move(w // 2, h // 2)
                 height = page.evaluate("document.documentElement.scrollHeight")
-                scrolling, step = [], max(120, min(h * 0.8, (height - h) / max(1, SCROLL_FRAMES - 1)))
-                for _ in range(SCROLL_FRAMES):
+                step = max(120, min(h * 0.8, (height - h) / max(1, SCROLL_FRAMES - 1)))
+                for _ in range(SCROLL_FRAMES if peak else 0):
                     scrolling.append(_frame(page))
                     benchmark_core.wheel(page, step)
                     page.wait_for_timeout(260)
-                _full_page(page, h, Path(f"{name}-full.png"))
-                page.evaluate(MASK_JS)
-                page.wait_for_timeout(150)
-                page.screenshot(path=f"{name}-masked.png")
-                _strip(browser, [
-                    (f"Loading (ms: {', '.join(map(str, LOAD_MS))})", loading),
-                    (f"At rest, nobody touching it (every {REST_STEP_MS} ms or a little more)", rest),
-                    ("Scrolling down", scrolling),
-                ], Path(f"{name}-motion.png"), 340 if vp == "desktop" else 170)
-                made += [Path(f"{name}-{k}.png") for k in ("first", "masked", "motion", "full")]
+                _full_page(page, h, Path(f"{name}-full.jpg"))
+                made += [Path(f"{name}-first.png"), Path(f"{name}-full.jpg")]
+                if peak:
+                    _strip(browser, [
+                        (f"Loading (ms: {', '.join(map(str, LOAD_MS))})", loading),
+                        (f"At rest, nobody touching it (every {REST_STEP_MS} ms or a little more)", rest),
+                        ("Scrolling down", scrolling),
+                    ], Path(f"{name}-motion.jpg"), 420 if vp == "desktop" else 210, 5)
+                    made.append(Path(f"{name}-motion.jpg"))
+                if peak and vp == "desktop":
+                    page.evaluate(MASK_JS)
+                    page.wait_for_timeout(150)
+                    page.screenshot(path=f"{name}-masked.jpg", **JPG)
+                    made.append(Path(f"{name}-masked.jpg"))
                 for n, use in enumerate(uses or [], 1):
                     tag = "use" if n == 1 else f"use-{n}"
                     page.goto(url, wait_until="load", timeout=30000)
@@ -197,13 +203,13 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                         except Exception as exc:
                             raise SystemExit(f"Step failed on {vp}: '{s}' ({str(exc).splitlines()[0]})") from exc
                         steps.append(_frame(page))
-                    for ms in (120, 200, 300, 400, 600, 900, 1400, 2200):
+                    for ms in (120, 300, 500, 900, 1600):
                         page.wait_for_timeout(ms)
                         after.append(_frame(page))
                     _strip(browser, [(f"Before, then after each step: {use}", steps), ("What follows, nobody touching it", after)],
-                           Path(f"{name}-{tag}.png"), *((640, 3) if vp == "desktop" else (260, 6)))
-                    _full_page(page, h, Path(f"{name}-{tag}-full.png"))
-                    made += [Path(f"{name}-{tag}.png"), Path(f"{name}-{tag}-full.png")]
+                           Path(f"{name}-{tag}.jpg"), *((640, 3) if vp == "desktop" else (260, 6)))
+                    _full_page(page, h, Path(f"{name}-{tag}-full.jpg"))
+                    made += [Path(f"{name}-{tag}.jpg"), Path(f"{name}-{tag}-full.jpg")]
                 ctx.close()
         browser.close()
         # The same first screens in Safari's engine, for the critic to lay beside the others
@@ -213,26 +219,42 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                 safari = kit.launch(**opts)
                 for url in urls:
                     slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(url).path.lower()).strip("-") or "home"
-                    for vp, (w, h) in VIEWPORTS.items():
-                        ctx = safari.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone", storage_state=state)
-                        page = ctx.new_page()
-                        page.goto(url, wait_until="load", timeout=30000)
-                        page.wait_for_timeout(2600)
-                        made.append(out / f"{slug}-{vp}-safari.png")
-                        page.screenshot(path=str(made[-1]))
-                        ctx.close()
+                    w, h = VIEWPORTS["phone"]
+                    ctx = safari.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=True, has_touch=True, storage_state=state)
+                    page = ctx.new_page()
+                    page.goto(url, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(2000)
+                    made.append(out / f"{slug}-phone-safari.jpg")
+                    page.screenshot(path=str(made[-1]), **JPG)
+                    ctx.close()
                 safari.close()
             except Exception as exc:  # the other pictures are still good
                 made = [m for m in made if m.is_file()]
-                print(f"[not made] *-safari.png: {str(exc).splitlines()[0][:160]}", file=sys.stderr)
+                print(f"[not made] *-safari.jpg: {str(exc).splitlines()[0][:160]}", file=sys.stderr)
         elif engine != "webkit":
-            print(f"[not made] *-safari.png: {why}", file=sys.stderr)
+            print(f"[not made] *-safari.jpg: {why}", file=sys.stderr)
     return made
 
 
 DIFF_JS = r"""async ([a, b]) => { const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); const [x, y] = [await load(a), await load(b)];
   if (Math.abs(x.height - y.height) > x.height * .02 || x.width !== y.width) return 1; const w = 160, h = Math.max(1, Math.round(x.height * w / x.width)); const px = (i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
   const p = px(x), q = px(y); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 60) n++; return n / (p.length / 4); }"""
+
+
+def tidy(out: Path) -> int:
+    """A round's pictures are for its critics. Two rounds later nobody opens them; the verdicts stay."""
+    import evidence
+
+    m = re.fullmatch(r"round-(\d+)", out.name)
+    gone = 0
+    for d in out.parent.glob("round-*") if m else []:
+        k = re.fullmatch(r"round-(\d+)", d.name)
+        if k and int(k.group(1)) <= int(m.group(1)) - 2:
+            for f in d.iterdir():
+                if f.is_file() and evidence.PICTURE.search(f.name):
+                    f.unlink(missing_ok=True)
+                    gone += 1
+    return gone
 
 
 def compare_with_last_round(out: Path) -> dict | None:
@@ -243,12 +265,12 @@ def compare_with_last_round(out: Path) -> dict | None:
     if not rounds:
         return None
     n, old = rounds[-1]
-    changed, uri = [], lambda f: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()  # noqa: E731
+    changed, uri = [], lambda f: f"data:image/{'png' if f.suffix == '.png' else 'jpeg'};base64," + base64.b64encode(f.read_bytes()).decode()  # noqa: E731
     with sync_playwright() as p:
         kit, opts, _ = benchmark_core.engine_launch(p, "chrome")
         browser = kit.launch(**opts)
         page = browser.new_page()
-        for f in sorted([*out.glob("*-first.png"), *out.glob("*-full.png")]):
+        for f in sorted([*out.glob("*-first.png"), *out.glob("*-full.jpg")]):
             was = old / f.name
             if "-use" in f.name:
                 continue
@@ -275,7 +297,10 @@ def run_self_test() -> None:
         assert compare_with_last_round(rd / "final") == {"round": 2, "changed": []}
         (rd / "final" / one.name).write_bytes(next(m for m in made if m.name.endswith("phone-first.png")).read_bytes())
         assert compare_with_last_round(rd / "final")["changed"]
-        assert len([m for m in made if "safari" not in m.name]) == 16 and all(m.stat().st_size > 800 for m in made), made
+        (rd / "round-2" / "verdict-a.md").write_text("x", encoding="utf-8")
+        (rd / "round-4").mkdir()
+        assert tidy(rd / "round-4") == 1 and (rd / "round-2" / "verdict-a.md").is_file()
+        assert len([m for m in made if "safari" not in m.name]) == 15 and all(m.stat().st_size > 800 for m in made), made
     print("SELF-TEST PASSED: shots.py (first, masked, motion, full, use on desktop and phone).")
 
 
@@ -285,7 +310,7 @@ def main() -> int:
     ap.add_argument("--out", default="critique/round-1")
     ap.add_argument("--routes", default="")
     ap.add_argument("--engine", default="chrome")
-    ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.png)')
+    ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.jpg)')
     ap.add_argument("--first", default="", help="Steps to get past a sign-in, done once at --door before any picture")
     ap.add_argument("--door", default="", help="Route where --first happens (default: the last of --routes)")
     ap.add_argument("--self-test", action="store_true")
@@ -300,6 +325,9 @@ def main() -> int:
     urls = [urljoin(a.url, r.strip()) for r in a.routes.split(",") if r.strip()] or [a.url]
     for m in capture(urls, Path(a.out), a.engine, a.use, a.first, urljoin(a.url, a.door) if a.door else ""):
         print(m)
+    n = tidy(Path(a.out))
+    if n:
+        print(f"Removed {n} pictures of rounds that are over (verdicts stay).")
     if Path(a.out).name == "final":
         got = compare_with_last_round(Path(a.out))
         if got:
