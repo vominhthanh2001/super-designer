@@ -32,7 +32,7 @@ kit.act({
 | `kit.canvas(el, (g, w, h, t, dt) => ...)`, `kit.loop(el, (t, dt) => ...)` | a living scene: sharp, stops off screen (`canvas` repaints all of it, so keep it small; for something large paint once and move layers in `loop`), one finished picture for reduced motion (`data-still-at` seconds) |
 | `kit.seen(q, fn)`, `kit.move(fn)`, `kit.still` | when it comes into view; carry things across a change; is motion unwanted? |
 
-**Pages are files:** `index.html`, `don.html?id=7`, `admin/index.html`. Reload, back button, sharing and apps then work without a router. `@view-transition { navigation: auto; }` lets browsers that can carry the picture across.
+**Pages are files:** `index.html`, `don.html?id=7`, `admin/index.html`. Reload, back button, sharing and apps then work without a router. Link to `admin/index.html`, not to `admin/`: then a client can also open it with a double click. `@view-transition { navigation: auto; }` lets browsers that can carry the picture across.
 
 **Hide something until it appears** only under `.kit` (`.kit .rise:not(.seen)`), so that a page whose script failed still shows everything.
 
