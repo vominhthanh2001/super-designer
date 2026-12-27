@@ -15,7 +15,7 @@ It finds whatever can be pressed by how it behaves, also inside drawings, and pr
 - **LOOK:** decide each one. "Already set when the page opens", "exists on desktop only" and "words under a panel" are where pages quietly cheat or fall apart.
 - Give every address in the product, also those that appear only after a sign-in or an order (`--routes`). For a sign-in add `--first "type #user admin | press Enter"`, here and in `sd shots`.
 - **Inside an app** means a WebView: a link opened in Zalo, Facebook or your own app. There is no back button, no second window, no browser question box and no printing. Anything that needs one of those needs another way.
-- A run presses for four minutes at most and names what it did not reach. Run that route alone.
+- A run presses for four minutes at most, shared by all routes, and names what it did not reach. Run that route alone. With more than five addresses give the busy ones first and the rest in a second run.
 
 ## Gate 2: the bug hunt
 **A fresh session that built nothing** walks the product and writes `tasks.md`. It gets the address, the brief's list of people and `probe.md`, and one instruction: find what is wrong, not whether it is nice. All of it at once, in one list, so that it is fixed in one go.
@@ -39,6 +39,8 @@ For every kind of person in the brief, the 3 things they come to do, with real c
 
 **Attack the promises.** Take the sentences the business lives on and behave like the customer who does not believe them. What did the page choose, add or fill in before anyone asked?
 
+In the last column write what is true now. A cell that begins with FAIL, TODO or broken keeps the gate closed until it is rewritten.
+
 Any "no" is a defect, whatever the scripts say. Use one browser for the whole walk and do not keep the screenshots. After a rework the hunter walks again only what the rework touched, and writes `Cleared after round N: <what>` when blockers 4 or 5 of that round are gone.
 
 ## Gate 3: engineering
@@ -61,6 +63,7 @@ sd fingerprint save <url> --name <project>   # once it is accepted
 ```bash
 sd shots <url> --routes "/,/checkout,/admin" --out critique/round-1 --use "type #name Ana | press Enter"
 # at most three pages in full, the one people will remember first; the others end up together on others.jpg
+# --use belongs to the first page; for another one begin with its address: --use "/admin | click text=Orders"
 sd shots <url> --routes "/checkout" --out critique/round-1-check    # after the rework: only what you touched
 ```
 Two fresh critics look once, at the same time. Their `[BLOCK]` items are the list. You fix it, a fresh session checks it (`critique/round-1/check.md`), and that is the end of it: **nobody adds to a list**. Two checks at most; what is still there then is a question for the user. If the list stopped the first screen itself (blocker 1, 2 or 3), one fresh critic sees the rebuilt page as round 2. `sd shots` refuses a third round and refuses a new one while a list is open.
@@ -73,7 +76,7 @@ Why so strict: in one project seven rounds with fourteen fresh critics took an h
 ```
 An item you did not follow goes in. When a second critic says the same, whatever they marked it and whatever you call it ("style", "on purpose"), do it or ask the user and write down the answer. `sd gate` stays closed until then.
 
-**What was judged is what is there.** If any code changes after the round that passed, `sd final` takes new pictures (`sd shots <url> --out critique/final`) and lays them over the ones the critics saw. The same: done. Different: one more round.
+**What was judged is what is there.** If any code changes after the round that passed, `sd final` takes new pictures (`sd shots <url> --out critique/final`) and lays them over the ones the critics saw. The same: done. Different: a fresh session looks whether the list is still closed.
 
 ## What piles up on the disk
 Pictures of rounds that are over are removed when a new round is photographed; verdicts stay. `sd clean <dir>` shows what older projects and stopped runs left behind, `sd clean <dir> --yes` removes it.

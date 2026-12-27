@@ -174,7 +174,7 @@ def keep_proof(argv: list[str], code: int) -> None:
     elif cmd == "probe" and "--self-test" not in rest:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path.cwd()
     elif cmd == "fingerprint" and rest[:1] == ["check"]:
-        where = Path.cwd()
+        where = Path(rest[rest.index("--out") + 1]).parent if "--out" in rest[:-1] else Path.cwd()
     elif cmd == "shots" and "--self-test" not in rest:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path("critique/round-1")
     root = where and evidence.find_project(where.resolve())

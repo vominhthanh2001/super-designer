@@ -59,7 +59,10 @@ PROBE_JS = r"""() => {
   const use = {}; for (const e of texts) use[fam(e)] = (use[fam(e)] || 0) + e.textContent.trim().length;
   const total = Object.values(use).reduce((a, b) => a + b, 0) || 1;
   const fonts = Object.keys(use).filter((f) => use[f] / total > .03 || (title && f === fam(title))).sort();
-  let ground = null; for (let q = document.elementFromPoint(6, H / 2); q && !ground; q = q.parentElement) ground = rgb(cs(q).backgroundColor);
+  // The ground is what covers most of the first screen, whoever paints it: body, main, or a gradient on either
+  const votes = {}; for (let r = 0; r < 9; r++) for (let c = 0; c < 14; c++) { let q = document.elementFromPoint((c + .5) * W / 14, (r + .5) * H / 9); if (!q || q.closest('img,video,canvas,picture,svg')) continue;
+    for (; q; q = q.parentElement) { const s = cs(q), i = s.backgroundImage; if (/url\(/.test(i)) break; const g = rgb(s.backgroundColor) || (/gradient/.test(i) && (i.match(/(?:rgba?|oklch|oklab|lab|lch|color)\([^)]*\)/g) || []).map(rgb).find(Boolean)); if (g) { votes[g.join()] = (votes[g.join()] || 0) + 1; break; } } }
+  const most = Object.entries(votes).sort((a, b) => b[1] - a[1])[0], ground = most ? most[0].split(',').map(Number) : null;
   const paint = {}; for (const e of document.querySelectorAll('body *')) { if (!vis(e)) continue; const s = cs(e);
     for (const [c, w] of [[s.backgroundColor, 3], [own(e) ? s.color : '', 1]]) { const v = c && rgb(c); if (!v) continue;
       const mx = Math.max(...v), mn = Math.min(...v); if (mx - mn < 60 || (mx - mn) / (mx || 1) < .35) continue; const k = v.join(); paint[k] = (paint[k] || 0) + w; } }
@@ -301,7 +304,7 @@ def show(name: str, f: dict) -> str:
     hexa = lambda c: "#" + "".join(f"{v:02X}" for v in c) if c else "-"  # noqa: E731
     t = f.get("title")
     return (f"{name}: title {t['left']}/{t['width']}px, " if t else f"{name}: ") + (
-        f"type {', '.join(f['fonts'])}; ground {hexa(f['ground'])}; accent {hexa(f['accent'])}; "
+        f"type {', '.join(f.get('fonts') or []) or '-'}; ground {hexa(f.get('ground'))}; accent {hexa(f.get('accent'))}; "
         f"order {' > '.join(f.get('order') or []) or '-'}; bottom bar {f.get('bar') or '-'}")
 
 
@@ -392,7 +395,7 @@ def main() -> int:
     ap.add_argument("--accent", default="", help="claim: #RRGGBB")
     ap.add_argument("--lead", default="", help="claim: the one material the public side is made of, e.g. photographs")
     ap.add_argument("--workplace", action="store_true", help="check/save: a screen people work in all day; compared with other workplaces only")
-    ap.add_argument("--out", default="", help="check: where to put the line-up picture (default critique/lineup.png)")
+    ap.add_argument("--out", default="", help="check: where to put the line-up picture (default critique/lineup.png, with --workplace critique/lineup-work.png)")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):  # Vietnamese names survive a Windows pipe
@@ -442,7 +445,7 @@ def main() -> int:
     for n, f in new.items():
         f["workplace"] = a.workplace
         print(show(n, f) + "\n  " + made(f))
-    sheet = lineup(pics, Path(a.out or "critique/lineup.png"))
+    sheet = lineup(pics, Path(a.out or ("critique/lineup-work.png" if a.workplace else "critique/lineup.png")))
     print(f"\nLine-up without colour: {sheet}. Could a stranger say which subject is which?\n" if sheet else "\nNo earlier project on this computer yet, so there is no line-up picture.\n")
     return 1 if report(new, everyone()) else 0
 

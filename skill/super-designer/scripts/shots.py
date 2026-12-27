@@ -108,6 +108,12 @@ def _step(page, step: str) -> None:
         raise ValueError(f"Unknown step '{verb}' in --use")
 
 
+def use_on(use: str, first: str) -> tuple[str, list[str]]:
+    """Which page a path belongs to: the first one, unless it begins with an address."""
+    steps = [s.strip() for s in use.split(" | ") if s.strip()]
+    return (urljoin(first, steps[0]), steps[1:]) if steps and steps[0].startswith("/") else (first, steps)
+
+
 def _frame(page) -> bytes:
     return page.screenshot(type="jpeg", quality=62, animations="allow", scale="css")
 
@@ -149,6 +155,32 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
             page.wait_for_timeout(600)
             state = ctx.storage_state()
             ctx.close()
+        for n, use in enumerate(uses or [], 1):  # first of all: a wrong step stops here, not after a minute of pictures
+            where, steps_of = use_on(use, urls[0])
+            slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(where).path.lower()).strip("-") or "home"
+            tag = "use" if n == 1 else f"use-{n}"
+            for vp, (w, h) in VIEWPORTS.items():
+                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone", storage_state=state)
+                page = ctx.new_page()
+                page.set_default_timeout(8000)
+                page.goto(where, wait_until="load", timeout=30000)
+                page.wait_for_timeout(2200)
+                steps, after = [_frame(page)], []
+                for s in steps_of:
+                    try:
+                        _step(page, s)
+                    except Exception as exc:
+                        raise SystemExit(f"Step failed on {vp}, {urlsplit(where).path}: '{s}' ({str(exc).splitlines()[0]}). Steps are separated by ' | '; for another page begin with its address: --use \"/admin | click text=Orders\"") from exc
+                    steps.append(_frame(page))
+                for ms in (120, 300, 500, 900, 1600):
+                    page.wait_for_timeout(ms)
+                    after.append(_frame(page))
+                name = out / f"{slug}-{vp}-{tag}"
+                _strip(browser, [(f"Before, then after each step: {use}", steps), ("What follows, nobody touching it", after)],
+                       Path(f"{name}.jpg"), *((640, 3) if vp == "desktop" else (260, 6)))
+                _full_page(page, h, Path(f"{name}-full.jpg"))
+                made += [Path(f"{name}.jpg"), Path(f"{name}-full.jpg")]
+                ctx.close()
         for url in urls:
             slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(url).path.lower()).strip("-") or "home"
             for vp, (w, h) in VIEWPORTS.items():
@@ -196,24 +228,6 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                     page.wait_for_timeout(150)
                     page.screenshot(path=f"{name}-masked.jpg", **JPG)
                     made.append(Path(f"{name}-masked.jpg"))
-                for n, use in enumerate(uses or [], 1):
-                    tag = "use" if n == 1 else f"use-{n}"
-                    page.goto(url, wait_until="load", timeout=30000)
-                    page.wait_for_timeout(2200)
-                    steps, after = [_frame(page)], []
-                    for s in use.split(" | "):
-                        try:
-                            _step(page, s)
-                        except Exception as exc:
-                            raise SystemExit(f"Step failed on {vp}: '{s}' ({str(exc).splitlines()[0]})") from exc
-                        steps.append(_frame(page))
-                    for ms in (120, 300, 500, 900, 1600):
-                        page.wait_for_timeout(ms)
-                        after.append(_frame(page))
-                    _strip(browser, [(f"Before, then after each step: {use}", steps), ("What follows, nobody touching it", after)],
-                           Path(f"{name}-{tag}.jpg"), *((640, 3) if vp == "desktop" else (260, 6)))
-                    _full_page(page, h, Path(f"{name}-{tag}-full.jpg"))
-                    made += [Path(f"{name}-{tag}.jpg"), Path(f"{name}-{tag}-full.jpg")]
                 ctx.close()
         if others:  # one look each, all on one sheet: enough to see where the idea ends
             ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, storage_state=state)
@@ -328,7 +342,7 @@ def main() -> int:
     ap.add_argument("--out", default="critique/round-1")
     ap.add_argument("--routes", default="")
     ap.add_argument("--engine", default="chrome")
-    ap.add_argument("--use", action="append", default=[], help='Steps that use the page, e.g. "type #name Ana | press Enter". Repeat it for another path (writes *-use-2.jpg)')
+    ap.add_argument("--use", action="append", default=[], help='Steps that use the first page, e.g. "type #name Ana | press Enter"; begin with an address for another one: "/admin | click text=Orders". Repeat it for another path (writes *-use-2.jpg)')
     ap.add_argument("--first", default="", help="Steps to get past a sign-in, done once at --door before any picture")
     ap.add_argument("--door", default="", help="Route where --first happens (default: the last of --routes)")
     ap.add_argument("--go-on", action="store_true", help="open another round although sd says stop; only after the user said so")

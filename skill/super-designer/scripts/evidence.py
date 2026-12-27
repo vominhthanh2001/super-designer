@@ -154,8 +154,8 @@ def minutes(root: Path, start: bool = False) -> int:
 
 
 def rows(text: str, heading: str) -> list[str]:
-    m = re.search(rf"^#+\s*{heading}.*?$(.*?)(?=^#+\s|\Z)", text, re.S | re.M | re.I)
-    body = m.group(1) if m else ""
+    # a file may be called "# Tasks" and have "## Tasks" below it
+    body = "\n".join(re.findall(rf"^#+\s*{heading}[^\n]*$(.*?)(?=^#+\s|\Z)", text, re.S | re.M | re.I))
     table = [r for r in re.findall(r"^\s*\|(.+)\|\s*$", body, re.M) if not re.fullmatch(r"[\s|:\-]+", r)]
     return table[1:] if table else re.findall(r"^\s*(?:[-*]|\d+[.)])\s+(.+)$", body, re.M)
 
@@ -233,7 +233,7 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     out.append((len(meet) >= 3, "Facts that meet", f"{len(meet)} in tasks.md: one fact (a price, a count, a date, a status, today), every place it appears, whether they agree"))
     if txt and not re.search(r"^Walked by:\s*\S", txt, re.M):
         out.append((False, "Walked by a stranger", "tasks.md has no 'Walked by:' line. Whoever built it does not walk it"))
-    bad = [r for r in tasks + prom + meet if re.search(r"\b(FAIL|broken|TODO)\b", r)]
+    bad = [r for r in tasks + prom + meet if re.search(r"(?:^|\|)\W*(?:FAIL|TODO|[Bb]roken|BROKEN)\b", r)]  # what a cell says first is its status
     if bad:
         out.append((False, "Open failures", bad[0].strip()[:90]))
 
