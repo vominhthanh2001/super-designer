@@ -228,7 +228,13 @@ PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(p
 def old_pictures(folder: Path) -> list[Path]:
     """Pictures sd made for critics, except those of the newest round. Never a verdict, never a file someone else made."""
     out: list[Path] = []
-    for crit in [p for p in folder.rglob("critique") if p.is_dir() and "node_modules" not in p.parts]:
+    crits = []
+    for base, dirs, _ in os.walk(folder):  # never walks into installed packages: that alone would take minutes
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".git", "dist", ".next", ".vite")]
+        if "critique" in dirs:
+            crits.append(Path(base) / "critique")
+            dirs.remove("critique")
+    for crit in crits:
         rounds_ = sorted((int(m.group(1)), d) for d in crit.iterdir() if (m := re.fullmatch(r"round-(\d+)", d.name)))
         keep = rounds_[-1][1] if rounds_ and "before" not in crit.relative_to(folder).parts else None
         for f in crit.rglob("*"):
