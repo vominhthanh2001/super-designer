@@ -1,19 +1,21 @@
-# Super-Designer v0.4.3 (English)
+# Super-Designer v0.4.4 (English)
 
 > **Language:** **🇬🇧 English** · [🇻🇳 Tiếng Việt](../vi/README.md) · [🇨🇳 中文](../zh/README.md) · [Repo root](../../README.md)
 
-A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. It makes the AI study a subject before drawing it, sketch structures instead of colourways, and face an independent critic who sees only the screen. Engineering checks come last.
+A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. It makes the AI ask what people come for, choose what a page is made of before laying it out, and face an independent critic who sees only the screen. Engineering checks come last.
 
-A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changed what gets judged. v0.4.3 stops collecting rules for single mistakes: it makes the page show what it does, asks for proof before "done", and lets your computer remember what slipped through.
+A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changed what gets judged. v0.4.3 asked for proof before "done" and let your computer remember what slipped through.
+
+Then five projects built with v0.4.3 came out as one design: a wholesale market, a tailor, a travel agency and an account exchange all became sheets of small facts in thin boxes with typewriter figures. New colours, same page. The skill itself had caused it, by asking for forms, labels and exact values and never for something to look at. v0.4.4 changes those questions and measures the result: it takes the colour away and asks whether two pages are still the same kind.
 
 ## How it works
 
-1. **Study.** Which version of the subject, 20 things found only in that world with sources, the promise to be shown on screen.
-2. **Direct.** Three directions with different structures. Any that still works with another trade's brand on it is a template and is dropped.
+1. **Study.** What people come for, which version of the subject, 20 things found only in that world with sources. At most 3 of them may be paperwork.
+2. **Choose the material.** Three directions made of three different things (photographs, a living scene, letterforms, a drawing, data ...), each with a budget for words. Any that still works with another trade's brand on it is a template and is dropped.
 3. **Build** the part people will remember first.
 4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it on desktop and phone and writes down what the page answers.
-5. **Critique.** A fresh AI session gets screenshots, a wordless version, motion strips and that record. It names what is missing and which promises the page breaks. Round 1 never passes.
-6. **Rework** until two fresh critics in a row find nothing important, or 5 rounds.
+5. **Critique.** A fresh AI session gets screenshots, motion strips, that record and a line-up of your projects without colour. It says first what to take away, then what is missing. Round 1 never passes.
+6. **Rework** until two fresh critics in a row pass it. At most 10 rounds; after that it is handed over as not finished.
 7. **Verify.** Three real tasks for every kind of person, what travels between them, then Chrome and Edge.
 8. **Prove and remember.** `sd gate` lists what is still missing before anyone may say "done". `sd lesson` keeps kinds of mistakes on your computer and every later project reads them, without a new release.
 
@@ -44,6 +46,7 @@ bash ./install.sh --verify
 ```text
 # In your AI chat
 /super-designer-build website for a tyre repair shop
+/super-designer-renew ./my-app
 /super-designer-critique http://127.0.0.1:5173/
 ```
 
@@ -61,11 +64,11 @@ sd gate ./my-app
 | Command | What it does |
 |---|---|
 | `/super-designer-build <idea>` | Study, three directions, build, critic loop, verify |
-| `/super-designer-renew <dir>` | New structure for an existing product; facts and functions kept |
+| `/super-designer-renew <dir>` | Another page out of the same product: functions stay, the old look is put away first and the new one has to differ from it |
 | `/super-designer-critique <url>` | Independent critic from images only. Run it in a fresh session |
 | `/super-designer-review <dir> [url]` | Read-only: design, real tasks, then engineering |
 | `/super-designer-fix <dir> [url]` | Repairs broken tasks and defects without changing the direction |
 
 ## Showcases
 
-The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness later versions are meant to end. [Review of v0.4](./review.md) · [Benchmark v0.3 to v0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.
+The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness later versions are meant to end. No site has been built from start to finish with v0.4.4 yet. [Review of v0.4](./review.md) · [Benchmark v0.3 to v0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.

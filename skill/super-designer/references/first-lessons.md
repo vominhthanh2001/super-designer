@@ -13,4 +13,7 @@ Shipped with the skill. Each is a kind of mistake that got past every check once
 9. Is every date a real day of the week, and is every total the sum of what is shown?
 10. Is the admin area a workplace for this trade, or the same dashboard as everywhere?
 11. When something changes on one side, does the other side see it?
-12. Does the ordinary path, the one most people take, get the same care as the impressive one?
+12. Take the colour away: is this another kind of page than the last ones, or the same one again?
+13. Would the person it is for want it before reading a word?
+14. After several rounds of critique, is the first screen calmer or fuller than in round 1?
+15. Does the ordinary path, the one most people take, get the same care as the impressive one?

@@ -5,6 +5,7 @@
   sd probe <url> [--routes /,/admin] [--out critique/probe]
   sd fingerprint claim|check|save|list|forget ...
   sd gate <project-dir>
+  sd archive <project-dir>
   sd lesson list|add|drop
   sd audit <project-dir> [--json]
   sd bench <url...> [--routes ...] [--engines chrome,msedge] [--viewports desktop,mobile]
@@ -29,17 +30,22 @@ EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle"}
 
-HELP_TEXT = """Super-Designer v0.4.3 CLI (sd)
+HELP_TEXT = """Super-Designer v0.4.4 CLI (sd)
 ------------------------------
 Before building
   sd lesson list                              Questions that earlier projects taught this computer
-  sd fingerprint claim --name shop --type "A,B" --ground "#.." --accent "#.."   Is this look still free?
+  sd fingerprint claim --name shop --lead "living cloth" --type "A,B" --ground "#.." --accent "#.."
+                                              Is this material and look still free?
+Before a renew
+  sd fingerprint save <url> --name "shop before"   Remember the old look, so the new one has to differ (admin: --workplace)
+  sd archive <dir>                            Put the old brief, log, tasks and critique away; rounds start again at 1
 
 See (before judging)
   sd probe <url> --routes /,/admin            Press everything on desktop and phone, write down what happens
   sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
            --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
-  sd fingerprint check <url> --name <project> Sibling of an earlier page? Same section opening again and again?
+  sd fingerprint check <url> --name <project> Same kind of page as an earlier one? Writes critique/lineup.png: all of them without colour
+           --workplace                        ...for an admin area or a tool
 
 Check (after the critic is done)
   sd audit <dir>                              Static engineering audit
@@ -94,7 +100,7 @@ def build_command(argv: list[str]) -> list[str]:
         return [sys.executable, str(FINGERPRINT), *rest]
     if cmd == "probe":
         return [sys.executable, str(PROBE), *rest]
-    if cmd in ("gate", "lesson"):
+    if cmd in ("gate", "lesson", "archive"):
         return [sys.executable, str(EVIDENCE), cmd, *rest]
     if cmd in ("audit", "check"):
         if not rest:
@@ -147,7 +153,8 @@ def keep_proof(argv: list[str], code: int) -> None:
     root = where and evidence.find_project(where.resolve())
     if root:
         i = rest.index("--routes") + 1 if "--routes" in rest[:-1] else 0
-        evidence.record(root, cmd, code == 0, rest[i] if i else "/")
+        # the workplace is checked on its own: passing there must not hide a public page that failed
+        evidence.record(root, cmd, code == 0, rest[i] if i else "/ (workplace)" if "--workplace" in rest else "/")
 
 
 def run_self_test() -> None:
@@ -162,6 +169,7 @@ def run_self_test() -> None:
     assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
     assert build_command(["probe", "http://x/"])[1:] == [str(PROBE), "http://x/"]
     assert build_command(["gate", "."])[1:] == [str(EVIDENCE), "gate", "."]
+    assert build_command(["archive", "."])[1:] == [str(EVIDENCE), "archive", "."]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
     print("SELF-TEST PASSED: sd CLI dispatcher (shots / probe / fingerprint / audit / bench / verify / gate / lesson) verified.")

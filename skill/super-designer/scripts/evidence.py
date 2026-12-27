@@ -2,6 +2,7 @@
 """Proof before "done", and a memory that grows without a new release.
 
   sd gate <project-dir>                       What is still missing before this may be called finished
+  sd archive <project-dir>                    Before a renew: move the old brief, log, tasks and critique to before/
   sd lesson add "<question for next time>" --from "<project: what went wrong>"
   sd lesson list | sd lesson drop <number>
 
@@ -20,15 +21,18 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
 from pathlib import Path
 
 HOME = Path(os.environ.get("SD_HOME", Path.home() / ".super-designer"))
-SKIP = {"node_modules", "dist", "build", "out", "critique", ".git", ".next", ".vite", ".cache", "coverage", "__pycache__"}
+SKIP = {"node_modules", "dist", "build", "out", "critique", ".git", ".next", ".vite", ".cache", "coverage", "__pycache__", "before"}
+PAPERS = ("critique", "design-brief.md", "design-log.md", "tasks.md")
 CODE = {".html", ".htm", ".css", ".scss", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".vue", ".svelte", ".astro", ".php", ".json"}
 MAX_LESSONS = 40
+MAX_ROUNDS = 10
 SHIPPED = Path(__file__).resolve().parent.parent / "references" / "first-lessons.md"
 
 
@@ -114,10 +118,12 @@ def check(root: Path) -> list[tuple[bool, str, str]]:
     rs = rounds(root)
     last = [v for _, v, _ in rs][-2:]
     done = len(rs) >= 3 and last == ["PASS", "PASS"]
-    if not done and len(rs) >= 5:
-        done = True
     say = ", ".join(f"{n}:{v}" for n, v, _ in rs) or "no critique/round-N/verdict.md"
-    out.append((done, "Independent critics", say + ("" if done else ". Needs two fresh PASS in a row, or 5 rounds")))
+    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critic's list" if len(rs) >= MAX_ROUNDS else ". Needs two fresh PASS in a row"
+    out.append((done, "Independent critics", say + more))
+    bare = [str(n) for n, _, t in rs if not re.search(r"^Take away:\s*\S", t, re.M)]
+    if bare:
+        out.append((False, "Critics who only add", f"round {', '.join(bare)} has no 'Take away:' line"))
     first = next((v for n, v, _ in rs if n == 1), None)
     if first == "PASS":
         out.append((False, "Round 1", "round 1 never passes: the critic was too kind, run it again"))
@@ -148,6 +154,21 @@ def check(root: Path) -> list[tuple[bool, str, str]]:
         else:
             out.append((True, name, "clean for " + ", ".join(sorted({x for r in rs2 for x in r["routes"]}))))
     return out
+
+
+def archive(root: Path) -> list[str]:
+    """Before a renew: old verdicts must not count for the new design, and the old brief must not steer it."""
+    found = [root / n for n in PAPERS if (root / n).exists()]
+    if not found:
+        return []
+    n = 1
+    while (root / "before" / str(n)).exists():
+        n += 1
+    to = root / "before" / str(n)
+    to.mkdir(parents=True)
+    for f in found:
+        shutil.move(str(f), str(to / f.name))
+    return [f"before/{n}/{f.name}" for f in found]
 
 
 def lessons_path() -> Path:
@@ -198,9 +219,17 @@ def run_self_test() -> None:
         (root / "tasks.md").write_text(f"## Tasks\n{table(6)}\n## Promises\n{table(3)}", encoding="utf-8")
         for n, v in ((1, "REWORK"), (2, "PASS"), (3, "PASS")):
             (root / "critique" / f"round-{n}").mkdir(parents=True)
-            (root / "critique" / f"round-{n}" / "verdict.md").write_text(f"VERDICT: {v}\nround {n}", encoding="utf-8")
+            (root / "critique" / f"round-{n}" / "verdict.md").write_text(f"VERDICT: {v}\nTake away: the chips\nround {n}", encoding="utf-8")
         for k in ("probe", "verify", "fingerprint"):
             record(root, k, True)
+        assert all(ok for ok, *_ in check(root)), check(root)
+        for n in range(3, 11):  # ten rounds without two passes in a row is not finished, however many rounds it took
+            (root / "critique" / f"round-{n}").mkdir(parents=True, exist_ok=True)
+            (root / "critique" / f"round-{n}" / "verdict.md").write_text(f"VERDICT: REWORK\nTake away: x\nround {n}", encoding="utf-8")
+        assert [n for ok, n, _ in check(root) if not ok] == ["Independent critics"] and "NOT finished" in str(check(root))
+        for n in range(4, 11):
+            (root / "critique" / f"round-{n}" / "verdict.md").unlink()
+        (root / "critique" / "round-3" / "verdict.md").write_text("VERDICT: PASS\nTake away: x\nround 3", encoding="utf-8")
         assert all(ok for ok, *_ in check(root)), check(root)
         record(root, "probe", False, "/admin")
         assert [n for ok, n, _ in check(root) if not ok] == ["Everything pressed"]
@@ -208,8 +237,10 @@ def run_self_test() -> None:
         assert all(ok for ok, *_ in check(root)), check(root)
         (root / "src" / "a.css").write_text("a{color:red}", encoding="utf-8")
         assert [n for ok, n, _ in check(root) if not ok] == ["Everything pressed", "Engineering", "Not a repeat"]
-        (root / "critique" / "round-1" / "verdict.md").write_text("VERDICT: PASS\nnice", encoding="utf-8")
+        (root / "critique" / "round-1" / "verdict.md").write_text("VERDICT: PASS\nTake away: y", encoding="utf-8")
         assert any(n == "Round 1" for ok, n, _ in check(root) if not ok)
+        assert len(archive(root)) == 3 and not rounds(root) and (root / "before" / "1" / "tasks.md").is_file()  # a renew starts from nothing
+        assert not any(ok for ok, *_ in check(root)) and archive(root) == [] and (root / "src" / "a.css").is_file()
         assert "Saved as number 1" in add_lesson("Can someone who lost the network still finish the order?", "market stall")
         assert "Already there" in add_lesson("Can someone who lost the network still finish an order?", "")
         assert "Already there" in add_lesson("Did the page choose, add or charge something before the visitor did?", "")
@@ -228,7 +259,7 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Proof before done, and lessons")
-    ap.add_argument("what", nargs="?", choices=["gate", "lesson"])
+    ap.add_argument("what", nargs="?", choices=["gate", "lesson", "archive"])
     ap.add_argument("rest", nargs="*")
     ap.add_argument("--from", dest="source", default="")
     ap.add_argument("--self-test", action="store_true")
@@ -236,10 +267,15 @@ def main() -> int:
     if a.self_test:
         run_self_test()
         return 0
-    if a.what == "gate":
+    if a.what in ("gate", "archive"):
         root = Path(a.rest[0] if a.rest else ".").resolve()
         if not root.is_dir():
             ap.error(f"No such folder: {root}")
+    if a.what == "archive":
+        put = archive(root)
+        print("Put away: " + ", ".join(put) + ". Rounds start again at 1." if put else "Nothing to put away: no earlier brief, log, tasks or critique here.")
+        return 0
+    if a.what == "gate":
         res = check(root)
         for ok, name, why in res:
             print(f"[{'ok' if ok else 'MISSING'}] {name}: {why}")
@@ -267,7 +303,7 @@ def main() -> int:
             print(f"[sd] {exc}", file=sys.stderr)
             return 2
         return 0
-    ap.error("Use: gate <project-dir> | lesson ...")
+    ap.error("Use: gate <project-dir> | archive <project-dir> | lesson ...")
     return 2
 
 

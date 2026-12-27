@@ -1,19 +1,21 @@
-# Super-Designer v0.4.3 (Tiếng Việt)
+# Super-Designer v0.4.4 (Tiếng Việt)
 
 > **Ngôn ngữ:** **🇻🇳 Tiếng Việt** · [🇬🇧 English](../en/README.md) · [🇨🇳 中文](../zh/README.md) · [Trang gốc](../../README.md)
 
-Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI tìm hiểu đề tài trước khi vẽ, phác nhiều bố cục khác hẳn nhau chứ không chỉ đổi màu, rồi để một phiên AI khác chỉ nhìn màn hình mà chấm. Kiểm tra kỹ thuật đứng cuối cùng.
+Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Nó buộc AI hỏi khách đến để làm gì, chọn trang được làm từ chất liệu nào rồi mới xếp bố cục, sau đó để một phiên AI khác chỉ nhìn màn hình mà chấm. Kiểm tra kỹ thuật đứng cuối cùng.
 
-Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm. Bản 0.4.3 thôi gom luật cho từng lỗi: nó bắt trang tự lộ ra mình làm gì, đòi bằng chứng trước khi báo xong, và để máy của bạn tự nhớ những gì từng lọt lưới.
+Một trang có thể không có lỗi nào mà vẫn chẳng ai nhớ. Đến bản 0.4.1, repo đo lỗi rất kỹ nhưng chỉ đo lỗi; hai trang mẫu của chính nó, một nhà hàng và một tạp chí kiến trúc, giống nhau 5 trên 6 thói quen thị giác. Bản 0.4.2 đổi thứ được chấm. Bản 0.4.3 đòi bằng chứng trước khi báo xong và để máy của bạn tự nhớ những gì từng lọt lưới.
+
+Rồi năm dự án dựng bằng bản 0.4.3 ra cùng một kiểu: chợ sỉ, tiệm may, công ty du lịch, sàn mua bán tài khoản đều thành những tờ thông tin chữ nhỏ trong ô viền mảnh, số liệu bằng chữ máy đánh. Khác màu, cùng một trang. Lỗi nằm ở chính skill: nó hỏi về biểu mẫu, nhãn, số liệu chính xác mà không hỏi có gì để ngắm. Bản 0.4.4 đổi các câu hỏi đó và đo kết quả: bỏ hết màu đi rồi hỏi hai trang có còn là một kiểu không.
 
 ## Cách hoạt động
 
-1. **Đào đề tài.** Chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn, và lời hứa phải hiện ra trên màn hình.
-2. **Ba hướng.** Khác nhau về cấu trúc. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
+1. **Đào đề tài.** Khách đến để làm gì, chọn phiên bản nào của đề tài, 20 thứ chỉ có ở thế giới đó kèm nguồn. Giấy tờ sổ sách chiếm tối đa 3 trong 20.
+2. **Chọn chất liệu.** Ba hướng làm từ ba thứ khác nhau (ảnh chụp, một cảnh sống, con chữ, tranh vẽ, dữ liệu...), mỗi hướng có hạn mức số chữ. Hướng nào thay tên ngành khác vào vẫn hợp thì là khuôn mẫu, bỏ.
 3. **Dựng** phần người ta sẽ nhớ trước tiên.
 4. **Bấm hết.** `sd probe` tìm mọi thứ bấm được, kể cả trong hình vẽ, bấm từng cái trên máy tính và điện thoại rồi ghi lại trang trả lời gì.
-5. **Chấm.** Một phiên AI mới nhận ảnh chụp, bản che hết chữ, dải khung hình chuyển động và bản ghi đó, rồi nói còn thiếu gì và trang nuốt lời ở đâu. Vòng 1 không bao giờ đạt.
-6. **Sửa** đến khi hai người chấm mới liên tiếp không thấy thiếu gì quan trọng, tối đa 5 vòng.
+5. **Chấm.** Một phiên AI mới nhận ảnh chụp, dải khung hình chuyển động, bản ghi đó và ảnh các dự án của bạn xếp cạnh nhau đã bỏ màu. Nó nói thứ cần bỏ trước, thứ còn thiếu sau. Vòng 1 không bao giờ đạt.
+6. **Sửa** đến khi hai người chấm mới liên tiếp cho đạt. Tối đa 10 vòng; quá 10 vòng thì bàn giao là chưa xong.
 7. **Kiểm tra.** Làm trọn 3 việc thật của từng loại người dùng, theo dõi thứ đi qua lại giữa họ, rồi mới đo trên Chrome và Edge.
 8. **Chứng minh và ghi nhớ.** `sd gate` liệt kê những gì còn thiếu trước khi được nói "xong". `sd lesson` giữ các loại lỗi ngay trên máy bạn, mọi dự án sau đều đọc, không cần chờ bản mới.
 
@@ -44,6 +46,7 @@ bash ./install.sh --verify
 ```text
 # Trong khung chat AI
 /super-designer-build web cho tiệm sửa xe máy
+/super-designer-renew ./my-app
 /super-designer-critique http://127.0.0.1:5173/
 ```
 
@@ -61,11 +64,11 @@ sd gate ./my-app
 | Lệnh | Tác dụng |
 |---|---|
 | `/super-designer-build <ý tưởng>` | Đào đề tài, ba hướng, dựng, vòng chấm, kiểm tra |
-| `/super-designer-renew <thư mục>` | Bố cục mới cho sản phẩm đã có; giữ nguyên dữ kiện và chức năng |
+| `/super-designer-renew <thư mục>` | Làm một trang khác từ cùng sản phẩm: giữ chức năng, cất kiểu cũ đi trước và bản mới buộc phải khác nó |
 | `/super-designer-critique <url>` | Người chấm độc lập, chỉ xem ảnh. Chạy trong phiên mới |
 | `/super-designer-review <thư mục> [url]` | Chỉ đọc: thiết kế, việc thật, rồi kỹ thuật |
 | `/super-designer-fix <thư mục> [url]` | Sửa việc bị kẹt và lỗi, không đổi hướng thiết kế |
 
 ## Trang mẫu
 
-10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà các bản sau muốn chấm dứt. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.
+10 trang mẫu được dựng bằng bản 0.4.0 trở về trước và chưa dựng lại. Chúng cho thấy phần kỹ thuật sạch, và cả sự giống nhau mà các bản sau muốn chấm dứt. Chưa có trang nào được dựng trọn vẹn bằng bản 0.4.4. [Review bản 0.4](./review.md) · [Benchmark 0.3 đến 0.4](../benchmarks/v0.3.0-vs-v0.4.0.md) · chạy bằng `python serve_all.py`.

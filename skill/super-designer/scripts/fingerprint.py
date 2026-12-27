@@ -8,15 +8,19 @@
   sd fingerprint list                        what earlier projects used
   sd fingerprint forget --name <project>
 
-Seven habits: title position, first-screen layout, type, ground colour, accent hue, order of blocks,
-phone navigation. Close counts. Three shared means "sibling". A page whose sections mostly open the
-same way is a "template" even if no other page looks like it. Both exit 1.
+First of all it compares what the first screens are made of: how much picture, how many words, how small,
+how much typewriter type, how many outlined boxes, how round, how bold the scale. Two pages made alike are
+the same kind of page under any colour and font, and that alone exits 1. Screens people work in all day are
+compared with each other (--workplace). Then seven habits: title position, first-screen layout, type, ground,
+accent hue, order of blocks, phone navigation; three shared means "sibling". Sections that mostly open the
+same way are a "template". check also writes critique/lineup.png: your last projects without colour.
 Your last 15 projects count; they live in ~/.super-designer/fingerprints.json (or SD_FINGERPRINTS); the pages shipped
 with this repo are always compared too."""
 
 from __future__ import annotations
 
 import argparse
+import base64
 import itertools
 import json
 import math
@@ -31,17 +35,22 @@ sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 import evidence  # noqa: E402
 
-SIBLING_AT, RECENT = 3, 15
+SIBLING_AT, RECENT = 3, 24
+SAME_MAKE, SAME_WORKPLACE = 0.5, 0.25  # genre() below this looks like one kind of page to people
 SHIPPED = HERE.parent / "references" / "seen-before.json"
 PROBE_JS = r"""() => {
   const cs = getComputedStyle, W = innerWidth, H = innerHeight;
   const vis = (e) => { const r = e.getBoundingClientRect(), s = cs(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && +s.opacity > .05; };
-  const own = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+  // A word cut into one span per letter is still one word; a letter blown up with transform is as big as it looks
+  const own = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1) || (e.children.length > 1 && !e.closest('svg') && [...e.children].every((c) => !c.children.length && c.textContent.trim().length < 2) && e.textContent.trim().length > 1);
+  const px = (e) => { const f = parseFloat(cs(e).fontSize), k = e.offsetWidth > 4 && !/rotate/.test(cs(e).rotate) ? e.getBoundingClientRect().width / e.offsetWidth : 1; return f * (k > 1.05 || k < .95 ? k : 1); };
+  // Pictures that let the pointer through are still pictures
+  const all = document.head.appendChild(document.createElement('style')); all.textContent = '*{pointer-events:auto!important}';
   const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
   const rgb = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return d[3] < 230 ? null : [d[0], d[1], d[2]]; };
   const fam = (e) => cs(e).fontFamily.split(',')[0].replace(/["']/g, '').trim();
   const texts = [...document.querySelectorAll('body *')].filter((e) => own(e) && vis(e) && !e.closest('svg,script,style'));
-  const title = texts.filter((e) => e.getBoundingClientRect().top < H).sort((a, b) => parseFloat(cs(b).fontSize) - parseFloat(cs(a).fontSize))[0];
+  const title = texts.filter((e) => e.getBoundingClientRect().top < H).sort((a, b) => px(b) - px(a))[0];
   const block = title && (title.closest('h1,h2') || title), tr = block && block.getBoundingClientRect();
   const use = {}; for (const e of texts) use[fam(e)] = (use[fam(e)] || 0) + e.textContent.trim().length;
   const total = Object.values(use).reduce((a, b) => a + b, 0) || 1;
@@ -63,13 +72,25 @@ PROBE_JS = r"""() => {
   const wide = Math.max(0, ...[...document.querySelectorAll('main,section,article,header')].filter(vis).map((e) => e.getBoundingClientRect().width));
   // The first screen as a coarse map: what kind of thing sits in each of 12 x 8 cells
   const map = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) { const q = document.elementsFromPoint((c + .5) * W / 12, (r + .5) * H / 8); let k = '.';
-    for (const e of q) { const s = cs(e); if (e.closest('svg') || e.matches('img,video,canvas,picture') || /url\(/.test(s.backgroundImage)) { k = 'p'; break; } if (e.closest('button,input,select,textarea,a,[role=button],[role=tab]')) { k = 'a'; break; } if (own(e)) { k = parseFloat(s.fontSize) >= 26 ? 'T' : 't'; break; } if (e === document.body || e === document.documentElement) break; if (parseFloat(s.borderTopWidth) && parseFloat(s.borderLeftWidth)) { k = 'b'; break; } }
+    for (const e of q) { const s = cs(e); if (e.closest('svg') || e.matches('img,video,canvas,picture') || /url\(/.test(s.backgroundImage)) { k = 'p'; break; } if (e.closest('button,input,select,textarea,a,[role=button],[role=tab]')) { k = 'a'; break; } if (own(e)) { k = px(e) >= 26 ? 'T' : 't'; break; } if (e === document.body || e === document.documentElement) break; if (parseFloat(s.borderTopWidth) && parseFloat(s.borderLeftWidth)) { k = 'b'; break; } }
     map.push(k); }
   // How every section opens: the first three things, and on which side they stand
   const bands = [...document.querySelectorAll('main > *, main section, body > section, [role=main] > *')].filter((e) => vis(e) && e.offsetHeight > 280 && e.offsetWidth > W * .6 && !e.matches('header,nav,footer') && !e.querySelector('section'));
-  const opens = [...new Set(bands)].map((b) => { const top = b.getBoundingClientRect().top, o = []; for (const e of b.querySelectorAll('*')) { if (o.length > 2) break; if (!vis(e) || !own(e) || e.closest('button,a,label,svg')) continue; const r = e.getBoundingClientRect(); if (r.top - top > 420) continue; const f = parseFloat(cs(e).fontSize), n = e.closest('h1,h2,h3') || e;
+  const opens = [...new Set(bands)].map((b) => { const top = b.getBoundingClientRect().top, o = []; for (const e of b.querySelectorAll('*')) { if (o.length > 2) break; if (!vis(e) || !own(e) || e.closest('button,a,label,svg')) continue; const r = e.getBoundingClientRect(); if (r.top - top > 420) continue; const f = px(e), n = e.closest('h1,h2,h3') || e;
       const k = n.matches('h1,h2') || f >= 26 ? 'big title' : f < 14.5 && e.textContent.trim().length < 70 ? 'small label' : 'paragraph'; const w = k + (r.left > W * .45 ? ' right' : ''); if (o[o.length - 1] !== w) o.push(w); } return o.join(' > '); }).filter((o) => o.split(' > ').length > 1);
-  return { map: map.join(''), opens, title: tr && { left: Math.round(tr.left), width: Math.round(tr.width) }, fonts, ground, accent: top ? top[0].split(',').map(Number) : null, order, bar, wide };
+  // What the first screen is made of, whatever its colours and font names are
+  const ink = document.createElement('canvas').getContext('2d'), wide1 = {};
+  const even = (e) => { const f = cs(e).fontFamily; if (!(f in wide1)) { ink.font = `400 40px ${f}`; wide1[f] = Math.abs(ink.measureText('iiii').width - ink.measureText('MMMM').width) < 1; } return wide1[f]; };
+  let pic = 0; for (let r = 0; r < 15; r++) for (let c = 0; c < 24; c++) for (const e of document.elementsFromPoint((c + .5) * W / 24, (r + .5) * H / 15)) { const s = cs(e); if (own(e) && !e.closest('svg')) break;
+    const g = e.closest('svg') || e, q = g.getBoundingClientRect(); if ((g.matches('img,video,canvas,svg') || /url\(/.test(s.backgroundImage)) && q.width * q.height > W * H * .04) { pic++; break; }
+    if (e.matches('button,input,select,textarea') || (rgb(s.backgroundColor) && e !== document.body && e !== document.documentElement)) break; }
+  const first = texts.filter((e) => { const r = e.getBoundingClientRect(); return r.top < H && r.bottom > 0 && r.left < W && r.right > 0; }), size = first.map(px).sort((a, b) => a - b);
+  const says = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').split(/\s+/).filter(Boolean).length;
+  const boxes = [...document.querySelectorAll('body *')].filter((e) => { const s = cs(e), r = e.getBoundingClientRect(); return !e.closest('svg') && vis(e) && r.top < H && r.bottom > 0 && ['Top', 'Right', 'Bottom', 'Left'].every((d) => parseFloat(s[`border${d}Width`]) && s[`border${d}Style`] !== 'none'); });
+  const round = boxes.map((e) => parseFloat(cs(e).borderTopLeftRadius) || 0).sort((a, b) => a - b), chars = first.reduce((n, e) => n + e.textContent.trim().length, 0) || 1;
+  const make = { pic: +(pic / 360).toFixed(2), words: first.reduce((n, e) => n + says(e), 0), small: +(size.filter((x) => x < 13.5).length / (size.length || 1)).toFixed(2), mono: +(first.filter(even).reduce((n, e) => n + e.textContent.trim().length, 0) / chars).toFixed(2), boxes: boxes.length, round: Math.min(24, round[round.length >> 1] || 0), scale: +((size[size.length - 1] || 16) / (size[size.length >> 1] || 16)).toFixed(1) };
+  all.remove();
+  return { make, map: map.join(''), opens, title: tr && { left: Math.round(tr.left), width: Math.round(tr.width) }, fonts, ground, accent: top ? top[0].split(',').map(Number) : null, order, bar, wide };
 }"""
 
 
@@ -113,6 +134,19 @@ def same_map(a: dict, b: dict) -> bool:
     return len(used) >= 30 and sum(p == q for p, q in used) / len(used) >= 0.62
 
 
+def genre(a: dict, b: dict) -> float:
+    """How far apart two first screens are in what they are made of. Colour and font names play no part."""
+    x, y = a.get("make"), b.get("make")
+    if not x or not y:
+        return 9.0
+
+    def v(m: dict) -> list[float]:
+        return [1.4 * m["pic"], 1.3 * math.log(1 + m["words"]) / math.log(400), 0.8 * m["small"], min(1.0, 1.6 * m["mono"]),
+                1.2 * math.log(1 + min(m["boxes"], 80)) / math.log(81), 0.5 * m["round"] / 24, 0.35 * math.log2(max(1, m["scale"]))]
+
+    return sum((p - q) ** 2 for p, q in zip(v(x), v(y))) ** 0.5
+
+
 def compare(a: dict, b: dict) -> list[str]:
     """Close counts: a cream two shades away or the same pair of fonts plus one is still the same habit."""
     same: list[str] = []
@@ -144,7 +178,7 @@ def repeats(f: dict) -> str:
     return f"{n} of {len(opens)} sections open the same way: {top}" if n >= 3 and n / len(opens) > 0.5 else ""
 
 
-def measure(urls: dict[str, str]) -> dict[str, dict]:
+def measure(urls: dict[str, str], pictures: dict[str, bytes] | None = None) -> dict[str, dict]:
     from playwright.sync_api import sync_playwright
 
     out: dict[str, dict] = {}
@@ -158,10 +192,46 @@ def measure(urls: dict[str, str]) -> dict[str, dict]:
                 page.goto(url, wait_until="load", timeout=30000)
                 page.wait_for_timeout(1500)
                 got[vp] = page.evaluate(PROBE_JS)
+                if pictures is not None and vp == "desktop":
+                    page.wait_for_timeout(1200)
+                    pictures[name] = page.screenshot(type="jpeg", quality=62)
                 page.close()
             out[name] = {**got["desktop"], "bar": got["phone"]["bar"]}
         browser.close()
     return out
+
+
+def shelf() -> Path:
+    return registry_path().parent / "lineup"
+
+
+def lineup(new: dict[str, bytes], out: Path) -> Path | None:
+    """Your last projects and this one, side by side with the colour taken away."""
+    from playwright.sync_api import sync_playwright
+
+    old = sorted(shelf().glob("*.jpg"), key=lambda p: p.stat().st_mtime)[-11:] if shelf().is_dir() else []
+    row = {**{p.stem: p.read_bytes() for p in old if p.stem not in {slug(n) for n in new}}, **new}
+    if len(row) < 2:
+        return None
+    img = lambda b: "data:image/jpeg;base64," + base64.b64encode(b).decode()  # noqa: E731
+    cells = "".join(f"<div><img src='{img(b)}'><p>{chr(65 + i)}</p></div>" for i, b in enumerate(row.values()))
+    doc = ("<style>body{margin:0;padding:14px;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:2000px;box-sizing:border-box}"
+           "img{width:100%;display:block;filter:grayscale(1) contrast(1.08);outline:1px solid #999}p{margin:4px 0;font:600 20px sans-serif}</style>" + cells)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        exe = benchmark_core.find_browser_executable("chrome")
+        browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 2000, "height": 400})
+        page.set_content(doc)
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(out), full_page=True)
+        browser.close()
+    out.with_suffix(".txt").write_text("\n".join(f"{chr(65 + i)}  {n}" for i, n in enumerate(row)) + "\n", encoding="utf-8")
+    return out
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^\w-]+", "-", name).strip("-")[:60] or "page"
 
 
 def registry_path() -> Path:
@@ -208,9 +278,18 @@ def run_self_test() -> None:
     d = {"title": {"left": 73, "width": 777}, "fonts": ["Barlow Condensed", "IBM Plex Mono", "IBM Plex Sans"], "ground": [239, 232, 218], "accent": [179, 38, 30], "order": ["small label", "title"], "bar": 0, "wide": 1440}
     e = {"title": {"left": 112, "width": 479}, "fonts": ["IBM Plex Mono", "IBM Plex Sans", "Newsreader"], "ground": [247, 245, 240], "accent": [140, 61, 40], "order": ["small label", "title", "paragraph"], "bar": 0, "wide": 1440}
     assert len(compare(d, e)) == 3, compare(d, e)
+    office = {"make": {"pic": 0, "words": 440, "small": 0.8, "mono": 0.3, "boxes": 50, "round": 3, "scale": 3}}
+    green = {"make": {"pic": 0, "words": 360, "small": 0.7, "mono": 0.3, "boxes": 60, "round": 4, "scale": 3.4}}
+    scene = {"make": {"pic": 0.9, "words": 18, "small": 0.1, "mono": 0, "boxes": 0, "round": 0, "scale": 8}}
+    assert genre(office, green) < SAME_MAKE < genre(office, scene), (genre(office, green), genre(office, scene))
     o = "small label > big title > paragraph right"
     assert repeats({"opens": [o, o, o, o, "big title > paragraph"]}).startswith("4 of 5") and not repeats({"opens": [o, "x > y", "z > y"]})
-    print("SELF-TEST PASSED: fingerprint.py (siblings and near siblings found, strangers left alone, repeated sections counted).")
+    print("SELF-TEST PASSED: fingerprint.py (siblings found under new colours and fonts, strangers left alone, repeated sections counted).")
+
+
+def made(f: dict) -> str:
+    m = f.get("make")
+    return "" if not m else f"first screen: pictures {m['pic']:.0%}, {m['words']} words, {m['small']:.0%} of texts small, {m['mono']:.0%} typewriter type, {m['boxes']} outlined boxes, corners {m['round']}px, largest type {m['scale']}x the usual"
 
 
 def hexrgb(t: str) -> list[int]:
@@ -223,14 +302,25 @@ def hexrgb(t: str) -> list[int]:
 def report(new: dict[str, dict], known: dict[str, dict]) -> int:
     bad = 0
     pairs = [(n, f, o, g) for n, f in new.items() for o, g in known.items() if o != n] + [(n, f, o, g) for (n, f), (o, g) in itertools.combinations(new.items(), 2)]
+    kin: dict[str, list] = {}
     for n, f, o, g in pairs:
         same = compare(f, g)
+        if bool(f.get("workplace")) == bool(g.get("workplace")) and not f.get("claim"):
+            d = genre(f, g)
+            if d < (SAME_WORKPLACE if f.get("workplace") else SAME_MAKE):
+                kin.setdefault(n, []).append((d, o))
+        if f.get("lead") and g.get("claim") and f["lead"] == g.get("lead"):
+            same += ["lead material: " + f["lead"], "at the same time"]
         # A claim is made before there is a page: two of its three choices are enough
         if len(same) >= (2 if f.get("claim") else SIBLING_AT):
             bad += 1
             print(f"[SIBLING] {n} ~ {o}: {', '.join(same)}")
         elif len(same) == 2:
             print(f"[close] {n} ~ {o}: {', '.join(same)}")
+    for n, near in kin.items():
+        near.sort()
+        bad += 1
+        print(f"[SAME KIND] {n} is made like {', '.join(f'{o} ({d:.2f})' for d, o in near[:3])}" + (f" and {len(near) - 3} more" if len(near) > 3 else "") + f"\n            {made(new[n])}\n            New colours and fonts will not change this. What the page is made of has to.")
     for n, f in new.items():
         r = repeats(f)
         if r:
@@ -248,6 +338,9 @@ def main() -> int:
     ap.add_argument("--type", default="", help="claim: font families, comma separated")
     ap.add_argument("--ground", default="", help="claim: #RRGGBB")
     ap.add_argument("--accent", default="", help="claim: #RRGGBB")
+    ap.add_argument("--lead", default="", help="claim: the one material the public side is made of, e.g. photographs")
+    ap.add_argument("--workplace", action="store_true", help="check/save: a screen people work in all day; compared with other workplaces only")
+    ap.add_argument("--out", default="", help="check: where to put the line-up picture (default critique/lineup.png)")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):  # Vietnamese names survive a Windows pipe
@@ -267,7 +360,7 @@ def main() -> int:
     if a.action == "claim":
         if not (a.name and a.type and a.ground and a.accent):
             ap.error('Use: claim --name shop --type "Font A,Font B" --ground "#RRGGBB" --accent "#RRGGBB"')
-        mine = {"fonts": sorted(x.strip() for x in a.type.split(",")), "ground": hexrgb(a.ground), "accent": hexrgb(a.accent), "claim": True}
+        mine = {"fonts": sorted(x.strip() for x in a.type.split(",")), "ground": hexrgb(a.ground), "accent": hexrgb(a.accent), "claim": True, "lead": " ".join(a.lead.lower().split()), "workplace": a.workplace}
         taken: list[int] = []
 
         def put(reg: dict) -> None:
@@ -285,14 +378,20 @@ def main() -> int:
     if a.action == "save":
         if not a.name or len(a.urls) != 1:
             ap.error("save needs one URL and --name")
-        got = measure({a.name: a.urls[0]})[a.name]
-        change(lambda reg: reg.__setitem__(a.name, got))
+        pics: dict[str, bytes] = {}
+        got = {**measure({a.name: a.urls[0]}, pics)[a.name], "workplace": a.workplace}
+        change(lambda reg: (reg.pop(a.name, None), reg.__setitem__(a.name, got)))
+        shelf().mkdir(parents=True, exist_ok=True)
+        (shelf() / f"{slug(a.name)}.jpg").write_bytes(pics[a.name])
         print("Saved " + show(a.name, got))
         return 0
-    new = measure({a.name or u: u for u in a.urls} if len(a.urls) == 1 else {u: u for u in a.urls})
+    pics = {}
+    new = measure({a.name or u: u for u in a.urls} if len(a.urls) == 1 else {u: u for u in a.urls}, pics)
     for n, f in new.items():
-        print(show(n, f))
-    print()
+        f["workplace"] = a.workplace
+        print(show(n, f) + "\n  " + made(f))
+    sheet = lineup(pics, Path(a.out or "critique/lineup.png"))
+    print(f"\nLine-up without colour: {sheet}. Could a stranger say which subject is which?\n" if sheet else "\nNo earlier project on this computer yet, so there is no line-up picture.\n")
     return 1 if report(new, everyone()) else 0
 
 

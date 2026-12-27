@@ -3,11 +3,23 @@
 Use this while building. The first two sections are questions about expression; the rest is engineering that keeps the idea intact on real devices.
 
 ## 1. Composition
+- The lead material gets the room first; everything else is fitted around it. If it ended up in a frame beside the text, the text is the lead.
+- One idea per screen. Facts wait until someone asks: behind a press, further down, on the next screen. Hiding nothing and showing everything at once are not the same.
+- As few families of type as the page can live with, and no fixed roles for them. Typewriter type is for things that line up in columns, not for sounding exact.
+- A box needs a reason. Try space, scale or a change of ground before a border.
 - Give each kind of content the form it has in its own world. If products, orders, policies and people all end up as the same rounded box, the content has not been designed yet.
 - Set the difference between the largest and the smallest thing on purpose. Timid scale reads as a template.
 - Break the rhythm at least once per page, where the subject gives a reason.
 - Repeating units (catalogues, lists, orders) need a way in: a lead item, a grouping people really use, or a density made for scanning. Ask what the tenth row looks like.
-- Admin and tools have subjects too. Lead with the decision the person came to make today, not with a row of totals.
+- Admin and tools have subjects too. Lead with the decision the person came to make today, not with a row of totals. A queue on the left with details in the middle is one answer; ask what the real room looks like when someone runs this place without a computer.
+- Words over a picture need a calm part of the picture, not a dark veil over all of it. Choose the crop for each screen size.
+
+### When there is no photograph
+"No picture available" is where pages turn into tables. Something can always be made, and one thing made well is worth more than ten icons:
+- A thing with weight (cloth, water, paper, a vehicle, food) can be modelled and set in motion in the browser. A place can be drawn as one long picture. A word can be large enough to be a picture. None of these is the default; the subject decides.
+- Look at it alone, full size, from close by and from three sides, before any page exists around it. Faults hide where two parts meet. Show it to the critic early.
+- One source can serve every area: the public page shows the thing alive, the workplace uses small still pictures of the same thing.
+- Let slow computers draw fewer pixels, not a worse page; stop drawing in hidden tabs; and have a still picture for `prefers-reduced-motion` and for browsers that cannot run it.
 
 ## 2. Motion
 Start from the thing, not from a list of effects:

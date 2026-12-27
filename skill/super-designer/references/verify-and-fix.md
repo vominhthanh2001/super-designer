@@ -12,7 +12,7 @@ It finds whatever can be pressed by how it behaves, also inside drawings, and pr
 - Give every address in the product, also those that appear only after a sign-in or an order (`--routes`). For a sign-in add `--first "type #user admin | press Enter"`, here and in `sd shots`. A control that can only be reached after other steps is yours to walk in gate 4.
 
 ## Gate 2: the critic
-Two fresh critics in a row found nothing important missing, or 5 rounds are done and the remaining list goes to the user. Each round keeps its images and its `verdict.md`:
+Two fresh critics in a row passed it. At most 10 rounds; after that it is handed over as **not finished**, with the list, and `sd gate` says so. Each round keeps its images and its `verdict.md`, and every verdict says what to take away:
 ```bash
 sd shots <url> --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
 # the impressive path, then the ordinary one, then the one that goes wrong; repeat --routes for each area
@@ -21,9 +21,10 @@ sd shots <url> --out critique/round-1 --use "type #name Ana | press Enter" --use
 ## Gate 3: not a repeat
 ```bash
 sd fingerprint check <url> --name <project>  # earlier projects, and the page against itself
+sd fingerprint check <url>/admin --name <project>-admin --workplace   # a screen people work in all day
 sd fingerprint save <url> --name <project>   # once it is accepted
 ```
-A sibling or a template goes back to the brief, not to the colour picker.
+"SAME KIND" compares what the first screens are made of and ignores colours and font names. It goes back to section 6 of the brief: another material, not another coat. Open `critique/lineup.png` yourself: if you need to read it to know which subject is which, so does everyone else.
 
 ## Gate 4: tasks and promises
 Write `tasks.md`. For every kind of person in the brief, the 3 things they come to do:

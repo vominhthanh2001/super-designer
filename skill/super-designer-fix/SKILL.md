@@ -1,7 +1,7 @@
 ---
 name: super-designer-fix
 description: >-
-  Repair an existing interface with Super-Designer v0.4.3: broken tasks, engineering defects,
+  Repair an existing interface with Super-Designer v0.4.4: broken tasks, engineering defects,
   leaked test controls and contradictions, without changing the design direction. Use for
   /super-designer-fix or "sd fix".
 ---
@@ -20,4 +20,4 @@ Fix repairs what is there. If the review says the design itself is generic, tell
 7. `sd gate <dir>` and report what it says. For each fault the user had to point out: `sd lesson add`.
 
 ## Output
-A table of **Issue · Root cause · Fix · Other places with the same cause · Checked how**, tasks before and after, the output of `sd gate`, and what was not tested. If the check found a sibling or a template, say that `/super-designer-renew` is the command that solves it.
+A table of **Issue · Root cause · Fix · Other places with the same cause · Checked how**, tasks before and after, the output of `sd gate`, and what was not tested. If the check found a sibling, the same kind of page or a template, say that `/super-designer-renew` is the command that solves it.
