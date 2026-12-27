@@ -1,7 +1,7 @@
 ---
 name: super-designer-renew
 description: >-
-  Redesign an existing web, desktop or mobile interface with Super-Designer v0.4.4: keep what the
+  Redesign an existing web, desktop or mobile interface with Super-Designer v0.4.5: keep what the
   client gave and what the product can do, put the old look away, make the page out of another
   material, loop with an independent critic, then verify. Use for /super-designer-renew or
   "sd renew".
@@ -20,9 +20,9 @@ A renew makes another page out of the same product. If the structure stays and o
 4. Write a new `design-brief.md` from the subject and the fixed list. The old page's material is taken; choose another. Do not repair the old idea.
 5. Now look: `sd shots <current-url> --out critique/before` and `sd probe <current-url> --routes ... --out critique/before-probe`. Use them for one thing: a list of every function and where it will live. Every function stays reachable. **Reachable is not the same as on the first screen:** put there what most people came for, the rest one step away.
 6. **Start from an empty stylesheet.** Keep data, state and logic. Delete the old CSS and the old layout components instead of editing them; an edited layout keeps its skeleton. Fonts and colours go too, unless they are the client's mark.
-7. Build the peak first and run `sd fingerprint check` on it alone. If it names "<project> before", this is a repaint: go back to step 4.
-8. Finish, probe, critique and rework exactly as in `/super-designer-build` steps 4 to 6.
-9. Go through the gates in `../super-designer/references/verify-and-fix.md`. For the three tasks, use things people could already do before, so nothing got lost. Finish with `sd gate <dir>`.
+7. Build the peak first and run `sd fingerprint check` on it alone. If it names "<project> before" or says USUAL PAGE, go back to step 4: the first is a repaint, the second belongs to nobody.
+8. Finish, probe, hunt bugs, critique and rework exactly as in `/super-designer-build` steps 4 to 9. For the three tasks, the bug hunter uses things people could already do before, so nothing got lost.
+9. Finish with `sd gate <dir>`.
 
 ## Output
-Before and after side by side, what the page is made of now and why, what was free and left, functions that moved, the critic's last verdict with what is still missing, tasks walked, and the output of `sd gate`.
+Before and after side by side, what the page is made of now and why, what was free and left, functions that moved, the last two verdicts with their ideas, `critique/open.md` with anything that waits for the user, tasks walked, and the output of `sd gate`.

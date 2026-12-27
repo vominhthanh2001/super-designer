@@ -1,4 +1,4 @@
-# Super-Designer v0.4.4
+# Super-Designer v0.4.5
 
 > **Docs:** [🇬🇧 English](./docs/en/README.md) · [🇻🇳 Tiếng Việt](./docs/vi/README.md) · [🇨🇳 中文](./docs/zh/README.md)
 
@@ -6,17 +6,19 @@ A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antig
 
 A page can have zero defects and still be forgettable. Up to v0.4.1 this repo measured defects very well and nothing else; two of its own showcases, a restaurant and an architecture magazine, came out sharing five visual habits out of six. v0.4.2 changed what gets judged. v0.4.3 asked for proof before "done" and let your computer remember what slipped through.
 
-Then five projects built with v0.4.3 came out as one design: a wholesale market, a tailor, a travel agency and an account exchange all became sheets of small facts in thin boxes with typewriter figures. New colours, same page. The skill itself had caused it, by asking for forms, labels and exact values and never for something to look at. v0.4.4 changes those questions and measures the result: it takes the colour away and asks whether two pages are still the same kind.
+Then five projects built with v0.4.3 came out as one design: a wholesale market, a tailor, a travel agency and an account exchange all became sheets of small facts in thin boxes with typewriter figures. New colours, same page. The skill itself had caused it, by asking for forms, labels and exact values and never for something to look at. v0.4.4 changed those questions and compares pages without their colour. The same five projects, renewed with it, came out as five different kinds of page.
+
+That run showed the next faults. The critics could not stop: 22 verdicts in a row said rework, mostly over wrong sums and cut-off buttons, and once they were told to separate faults from wishes they passed a fashion shop whose six garments were small line drawings. v0.4.5 hunts bugs before it asks for taste, gives critics six reasons to stop a page and calls the rest ideas, and opens every page in Safari's engine and inside an app window too.
 
 ## How it works
 
 1. **Study.** What people come for, which version of the subject, 20 things found only in that world with sources. At most 3 of them may be paperwork.
 2. **Choose the material.** Three directions made of three different things (photographs, a living scene, letterforms, a drawing, data ...), each with a budget for words. Any that still works with another trade's brand on it is a template and is dropped.
 3. **Build** the part people will remember first.
-4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it on desktop and phone and writes down what the page answers.
-5. **Critique.** A fresh AI session gets screenshots, motion strips, that record and a line-up of your projects without colour. It says first what to take away, then what is missing. Round 1 never passes.
-6. **Rework** until two fresh critics in a row pass it. At most 10 rounds; after that it is handed over as not finished.
-7. **Verify.** Three real tasks for every kind of person, what travels between them, then Chrome and Edge.
+4. **Press everything.** `sd probe` finds whatever can be pressed, also inside drawings, presses it in Chrome, in WebKit (Safari, iPhones) and inside an app window (WebView), and writes down what the page answers. It also finds words that leave their box or lie on each other, and a "today" that is not today.
+5. **Hunt bugs.** A fresh AI session walks three real tasks for every kind of person, attacks the promises and compares every fact that appears twice.
+6. **Critique.** Two fresh AI sessions look at the same pictures at the same time, next to a line-up of your projects without colour. They say first what to take away. Only six things can stop a page; everything else is an idea.
+7. **Rework** until both pass the same round. At most 10 rounds; after that it is handed over as not finished. What two critics said and the builder refused is your decision.
 8. **Prove and remember.** `sd gate` lists what is still missing before anyone may say "done". `sd lesson` keeps kinds of mistakes on your computer and every later project reads them, without a new release.
 
 ## A trial run
@@ -52,6 +54,7 @@ bash ./install.sh --verify
 
 ```bash
 # Terminal (needs: pip install playwright)
+sd setup    # once per computer: WebKit, the engine of Safari and iPhones
 sd shots http://127.0.0.1:5173/ --out critique/round-1 --use "type #name Ana | press Enter" --use "press Enter"
 sd probe http://127.0.0.1:5173/ --routes /,/admin
 sd fingerprint check http://127.0.0.1:5173/ --name my-app
@@ -71,4 +74,4 @@ sd gate ./my-app
 
 ## Showcases
 
-The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness later versions are meant to end. No site has been built from start to finish with v0.4.4 yet. [Review of v0.4](./docs/en/review.md) · [Benchmark v0.3 to v0.4](./docs/benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.
+The 10 showcases were built with v0.4.0 and earlier and have not been rebuilt. They show clean engineering, and also the sameness later versions are meant to end. No site has been built from start to finish with v0.4.5 yet. WebKit on Windows and Linux is close to Safari but is not an iPhone, and the app window is imitated: try both for real before launch. [Review of v0.4](./docs/en/review.md) · [Benchmark v0.3 to v0.4](./docs/benchmarks/v0.3.0-vs-v0.4.0.md) · run them with `python serve_all.py`.

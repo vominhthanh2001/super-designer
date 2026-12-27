@@ -2,19 +2,21 @@
 """Super-Designer CLI (`sd`): one entry for the scripts next to this file.
 
   sd shots <url> [--out DIR] [--routes /,/admin] [--use "type #name Ana | press Enter"]
-  sd probe <url> [--routes /,/admin] [--out critique/probe]
+  sd probe <url> [--routes /,/admin] [--out critique/probe] [--homes chrome,safari,app]
+  sd setup                                   (once per computer: Safari's engine)
   sd fingerprint claim|check|save|list|forget ...
-  sd gate <project-dir>
+  sd gate <project-dir> [--without safari]
   sd archive <project-dir>
   sd lesson list|add|drop
   sd audit <project-dir> [--json]
-  sd bench <url...> [--routes ...] [--engines chrome,msedge] [--viewports desktop,mobile]
+  sd bench <url...> [--routes ...] [--engines chrome,msedge,webkit] [--viewports desktop,mobile]
   sd verify <project-dir> <url> [--routes ...]
   sd help | sd --self-test
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -30,8 +32,11 @@ EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle"}
 
-HELP_TEXT = """Super-Designer v0.4.4 CLI (sd)
+HELP_TEXT = """Super-Designer v0.4.5 CLI (sd)
 ------------------------------
+Once per computer
+  sd setup                                    Get WebKit, the engine of Safari and iPhones, for probe, shots and verify
+
 Before building
   sd lesson list                              Questions that earlier projects taught this computer
   sd fingerprint claim --name shop --lead "living cloth" --type "A,B" --ground "#.." --accent "#.."
@@ -41,16 +46,20 @@ Before a renew
   sd archive <dir>                            Put the old brief, log, tasks and critique away; rounds start again at 1
 
 See (before judging)
-  sd probe <url> --routes /,/admin            Press everything on desktop and phone, write down what happens
+  sd probe <url> --routes /,/admin            Press everything on desktop and phone, in Chrome, in Safari's engine and
+                                              inside an app window (WebView), and write down what happens
+           --homes chrome                     ...only Chrome, quicker while you are still building
   sd shots <url> --out critique/round-1       First screens, masked structure, motion strips, full pages
            --use "type #name Ana | press Enter"   ...and a strip of someone using the main thing
-  sd fingerprint check <url> --name <project> Same kind of page as an earlier one? Writes critique/lineup.png: all of them without colour
+  sd fingerprint check <url> --name <project> Same kind of page as an earlier one, or as generated pages everywhere?
+                                              Writes critique/lineup.png: all of them without colour
            --workplace                        ...for an admin area or a tool
 
-Check (after the critic is done)
+Check
   sd audit <dir>                              Static engineering audit
-  sd bench <url...> [--routes ...]            Live Chrome + Edge run at 4x CPU
+  sd bench <url...> [--routes ...]            Live run in Chrome, Edge (4x CPU) and WebKit
   sd verify <dir> <url> [--routes ...]        Both
+  sd shots <url> --out critique/final         Changed code after the last critics? Compares the pictures with what they saw
   sd gate <dir>                               What is still missing before this may be called finished
   sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
   sd lesson add "<question?>" --from "<project>"   Teach this computer a kind of mistake
@@ -100,6 +109,8 @@ def build_command(argv: list[str]) -> list[str]:
         return [sys.executable, str(FINGERPRINT), *rest]
     if cmd == "probe":
         return [sys.executable, str(PROBE), *rest]
+    if cmd == "setup":
+        return [sys.executable, "-m", "playwright", "install", *(rest or ["webkit"])]
     if cmd in ("gate", "lesson", "archive"):
         return [sys.executable, str(EVIDENCE), cmd, *rest]
     if cmd in ("audit", "check"):
@@ -150,8 +161,17 @@ def keep_proof(argv: list[str], code: int) -> None:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path.cwd()
     elif cmd == "fingerprint" and rest[:1] == ["check"]:
         where = Path.cwd()
+    elif cmd == "shots" and "--self-test" not in rest:
+        where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path("critique/round-1")
     root = where and evidence.find_project(where.resolve())
-    if root:
+    if root and cmd == "shots":
+        if code == 0:
+            evidence.record(root, cmd, True, where.name)
+    elif root and cmd == "probe":
+        f = where / "critique" / "probe" / "probe.json" if where == Path.cwd() else where / "probe.json"
+        got = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+        evidence.record(root, cmd, code == 0, ",".join(got.get("routes") or ["/"]), homes=got.get("homes") or [])
+    elif root:
         i = rest.index("--routes") + 1 if "--routes" in rest[:-1] else 0
         # the workplace is checked on its own: passing there must not hide a public page that failed
         evidence.record(root, cmd, code == 0, rest[i] if i else "/ (workplace)" if "--workplace" in rest else "/")
@@ -169,6 +189,7 @@ def run_self_test() -> None:
     assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
     assert build_command(["probe", "http://x/"])[1:] == [str(PROBE), "http://x/"]
     assert build_command(["gate", "."])[1:] == [str(EVIDENCE), "gate", "."]
+    assert build_command(["setup"])[1:] == ["-m", "playwright", "install", "webkit"]
     assert build_command(["archive", "."])[1:] == [str(EVIDENCE), "archive", "."]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)

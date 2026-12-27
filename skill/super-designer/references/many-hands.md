@@ -23,12 +23,12 @@ Then split by **owner of files**, not by kind of work: one agent per area of the
 One agent joins the parts and walks what crosses between them.
 
 ## What must stay separate
-- The critic never built anything in this project and gets no explanation. A new critic each round.
-- Whoever built a flow does not walk it for `tasks.md`.
+- The critics never built anything in this project and get no explanation. Two new ones each round, at the same time, who do not see each other's verdict.
+- The bug hunter who writes `tasks.md` built none of it either, and is not one of the critics.
 - Findings go to the owner of the file. Two agents never fix the same file at the same time.
 
 ## What to run side by side
-Looking things up for the brief; the three directions; areas after the contract; probe, shots and verify on different projects. Benchmarks of frame rate run **alone**: other work on the same computer makes a smooth page look slow.
+The two critics of a round; looking things up for the brief; the three directions; areas after the contract; probe, shots and verify on different projects. Benchmarks of frame rate run **alone**: other work on the same computer makes a smooth page look slow.
 
 ## Before reporting
 Each project shows its own `sd gate` result, and one line-up shows them all without colour. A project without one is reported as unfinished, however good it looks.

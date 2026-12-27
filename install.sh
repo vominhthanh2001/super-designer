@@ -47,6 +47,7 @@ exec python3 "$SD_SCRIPT" "\$@"
 EOF
 chmod +x "$BIN_DIR/sd"
 echo "[OK] Installed CLI command 'sd' -> $BIN_DIR/sd"
+echo "[NEXT] Once per computer: sd setup   (WebKit, the engine of Safari and iPhones)"
 
 if [[ "${1:-}" == "--verify" ]]; then
   SCRIPTS_DIR="$HOME/.agents/skills/super-designer/scripts"

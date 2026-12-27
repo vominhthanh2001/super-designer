@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.4.4 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
+"""Super-Designer v0.4.5 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
 Combines Google Chrome + Microsoft Edge (4x CPU) FPS & layout stress with trap-free live checks:
   1. Depth-2 BFS tab & same-origin multi-route <a href> crawl (top-level tabs, sidebar/drawer <Link>s,
      explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (375x812).
@@ -694,10 +694,10 @@ def audit_all_tabs(url: str, engines: list[str] | None = None, extra_routes: lis
     report: dict[str, Any] = {"desktop_tabs": [], "mobile_tabs": [], "tabs": [], "issues": []}
     with sync_playwright() as p:
         for eng in crawl_engines:
-            exe = benchmark_core.find_browser_executable(eng)
-            if not exe and eng != "chrome":
+            kit, opts, why = benchmark_core.engine_launch(p, eng)
+            if why or (eng == "msedge" and "executable_path" not in opts):
                 continue
-            browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+            browser = kit.launch(**opts)
 
             cd = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
             pd = cd.new_page()
@@ -725,15 +725,15 @@ def run_self_test() -> None:
     benchmark_core.run_self_test()
     audit_ui.run_self_test()
     assert json.dumps("Đi chợ", ensure_ascii=False) == '"Đi chợ"'
-    print("SELF-TEST PASSED: benchmark_ui.py v0.4.4 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
+    print("SELF-TEST PASSED: benchmark_ui.py v0.4.5 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Super-Designer v0.4.4 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
+    parser = argparse.ArgumentParser(description="Super-Designer v0.4.5 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")
-    parser.add_argument("--engines", default="chrome,msedge")
+    parser.add_argument("--engines", default="chrome,msedge,webkit")
     parser.add_argument("--viewports", default="desktop,mobile")
     parser.add_argument("--duration-ms", type=int, default=1000)
     parser.add_argument("--cpu-throttle", type=int, default=4)

@@ -47,6 +47,7 @@ $SdScript = Join-Path $HOME ".agents\skills\super-designer\scripts\sd.py"
 $SdShim = Join-Path $BinDir "sd.cmd"
 "@echo off`r`npython `"$SdScript`" %*`r`n" | Set-Content -Path $SdShim -Encoding Ascii
 Write-Output "[OK] Installed CLI command 'sd' -> $SdShim"
+Write-Output "[NEXT] Once per computer: sd setup   (WebKit, the engine of Safari and iPhones)"
 
 if ($Verify) {
     Write-Output "`n--- Running Super-Designer self-tests ---"

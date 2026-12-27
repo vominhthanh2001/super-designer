@@ -14,8 +14,9 @@ description: >-
 ## Procedure
 1. Read `../super-designer/SKILL.md` and `../super-designer/references/verify-and-fix.md`. If no URL is given, serve `dist/` or start the dev server, and stop it afterwards.
 2. **Design.** `sd shots <url> --out critique/review --routes "/,/admin"` and `sd probe <url> --routes "/,/admin"` (it only presses local addresses), then follow `../super-designer-critique/SKILL.md` on the images **before** reading any source.
-3. **Sameness.** `sd fingerprint check <url> --out critique/review/lineup.png` (admin areas with `--workplace`): is it the same kind of page as earlier projects once the colour is gone, and do sections repeat inside it?
+3. **Sameness.** `sd fingerprint check <url> --out critique/review/lineup.png` (admin areas with `--workplace`): is it the same kind of page as earlier projects, or as generated pages everywhere, once the colour is gone? Do sections repeat inside it? Does the picture end with the first screen?
 4. **Tasks and promises.** Walk 3 real tasks for each kind of person with clicks and typing, plus one wrong turn each. Follow one thing from the public side to the admin side and back. Try to break every promise the page makes. A screenshot after every action, without scrolling. Do not submit anything to a live service that is not a mock.
+   Compare every fact that appears in two places, and ask of every "today" whether it is.
 5. **Source.** Read entry layout, CSS, shell, data and formatters, components. Look for what images cannot show: overlays clipped by `overflow: hidden`, `Escape` leaking to parents, missing states, `min-width: 0`, formats that differ between files, test controls shipped to users, promises that differ between texts.
 6. **Engineering.** `sd audit <dir>` and `sd verify <dir> <url> --routes "..."`.
 

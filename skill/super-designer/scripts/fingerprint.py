@@ -13,14 +13,17 @@ how much typewriter type, how many outlined boxes, how round, how bold the scale
 the same kind of page under any colour and font, and that alone exits 1. Screens people work in all day are
 compared with each other (--workplace). Then seven habits: title position, first-screen layout, type, ground,
 accent hue, order of blocks, phone navigation; three shared means "sibling". Sections that mostly open the
-same way are a "template". check also writes critique/lineup.png: your last projects without colour.
-Your last 15 projects count; they live in ~/.super-designer/fingerprints.json (or SD_FINGERPRINTS); the pages shipped
+same way are a "template". [USUAL PAGE] compares with nobody in particular: it counts the moves that
+generated pages everywhere have in common. [FADES] means the picture is gone after the first screen. check also writes critique/lineup.png: your last projects without colour.
+Your last 24 projects count; they live in ~/.super-designer/fingerprints.json (or SD_FINGERPRINTS); the pages shipped
 with this repo are always compared too."""
 
 from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
+import io
 import itertools
 import json
 import math
@@ -37,6 +40,7 @@ import evidence  # noqa: E402
 
 SIBLING_AT, RECENT = 3, 24
 SAME_MAKE, SAME_WORKPLACE = 0.5, 0.25  # genre() below this looks like one kind of page to people
+USUAL_AT = 4  # any of these alone is harmless; four together is the page nobody decided on
 SHIPPED = HERE.parent / "references" / "seen-before.json"
 PROBE_JS = r"""() => {
   const cs = getComputedStyle, W = innerWidth, H = innerHeight;
@@ -89,9 +93,36 @@ PROBE_JS = r"""() => {
   const boxes = [...document.querySelectorAll('body *')].filter((e) => { const s = cs(e), r = e.getBoundingClientRect(); return !e.closest('svg') && vis(e) && r.top < H && r.bottom > 0 && ['Top', 'Right', 'Bottom', 'Left'].every((d) => parseFloat(s[`border${d}Width`]) && s[`border${d}Style`] !== 'none'); });
   const round = boxes.map((e) => parseFloat(cs(e).borderTopLeftRadius) || 0).sort((a, b) => a - b), chars = first.reduce((n, e) => n + e.textContent.trim().length, 0) || 1;
   const make = { pic: +(pic / 360).toFixed(2), words: first.reduce((n, e) => n + says(e), 0), small: +(size.filter((x) => x < 13.5).length / (size.length || 1)).toFixed(2), mono: +(first.filter(even).reduce((n, e) => n + e.textContent.trim().length, 0) / chars).toFixed(2), boxes: boxes.length, round: Math.min(24, round[round.length >> 1] || 0), scale: +((size[size.length - 1] || 16) / (size[size.length >> 1] || 16)).toFixed(1) };
+  // What a page looks like when nobody decided: the moves generated landing pages have in common
+  const usual = [], round1 = (e) => { const r = e.getBoundingClientRect(); return r.height > 24 && r.height < 76 && r.width > r.height * 1.35 && r.width < 420 && parseFloat(cs(e).borderTopLeftRadius) >= r.height / 2 - 2; };
+  const here = [...document.querySelectorAll('body *')].filter((e) => { if (e.closest('svg') || !vis(e)) return false; const r = e.getBoundingClientRect(); return r.top < H && r.bottom > 0 && r.left < W && r.right > 0; });
+  const filled = (e) => { const s = cs(e); return (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') || s.backgroundImage !== 'none'; };
+  if (tr) {
+    const above = texts.filter((e) => { const r = e.getBoundingClientRect(); return e !== block && !block.contains(e) && r.bottom <= tr.top + 6 && r.bottom > tr.top - 90 && px(e) < 17 && e.textContent.trim().length < 48 && (Math.abs(r.left - tr.left) < 40 || Math.abs((r.left + r.right - tr.left - tr.right) / 2) < 30); });
+    if (above.some((e) => !e.closest('header,nav'))) usual.push('a small label above the title');
+    const all1 = block.textContent.trim().length, odd = [...block.querySelectorAll('*')].filter((e) => own(e) && vis(e) && e.textContent.trim().length < all1 * .75 && (cs(e).fontStyle === 'italic' || cs(e).color !== cs(block).color || cs(e).webkitBackgroundClip === 'text')); if (odd.length) usual.push('some words of the title in italics or another colour');
+    if (cs(block).webkitBackgroundClip === 'text' && /gradient/.test(cs(block).backgroundImage)) usual.push('a title filled with a gradient');
+    const acts = here.filter((e) => e.matches('a,button,[role=button]') && filled(e) && round1(e)); if (acts.length) usual.push('pill buttons');
+    const mid = (r) => Math.abs((r.left + r.right) / 2 - W / 2) < W * .03; const under = texts.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= tr.bottom - 6 && r.top < tr.bottom + 140 && mid(r) && !e.closest('a,button'); });
+    if (mid(tr) && under.length && here.some((e) => e.matches('a,button') && filled(e) && mid(e.getBoundingClientRect()) && e.getBoundingClientRect().top > tr.bottom)) usual.push('title, one sentence and a button, all centred');
+    if (tr.left < W * .3 && tr.right < W * .68 && here.some((e) => { const r = e.getBoundingClientRect(), s = cs(e); return r.left > W * .5 && r.width > 220 && r.width < W * .48 && r.height > 180 && r.height < H * .92 && parseFloat(s.borderTopLeftRadius) >= 14 && filled(e) && s.boxShadow !== 'none'; })) usual.push('a floating rounded card beside the title');
+    if (/^(Inter|Inter Tight|Geist|Space Grotesk|Plus Jakarta Sans|DM Sans|Manrope|Outfit|Sora|Syne|Poppins|Montserrat|Bricolage Grotesque|Playfair Display|Cormorant( Garamond)?|Fraunces|DM Serif Display|Instrument Serif|Newsreader|Source Serif( 4| Pro)?|Libre Caslon.*|Be Vietnam Pro)( Variable)?$/i.test(fam(title))) usual.push(`title set in ${fam(title)}, one of the usual picks`);
+  }
+  const chips = here.filter((e) => round1(e) && e.getBoundingClientRect().height < 50 && e.textContent.trim().length < 34 && e.textContent.trim()), rows = {}; for (const e of chips) { const k = Math.round(e.getBoundingClientRect().top / 8); rows[k] = (rows[k] || 0) + 1; } if (Object.values(rows).some((n) => n >= 3)) usual.push('a row of pill-shaped chips');
+  if ([...document.querySelectorAll('body, body *')].some((e) => { const s = cs(e), r = e.getBoundingClientRect(); return r.width * r.height > W * H * .12 && r.top < H && !e.closest('svg') && (/radial-gradient/.test(s.backgroundImage) || /blur\((\d{2,})/.test(s.filter)); }) || /radial-gradient/.test(cs(document.documentElement).backgroundImage)) usual.push('soft clouds of colour behind everything');
+  if (ground && Math.min(...ground) > 224 && ground[0] - ground[2] > 5 && ground[0] >= ground[1]) usual.push('a cream ground');
+  if ([...document.querySelectorAll('body *')].some((p) => { const k = [...p.children].filter(vis); if (k.length < 3 || k.length > 4) return false; const r = k.map((e) => e.getBoundingClientRect()); return r[0].width > 160 && r.every((q) => Math.abs(q.width - r[0].width) < 5 && Math.abs(q.top - r[0].top) < 5) && k.every((e) => { const g = e.querySelector('svg,img'); if (!g) return false; const q = g.getBoundingClientRect(); return q.width < 72 && q.width > 10 && q.top - e.getBoundingClientRect().top < 60 && e.querySelector('h2,h3,h4') && e.querySelector('p'); }); })) usual.push('equal cards, each with a small icon on top');
+  if ([...document.querySelectorAll('body *')].some((p) => { const k = [...p.children].filter(vis); return k.length >= 3 && k.length <= 5 && k.every((e) => { const b = [...e.querySelectorAll('*'), e].filter((q) => own(q) && px(q) >= 26); return b.length === 1 && /^\W*\d[\d.,]*\s*\W?\w{0,4}\W?$/.test(b[0].textContent.trim()) && e.textContent.trim().length < 60; }); })) usual.push('a row of big numbers');
   all.remove();
-  return { make, map: map.join(''), opens, title: tr && { left: Math.round(tr.left), width: Math.round(tr.width) }, fonts, ground, accent: top ? top[0].split(',').map(Number) : null, order, bar, wide };
+  return { make, usual, map: map.join(''), opens, title: tr && { left: Math.round(tr.left), width: Math.round(tr.width) }, fonts, ground, accent: top ? top[0].split(',').map(Number) : null, order, bar, wide };
 }"""
+
+
+# How much of each further screen is picture: does the material last, or only greet?
+DOWN_JS = r"""() => { const W = innerWidth, H = innerHeight, cs = getComputedStyle, st = document.head.appendChild(document.createElement('style')); st.textContent = '*{pointer-events:auto!important}'; let n = 0;
+  const says = (e) => [...e.childNodes].some((q) => q.nodeType === 3 && q.textContent.trim().length > 1);
+  for (let r = 0; r < 10; r++) for (let c = 0; c < 16; c++) for (const e of document.elementsFromPoint((c + .5) * W / 16, (r + .5) * H / 10)) { if (says(e) && !e.closest('svg')) break; const g = e.closest('svg') || e, q = g.getBoundingClientRect(); if ((g.matches('img,video,canvas,svg') || /url\(/.test(cs(e).backgroundImage)) && q.width * q.height > W * H * .03) { n++; break; } if (e === document.body) break; }
+  st.remove(); return +(n / 160).toFixed(2); }"""
 
 
 def lab(rgb: list[int]) -> tuple[float, float, float]:
@@ -183,8 +214,8 @@ def measure(urls: dict[str, str], pictures: dict[str, bytes] | None = None) -> d
 
     out: dict[str, dict] = {}
     with sync_playwright() as p:
-        exe = benchmark_core.find_browser_executable("chrome")
-        browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+        kit, opts, _ = benchmark_core.engine_launch(p, "chrome")
+        browser = kit.launch(**opts)
         for name, url in urls.items():
             got = {}
             for vp, w, h in (("desktop", 1440, 900), ("phone", 375, 812)):
@@ -195,8 +226,15 @@ def measure(urls: dict[str, str], pictures: dict[str, bytes] | None = None) -> d
                 if pictures is not None and vp == "desktop":
                     page.wait_for_timeout(1200)
                     pictures[name] = page.screenshot(type="jpeg", quality=62)
+                if vp == "desktop":
+                    tall = page.evaluate("document.documentElement.scrollHeight")
+                    got["down"] = []
+                    for n in range(min(10, max(1, round(tall / h)))):
+                        page.evaluate("y => scrollTo({ top: y, behavior: 'instant' })", n * h)
+                        page.wait_for_timeout(280)
+                        got["down"].append(page.evaluate(DOWN_JS))
                 page.close()
-            out[name] = {**got["desktop"], "bar": got["phone"]["bar"]}
+            out[name] = {**got["desktop"], "bar": got["phone"]["bar"], "down": got["down"]}
         browser.close()
     return out
 
@@ -284,7 +322,12 @@ def run_self_test() -> None:
     assert genre(office, green) < SAME_MAKE < genre(office, scene), (genre(office, green), genre(office, scene))
     o = "small label > big title > paragraph right"
     assert repeats({"opens": [o, o, o, o, "big title > paragraph"]}).startswith("4 of 5") and not repeats({"opens": [o, "x > y", "z > y"]})
-    print("SELF-TEST PASSED: fingerprint.py (siblings found under new colours and fonts, strangers left alone, repeated sections counted).")
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        assert report({"x": {"usual": ["pill buttons", "a cream ground", "a small label above the title", "soft clouds"], "down": [0.9, 0.3, 0.0, 0.0]}}, {}) == 1
+        assert report({"desk": {"usual": ["pill buttons", "a cream ground", "a small label above the title", "soft clouds"], "workplace": True, "down": [0.9, 0.8, 0.5, 0.6]}}, {}) == 0
+    assert said.getvalue().count("[USUAL PAGE]") == 1 and said.getvalue().count("[FADES]") == 1, said.getvalue()
+    print("SELF-TEST PASSED: fingerprint.py (siblings found under new colours and fonts, strangers left alone, generated-page habits and fading pictures noticed).")
 
 
 def made(f: dict) -> str:
@@ -322,6 +365,15 @@ def report(new: dict[str, dict], known: dict[str, dict]) -> int:
         bad += 1
         print(f"[SAME KIND] {n} is made like {', '.join(f'{o} ({d:.2f})' for d, o in near[:3])}" + (f" and {len(near) - 3} more" if len(near) > 3 else "") + f"\n            {made(new[n])}\n            New colours and fonts will not change this. What the page is made of has to.")
     for n, f in new.items():
+        u = f.get("usual") or []
+        if len(u) >= USUAL_AT and not f.get("workplace"):
+            bad += 1
+            print(f"[USUAL PAGE] {n} looks like the page that comes out when nobody decides: {'; '.join(u)}.\n            Each is fine alone. Together they belong to no subject. Go back to what this page is made of.")
+        elif len(u) == USUAL_AT - 1 and not f.get("workplace"):
+            print(f"[close] {n} has {len(u)} habits of generated pages: {'; '.join(u)}")
+        d = f.get("down") or []
+        if len(d) >= 4 and d[0] >= 0.5 and sum(d[2:]) / len(d[2:]) < 0.12:
+            print(f"[FADES] {n}: pictures screen by screen {' '.join(f'{x:.0%}' for x in d)}. The first screen shows it, the rest talks about it. If people come to choose something, show each one.")
         r = repeats(f)
         if r:
             bad += 1

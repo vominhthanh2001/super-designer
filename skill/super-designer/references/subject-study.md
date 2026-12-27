@@ -33,7 +33,7 @@ Mark each one `seen: <source>` or `guess`. Look up every guess: search, open the
 Write down the first 5 ideas anyone would have for this subject. They are not forbidden; they just earn nothing alone. For each, ask "why is it like that?" twice, and use the second answer.
 
 ## 6. What is it made of?
-Before layout, choose **one lead material** for each area: photographs, film, drawing, letterforms, a living scene, a space to move through, an object to handle, sound, a conversation, a game, data. It carries the first screen and comes back until the end; everything else serves it.
+Before layout, choose **one lead material** for each area: photographs, film, drawing, letterforms, a living scene, a space to move through, an object to handle, sound, a conversation, a game, data. It carries the first screen and comes back until the end; everything else serves it. Plan now where it returns: on every further screen, and wherever someone chooses something. Six products need six pictures, not one picture and six icons; if you can only make two, sell two.
 
 Write the budget down, in numbers, for the first screen on a desktop:
 - how much of it the lead material covers;

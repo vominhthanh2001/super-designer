@@ -8,7 +8,7 @@ description: >-
   Gemini / Antigravity.
 ---
 
-# Super-Designer v0.4.4
+# Super-Designer v0.4.5
 
 A page can have zero defects and still be forgettable. Work in this order: make people want it, make it belong to its subject, then make it correct. No step below hands you a colour, a font, a grid or a motion style. If you catch yourself reaching for one you used last time, that is the signal to go back to the subject.
 
@@ -16,7 +16,7 @@ A page can have zero defects and still be forgettable. Work in this order: make 
 - `sd lesson list` first: questions this computer learned from earlier projects.
 - [references/subject-study.md](./references/subject-study.md) before any code.
 - [references/craft-and-motion.md](./references/craft-and-motion.md) while building.
-- [references/verify-and-fix.md](./references/verify-and-fix.md) after the critic is done.
+- [references/verify-and-fix.md](./references/verify-and-fix.md) before the first critic, and at the end.
 - [references/many-hands.md](./references/many-hands.md) when several agents or several projects run at once.
 
 ## The loop
@@ -24,10 +24,10 @@ A page can have zero defects and still be forgettable. Work in this order: make 
 2. **Material.** Decide what the page is made of (photographs, a living scene, letterforms, a drawing, data ...) and write its budget: how much of the first screen it covers, how many words are left, what is not there at all. Then sketch 3 directions with three different materials, drop any that survives the swap test, choose one. `sd fingerprint claim` tells you whether it is still free.
 3. **Get the material** and look at it full size. Then **build**, peak first: the one part people will remember gets built before the header, the footer and the cards. Build it for the phone at the same time, in its own form.
 4. **Press everything.** `sd probe <url> --routes ...` before anyone judges. Fix the cause of each FAIL, then every place like it.
-5. **Critique.** Run `/super-designer-critique` in a fresh session or subagent that sees only images, motion strips, the colourless line-up and `probe.md`, never the brief, the code or your reasoning.
-6. **Rework.** First take away what the critic wants gone, then add. **What comes in pushes something out:** the first screen never ends a round with more words than its budget. Critique again with another fresh session. Round 1 never passes. Stop when two fresh critics in a row pass it. At most 10 rounds; if the tenth is not a second pass in a row, hand it over as not finished, with the list.
-7. **Verify.** Go through the gates in `verify-and-fix.md`. If a check forces a visible change to the peak, critique once more.
-8. **Prove.** `sd gate <dir>` must end with "This may be called finished". It reads files, not claims. If you cannot get there, tell the user exactly which lines are missing.
+5. **Hunt bugs.** A fresh session that built nothing walks every task, attacks every promise and compares every fact that appears twice, and writes `tasks.md` (gate 2 of `verify-and-fix.md`). Then `sd verify`. Fix the whole list in one go. Critics come after this, or they will spend their rounds on it.
+6. **Critique.** `/super-designer-critique` in **two** fresh sessions or subagents at the same time, on the same pictures: images, motion strips, the colourless line-up and `probe.md`, never the brief, the code, your reasoning or each other.
+7. **Rework.** `[BLOCK]` items get done, `[IDEA]` items get weighed. First take away what the critics want gone, then add. **What comes in pushes something out:** the first screen never ends a round with more words than its budget. What you do not follow goes into `critique/open.md`; what two critics said is the user's decision, not yours. Probe again, let the bug hunter walk what you touched, then two new critics. A round passes when both pass; at least 2 rounds, at most 10. If the tenth does not pass, hand it over as not finished, with the blockers.
+8. **Prove.** `sd gate <dir>` must end with "This may be called finished". It reads files, not claims. Code changed after the last critics? `sd shots <url> --out critique/final` shows whether the page still looks like what they passed. If you cannot get there, tell the user exactly which lines are missing.
 9. **Remember.** `sd fingerprint save`. If someone finds a fault that got past all of this, fix it, then save the kind of mistake as a question: `sd lesson add`.
 
 Keep a short `design-log.md`: per round, what the critic said, what you took away, what you added, what you chose not to change and why.
@@ -37,7 +37,8 @@ Ask these of the screen, not of the plan:
 - **Want.** Would the person it is for want this, go there, stay a minute longer? Say so before looking for faults.
 - **Peak.** What will someone remember tomorrow? One thing should be clearly larger, stranger or more alive than everything else. If all parts carry the same weight, there is no peak.
 - **Belonging.** Which decisions here would be wrong on any other site? The right picture counts; a stock picture of the general idea does not.
-- **Kind.** Take the colour away and stand it next to your last projects. Is it another kind of page, or the same one in a new coat?
+- **Kind.** Take the colour away and stand it next to your last projects, then next to what everybody's generated pages look like. Is it another kind of page, or the same one in a new coat?
+- **To the end.** Scroll down and go two pages deeper. Is it still made of the same thing? Wherever someone chooses, do they see what they are choosing?
 - **Room.** What could leave without anyone missing it? Every fact on the first screen has to be worth more than the empty space it takes.
 - **Motion.** What does the movement say that a still picture cannot? If the answer is "it responds", it is feedback, which is needed but is not expression. The thing the page is about should behave like itself.
 - **Proof.** Does the screen show the promise being kept, or only claim it in words? Does anything the page does break it?
@@ -49,6 +50,7 @@ These protect the person using the page. They are never a reason to make it plai
 - Every action shows its result inside the current view.
 - The page never chooses, adds or charges anything the person did not ask for.
 - Loading, empty, error and offline states say what happened in the product's own voice. Destructive actions can be undone.
+- It works where people really open it: Chrome, Safari on an iPhone, and inside an app that shows web pages (no back button, no second window, no browser question box).
 - `prefers-reduced-motion` gets a finished, still version, not a broken one.
 - No test panels, mock labels or developer language on screen. No two parts of the page make different promises.
 - Numbers, dates and currency use one explicit locale and one format. Whatever measures (a ruler, a chart, a meter) puts each label where its value is.

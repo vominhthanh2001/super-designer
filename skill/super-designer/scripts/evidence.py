@@ -76,20 +76,20 @@ def find_project(start: Path) -> Path | None:
     return None
 
 
-def record(root: Path, what: str, ok: bool, routes: str = "/") -> None:
+def record(root: Path, what: str, ok: bool, routes: str = "/", **more) -> None:
     """One line per set of routes. A later run that covers the same routes or more replaces it."""
     f = root / "critique" / "record.json"
     with locked(f):
         d = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
         new = {r.strip() for r in routes.split(",") if r.strip()}
         d = {k: v for k, v in d.items() if not (v["what"] == what and set(v["routes"]) <= new)}
-        d[f"{what} {routes}"] = {"what": what, "routes": sorted(new), "ok": ok, "source": source_hash(root), "when": time.strftime("%Y-%m-%d %H:%M")}
+        d[f"{what} {routes}"] = {"what": what, "routes": sorted(new), "ok": ok, "source": source_hash(root), "when": time.strftime("%Y-%m-%d %H:%M"), **more}
         f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def rounds(root: Path) -> list[tuple[int, str, str]]:
     out = []
-    for p in (root / "critique").glob("round-*/verdict.md"):
+    for p in (root / "critique").glob("round-*/verdict*.md"):
         m = re.search(r"round-(\d+)", p.parent.name)
         t = p.read_text(encoding="utf-8", errors="replace")
         v = re.search(r"VERDICT:\W*(PASS|REWORK)", t)
@@ -105,7 +105,7 @@ def rows(text: str, heading: str) -> list[str]:
     return table[1:] if table else re.findall(r"^\s*(?:[-*]|\d+[.)])\s+(.+)$", body, re.M)
 
 
-def check(root: Path) -> list[tuple[bool, str, str]]:
+def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     out: list[tuple[bool, str, str]] = []
     now = source_hash(root)
     brief = root / "design-brief.md"
@@ -116,20 +116,54 @@ def check(root: Path) -> list[tuple[bool, str, str]]:
     out.append((bool(roles), "People named", f"{len(roles)} kind(s) of people" if roles else 'add "## People" to the brief: who uses it, and the 3 tasks of each'))
 
     rs = rounds(root)
-    last = [v for _, v, _ in rs][-2:]
-    done = len(rs) >= 3 and last == ["PASS", "PASS"]
-    say = ", ".join(f"{n}:{v}" for n, v, _ in rs) or "no critique/round-N/verdict.md"
-    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critic's list" if len(rs) >= MAX_ROUNDS else ". Needs two fresh PASS in a row"
+    by: dict[int, list[str]] = {}
+    for n, v, _ in rs:
+        by.setdefault(n, []).append(v)
+    good = {n: all(v == "PASS" for v in vs) for n, vs in by.items()}
+    last = sorted(by)[-2:]
+    done = len(by) >= 2 and good[last[-1]] and (len(by[last[-1]]) >= 2 or good[last[0]])
+    say = ", ".join(f"{n}:{'+'.join(vs)}" for n, vs in sorted(by.items())) or "no critique/round-N/verdict.md"
+    more = "" if done else f". {MAX_ROUNDS} rounds are used up: hand it over as NOT finished, with the critics' blockers" if len(by) >= MAX_ROUNDS else ". Needs two fresh critics who both pass the same round (and at least 2 rounds)"
     out.append((done, "Independent critics", say + more))
     bare = [str(n) for n, _, t in rs if not re.search(r"^Take away:\s*\S", t, re.M)]
     if bare:
         out.append((False, "Critics who only add", f"round {', '.join(bare)} has no 'Take away:' line"))
-    first = next((v for n, v, _ in rs if n == 1), None)
-    if first == "PASS":
-        out.append((False, "Round 1", "round 1 never passes: the critic was too kind, run it again"))
+    stop = re.compile(r"\[(?:BLOCK|CHẶN|CHAN)\b", re.I)
+    for n, v, t in rs:
+        if v == "PASS" and stop.search(t):
+            out.append((False, "Verdict against itself", f"round {n} says PASS and names a blocker"))
+        elif v == "REWORK" and not stop.search(t):
+            out.append((False, "Verdict without a reason", f"round {n} says REWORK but marks nothing as [BLOCK]: ask that critic which of the six it is, or it is a PASS with ideas"))
     same = {t.strip() for _, _, t in rs}
     if len(same) < len(rs):
         out.append((False, "Verdicts", "two verdicts are word for word the same"))
+
+    rec = root / "critique" / "record.json"
+    d = json.loads(rec.read_text(encoding="utf-8")) if rec.is_file() else {}
+    if done:
+        seen = next((r for r in d.values() if r["what"] == "shots" and f"round-{last[-1]}" in r["routes"]), None)
+        final = next((r for r in d.values() if r["what"] == "shots" and "final" in r["routes"]), None)
+        note = root / "critique" / "final" / "same.json"
+        if seen and seen["source"] == now:
+            out.append((True, "What was judged is what is there", f"the source has not changed since round {last[-1]}"))
+        elif final and final["source"] == now and note.is_file():
+            diff = json.loads(note.read_text(encoding="utf-8"))
+            ok = not diff["changed"] and diff["round"] == last[-1]
+            out.append((ok, "What was judged is what is there", "code changed after the last critics, the pictures did not" if ok else "it looks different from what the last critics passed (" + ", ".join(diff["changed"][:3]) + "): one more round"))
+        else:
+            out.append((False, "What was judged is what is there", f"the page changed after round {last[-1]}, or that round has no recorded shots: sd shots <url> --out critique/final, then gate again"))
+
+    held = root / "critique" / "open.md"
+    if len(by) >= 2:
+        if not held.is_file():
+            out.append((False, "Items not followed", "critique/open.md is missing: what the critics said and you did not do, in which rounds, why. Write 'nothing' if there is none"))
+        else:
+            ask = []
+            for line in held.read_text(encoding="utf-8", errors="replace").splitlines():
+                c = [x.strip() for x in line.strip().strip("|").split("|")]
+                if line.strip().startswith("|") and len(c) >= 4 and len(set(re.findall(r"\d+", c[1]))) >= 2 and not re.search(r"\w{2}", c[3]):
+                    ask.append(c[0])
+            out.append((not ask, "Items not followed", "two critics said it and it was not done. This is the user's decision, not yours: " + "; ".join(a[:70] for a in ask) if ask else "every repeated item was done or decided by the user"))
 
     t = root / "tasks.md"
     txt = t.read_text(encoding="utf-8", errors="replace") if t.is_file() else ""
@@ -137,12 +171,14 @@ def check(root: Path) -> list[tuple[bool, str, str]]:
     out.append((len(tasks) >= need, "Tasks walked", f"{len(tasks)} of {need} in tasks.md (3 for each kind of person)"))
     prom = rows(txt, "Promises")
     out.append((len(prom) >= 3, "Promises attacked", f"{len(prom)} in tasks.md: sentence, how you tried to break it, what happened"))
-    bad = [r for r in tasks + prom if re.search(r"\b(FAIL|broken|TODO)\b", r)]
+    meet = rows(txt, "Facts that meet")
+    out.append((len(meet) >= 3, "Facts that meet", f"{len(meet)} in tasks.md: one fact (a price, a count, a date, a status, today), every place it appears, whether they agree"))
+    if txt and not re.search(r"^Walked by:\s*\S", txt, re.M):
+        out.append((False, "Walked by a stranger", "tasks.md has no 'Walked by:' line. Whoever built it does not walk it"))
+    bad = [r for r in tasks + prom + meet if re.search(r"\b(FAIL|broken|TODO)\b", r)]
     if bad:
         out.append((False, "Open failures", bad[0].strip()[:90]))
 
-    rec = root / "critique" / "record.json"
-    d = json.loads(rec.read_text(encoding="utf-8")) if rec.is_file() else {}
     for key, name, cmd in (("probe", "Everything pressed", "sd probe <url> --routes ..."), ("verify", "Engineering", "sd verify <dir> <url> --routes ..."), ("fingerprint", "Not a repeat", "sd fingerprint check <url>")):
         rs2 = [r for r in d.values() if r["what"] == key]
         bad2 = [r for r in rs2 if not r["ok"] or r["source"] != now]
@@ -153,6 +189,13 @@ def check(root: Path) -> list[tuple[bool, str, str]]:
             out.append((False, name, f"{', '.join(r['routes'])}: " + (f"failed on {r['when']}" if not r["ok"] else f"the source changed since {r['when']}, run it again")))
         else:
             out.append((True, name, "clean for " + ", ".join(sorted({x for r in rs2 for x in r["routes"]}))))
+    probes = [r for r in d.values() if r["what"] == "probe"]
+    for home, name in (("safari", "Opened in Safari's engine"), ("app", "Opened inside an app (WebView)")):
+        if home in without:
+            out.append((True, name, "NOT TESTED, left out on purpose. Say so in the report"))
+        elif probes:
+            miss = [", ".join(r["routes"]) for r in probes if home not in (r.get("homes") or [])]
+            out.append((not miss, name, "yes" if not miss else f"not for {'; '.join(miss)}: " + ("sd setup (once per computer), then sd probe again. If it cannot be installed here: sd gate <dir> --without safari" if home == "safari" else "sd probe without --homes")))
     return out
 
 
@@ -216,29 +259,54 @@ def run_self_test() -> None:
         assert sum(1 for ok, *_ in check(root) if ok) == 0
         (root / "design-brief.md").write_text("## People\n- Buyer: a, b, c\n- Admin: a, b, c\n\n## Things\n" + "".join(f"- thing {i} seen: x\n" for i in range(12)), encoding="utf-8")
         table = lambda n: "| a | b |\n|---|---|\n" + "".join(f"| row {i} | ok |\n" for i in range(n))  # noqa: E731
-        (root / "tasks.md").write_text(f"## Tasks\n{table(6)}\n## Promises\n{table(3)}", encoding="utf-8")
-        for n, v in ((1, "REWORK"), (2, "PASS"), (3, "PASS")):
-            (root / "critique" / f"round-{n}").mkdir(parents=True)
-            (root / "critique" / f"round-{n}" / "verdict.md").write_text(f"VERDICT: {v}\nTake away: the chips\nround {n}", encoding="utf-8")
-        for k in ("probe", "verify", "fingerprint"):
-            record(root, k, True)
-        assert all(ok for ok, *_ in check(root)), check(root)
-        for n in range(3, 11):  # ten rounds without two passes in a row is not finished, however many rounds it took
+        (root / "tasks.md").write_text(f"Walked by: a session that built nothing\n## Tasks\n{table(6)}\n## Promises\n{table(3)}\n## Facts that meet\n{table(3)}", encoding="utf-8")
+
+        def says(n: int, who: str, text: str) -> None:
             (root / "critique" / f"round-{n}").mkdir(parents=True, exist_ok=True)
-            (root / "critique" / f"round-{n}" / "verdict.md").write_text(f"VERDICT: REWORK\nTake away: x\nround {n}", encoding="utf-8")
-        assert [n for ok, n, _ in check(root) if not ok] == ["Independent critics"] and "NOT finished" in str(check(root))
-        for n in range(4, 11):
-            (root / "critique" / f"round-{n}" / "verdict.md").unlink()
-        (root / "critique" / "round-3" / "verdict.md").write_text("VERDICT: PASS\nTake away: x\nround 3", encoding="utf-8")
-        assert all(ok for ok, *_ in check(root)), check(root)
-        record(root, "probe", False, "/admin")
-        assert [n for ok, n, _ in check(root) if not ok] == ["Everything pressed"]
-        record(root, "probe", True, "/,/admin")
-        assert all(ok for ok, *_ in check(root)), check(root)
+            (root / "critique" / f"round-{n}" / f"verdict-{who}.md").write_text(f"VERDICT: {text}\nTake away: the chips\nround {n}{who}", encoding="utf-8")
+
+        def missing() -> list[str]:
+            return [n for ok, n, _ in check(root) if not ok]
+
+        says(1, "a", "REWORK\n[BLOCK 6] the clothes are not shown")
+        says(1, "b", "PASS")
+        says(2, "a", "PASS\n[IDEA] calmer footer")
+        says(2, "b", "PASS")
+        (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| calmer footer | 2 | taste | - |\n", encoding="utf-8")
+        record(root, "shots", True, "round-2")
+        record(root, "probe", True, "/", homes=["chrome", "safari", "app"])
+        for k in ("verify", "fingerprint"):
+            record(root, k, True)
+        assert not missing(), check(root)
+        says(2, "b", "PASS\n[BLOCK 4] the date is wrong")
+        assert missing() == ["Verdict against itself"], check(root)
+        says(2, "b", "REWORK")
+        assert missing() == ["Independent critics", "Verdict without a reason"], check(root)
+        for n in range(2, 11):  # ten rounds without two critics who pass is not finished, however many rounds it took
+            says(n, "a", f"REWORK\n[BLOCK 1] x{n}")
+        assert "NOT finished" in str(check(root))
+        for n in range(3, 11):
+            (root / "critique" / f"round-{n}" / "verdict-a.md").unlink()
+        says(2, "a", "PASS")
+        says(2, "b", "PASS")
+        assert not missing(), check(root)
+        # the same wish from two critics is not the builder's to wave away
+        (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| show the clothes | 2, 4 | style | - |\n", encoding="utf-8")
+        assert missing() == ["Items not followed"], check(root)
+        (root / "critique" / "open.md").write_text("| Item | Rounds | Why it stays | The user says |\n|---|---|---|---|\n| show the clothes | 2, 4 | style | leave it |\n", encoding="utf-8")
+        record(root, "probe", True, "/", homes=["chrome", "app"])
+        assert missing() == ["Opened in Safari's engine"] and all(ok for ok, *_ in check(root, ("safari",))), check(root)
+        record(root, "probe", True, "/", homes=["chrome", "safari", "app"])
+        record(root, "probe", False, "/admin", homes=["chrome", "safari", "app"])
+        assert missing() == ["Everything pressed"], check(root)
+        record(root, "probe", True, "/,/admin", homes=["chrome", "safari", "app"])
+        assert not missing(), check(root)
         (root / "src" / "a.css").write_text("a{color:red}", encoding="utf-8")
-        assert [n for ok, n, _ in check(root) if not ok] == ["Everything pressed", "Engineering", "Not a repeat"]
-        (root / "critique" / "round-1" / "verdict.md").write_text("VERDICT: PASS\nTake away: y", encoding="utf-8")
-        assert any(n == "Round 1" for ok, n, _ in check(root) if not ok)
+        assert missing() == ["What was judged is what is there", "Everything pressed", "Engineering", "Not a repeat"], missing()
+        (root / "critique" / "final").mkdir()
+        (root / "critique" / "final" / "same.json").write_text('{"round": 2, "changed": []}', encoding="utf-8")
+        record(root, "shots", True, "final")
+        assert "What was judged is what is there" not in missing(), check(root)
         assert len(archive(root)) == 3 and not rounds(root) and (root / "before" / "1" / "tasks.md").is_file()  # a renew starts from nothing
         assert not any(ok for ok, *_ in check(root)) and archive(root) == [] and (root / "src" / "a.css").is_file()
         assert "Saved as number 1" in add_lesson("Can someone who lost the network still finish the order?", "market stall")
@@ -252,7 +320,7 @@ def run_self_test() -> None:
                 pass
         assert len(lessons()) == 1
     HOME = keep
-    print("SELF-TEST PASSED: evidence.py (gate needs proof made from this very source, lessons stay general and are not repeated).")
+    print("SELF-TEST PASSED: evidence.py (gate needs proof made from this very source, two critics who agree, wishes heard twice go to the user, lessons stay general).")
 
 
 def main() -> int:
@@ -262,6 +330,7 @@ def main() -> int:
     ap.add_argument("what", nargs="?", choices=["gate", "lesson", "archive"])
     ap.add_argument("rest", nargs="*")
     ap.add_argument("--from", dest="source", default="")
+    ap.add_argument("--without", default="", help="gate: safari and/or app, when they cannot be tested on this computer")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if a.self_test:
@@ -276,7 +345,7 @@ def main() -> int:
         print("Put away: " + ", ".join(put) + ". Rounds start again at 1." if put else "Nothing to put away: no earlier brief, log, tasks or critique here.")
         return 0
     if a.what == "gate":
-        res = check(root)
+        res = check(root, tuple(x.strip() for x in a.without.split(",") if x.strip()))
         for ok, name, why in res:
             print(f"[{'ok' if ok else 'MISSING'}] {name}: {why}")
         left = sum(1 for ok, *_ in res if not ok)

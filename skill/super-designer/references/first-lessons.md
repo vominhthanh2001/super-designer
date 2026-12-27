@@ -17,3 +17,6 @@ Shipped with the skill. Each is a kind of mistake that got past every check once
 13. Would the person it is for want it before reading a word?
 14. After several rounds of critique, is the first screen calmer or fuller than in round 1?
 15. Does the ordinary path, the one most people take, get the same care as the impressive one?
+16. Where someone chooses, buys or books, do they see that very thing, or an icon and a list of measurements?
+17. Is every "today", "tomorrow" and "in 3 days" worked out from the clock, or typed in by hand?
+18. What did two critics say that was waved away as style?

@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """Use the whole page the way a stranger would, and write down what it really does.
 
-  sd probe <url> [--routes "/,/admin"] [--out critique/probe] [--max 40]
+  sd probe <url> [--routes "/,/admin"] [--out critique/probe] [--max 40] [--homes chrome,safari,app]
            [--first "type #user admin | press Enter | wait 500"]   steps to get past a sign-in
 
 It does not look for a list of known mistakes. It finds everything that can be pressed by how it
 behaves (listeners, cursor, role, framework props), including shapes inside drawings, presses each
 one in a clean browser on desktop and phone, and records what changed. From that it reports:
   FAIL  dead control, result nobody can see, script error, broken page, sideways overflow at any
-        width, target too small for a thumb, text too small to read, label off its own scale
+        width, target too small for a thumb, text too small to read, label off its own scale, words that
+        stick out of their box or lie on other words, a date called "today" that is not today
   LOOK  things only a person can judge: what was chosen before anyone touched the page, what the
         phone lost, controls that react without words
 probe.md also has a table "pressed -> what the page answered". Read it next to the page's promises.
+
+People do not only open pages in Chrome. After the full pass the same page is opened in two more homes:
+  safari  WebKit, desktop and phone (needs `sd setup` once)
+  app     a phone app that shows the page inside itself (WebView: links opened in Zalo or Facebook, or your own
+          app). No new windows, no browser question boxes, no printing, no address bar and no back button.
+While you are still building, --homes chrome is quicker. `sd gate` wants all three.
 
 Only local and private addresses are pressed. For a site you own elsewhere add --mine."""
 
@@ -24,6 +31,7 @@ import json
 import re
 import sys
 import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -32,7 +40,9 @@ sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
 VIEWS = {"desktop": (1440, 900), "phone": (375, 812)}
-WIDTHS = [320, 414, 768, 1024, 1280, 1920]
+WIDTHS = [320, 360, 414, 768, 1024, 1280, 1760, 1920]
+HOMES = ("chrome", "safari", "app")
+LATER_DAYS = 3  # a date typed in by hand is right only on the day it was typed
 THUMB, READABLE = 44, 9.0
 LONG_NAME = "Nguyễn Thị Ánh Tuyết Đặng-Hoàng 0123456789 không có chỗ ngắt"
 
@@ -47,6 +57,15 @@ INIT_JS = r"""(() => {
   try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__sdOut.push('copies text'); }, write: async () => { window.__sdOut.push('copies'); }, readText: async () => '' } }); } catch {}
   try { navigator.share = async () => { window.__sdOut.push('shares'); }; } catch {}
 })()"""
+
+# What a page loses inside an app window: the app has to provide these, and most do not
+APP_JS = r"""(() => { const out = window.__sdOut = window.__sdOut || [];
+  const set = (o, k, v) => { try { Object.defineProperty(o, k, { configurable: true, writable: true, value: v }); } catch {} };
+  const no = (k, need, ret) => set(window, k, function () { out.push('needs ' + need); return ret; });
+  no('open', 'a new window', null); no('alert', 'a browser message box', undefined); no('confirm', 'a browser question box', false); no('prompt', 'a browser question box', null); no('print', 'printing', undefined);
+  set(navigator, 'share', undefined); set(navigator, 'canShare', undefined); set(window, 'Notification', undefined); set(window, 'PaymentRequest', undefined);
+})()"""
+EMPTY_STORE_JS = "(() => { for (const k of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, k, { configurable: true, get: () => null }); } catch {} })()"
 
 LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
   const cs = getComputedStyle, W = () => innerWidth, H = () => innerHeight;
@@ -72,7 +91,7 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
   S.inline = (e) => { if (!e.matches('a')) return false; const p = e.parentElement; return !!p && cs(e).display.startsWith('inline') && words(p.textContent).length > words(e.textContent).length + 12; };
   S.scale = (e) => { const g = e.closest('svg'); if (g && e.getScreenCTM) { const m = e.getScreenCTM(); return m ? Math.hypot(m.a, m.b) : 1; } let k = 1; for (let q = e; q && q.offsetWidth; q = q.parentElement) { const t = cs(q).transform; if (t && t !== 'none') { const m = new DOMMatrixReadOnly(t); if (m.is2D) k *= Math.hypot(m.a, m.b); } } return k; };
   S.texts = () => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, t = words(n.textContent), e = n.parentElement; if (!t || !e || e.closest('script,style,noscript,template,option') || !S.seen(e)) continue;
-      const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1) continue; out.push({ t, e, r, px: parseFloat(cs(e).fontSize) * S.scale(e) }); } return out; };
+      const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1) continue; out.push({ t, e, r, n, px: parseFloat(cs(e).fontSize) * S.scale(e) }); } return out; };
   S.small = (min) => { const o = {}; for (const x of S.texts()) if (x.px < min - .05 && x.t.length) { const k = x.px.toFixed(1); (o[k] = o[k] || []).push(x.t.slice(0, 24)); } return o; };
   S.vocab = () => [...new Set(S.texts().map((x) => x.t).filter((t) => /\p{L}{2}/u.test(t) && t.length < 60))];
   S.chosen = () => { const o = []; for (const e of document.querySelectorAll('input:checked,[aria-pressed=true],[aria-checked=true]')) { const q = e.matches('input') && !S.seen(e) ? (e.labels && e.labels[0]) || e : e; if (S.seen(q)) o.push(S.name(e)); }
@@ -84,6 +103,37 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
       const row = {}; for (const x of near) { const k = Math.round(x.r.top / 6); (row[k] = row[k] || []).push(x); } for (const xs of Object.values(row)) { if (xs.length < 3) continue;
         for (const x of xs) { const v = val(x.t); if (!v.length) continue; const at = (q) => b.left + (q - lo) / (hi - lo) * b.width; const best = v.map((q) => ({ q, d: q === lo ? x.r.left - at(q) : q === hi ? x.r.right - at(q) : (x.r.left + x.r.right) / 2 - at(q) })).sort((p, q) => Math.abs(p.d) - Math.abs(q.d))[0];
           if (Math.abs(best.d) > Math.max(10, b.width * .05)) { const stands = lo + ((best.q === lo ? x.r.left : best.q === hi ? x.r.right : (x.r.left + x.r.right) / 2) - b.left) / b.width * (hi - lo); bad.push(`"${x.t}" stands where ${Math.round(stands * 100) / 100} is (${S.name(i)})`); } } } } return bad; };
+  // Words that leave the box they were put in (a card, a chip, a panel), seen by its paint or its rim
+  const alpha = (c) => { const m = /^rgba?\(([^)]+)\)/.exec(c); if (!m) { const q = /\/\s*([\d.]+)(%?)\s*\)$/.exec(c || ''); return q ? q[1] / (q[2] ? 100 : 1) : c && c !== 'transparent' ? 1 : 0; } const p = m[1].split(/[ ,/]+/); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  const painted = (e) => { const s = cs(e); return alpha(s.backgroundColor) > .06 || s.backgroundImage !== 'none' || (parseFloat(s.borderLeftWidth) && parseFloat(s.borderRightWidth) && alpha(s.borderLeftColor) > .06) || s.boxShadow !== 'none'; };
+  S.spill = () => { const bad = {}; for (const x of S.texts()) { if (x.e.closest('svg')) continue; let r = x.r, free = false; for (let p = x.e, n = 0; p && p !== document.body && p !== document.documentElement && n < 9; p = p.parentElement, n++) { const s = cs(p), q = p.getBoundingClientRect();
+        if (p !== x.e && /auto|scroll/.test(s.overflowX)) break; if (/hidden|clip/.test(s.overflowX) && (r.right > q.right + 2 || r.left < q.left - 2)) break; if (q.width < 24 || s.display === 'contents') continue; if (/matrix/.test(s.transform) && !/^matrix\(1, 0, 0, 1/.test(s.transform)) break;
+        if (painted(p) && q.width < W() * .985) { const by = Math.round(Math.max(r.right - q.right, q.left - r.left)); if (by > 3 && !free && r.width < W() * 1.6 && r.left < W()) { bad[x.t.slice(0, 44)] = Math.max(bad[x.t.slice(0, 44)] || 0, by); break; } r = q; free = false; }
+        if (/absolute|fixed/.test(s.position) || parseFloat(s.marginLeft) < 0 || parseFloat(s.marginRight) < 0) free = true; } } return bad; };
+  // Words lying on other words, both readable at the same time
+  const turned = (e) => { if (e.closest('svg') && e.getScreenCTM) { const m = e.getScreenCTM(); return !!m && Math.abs(m.b) > .02; } for (let q = e; q && q !== document.body; q = q.parentElement) { const t = cs(q).transform; if (t !== 'none') { const m = new DOMMatrixReadOnly(t); if (Math.abs(m.b) > .02) return true; } } return false; };
+  const stuck = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) if (/fixed|sticky/.test(cs(q).position)) return true; return false; };
+  const rolls = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) if (/auto|scroll/.test(cs(q).overflowY) && q.scrollHeight > q.clientHeight + 4) return q; return null; };
+  S.piled = () => { const out = new Set(), still = document.documentElement.scrollHeight <= H() + 4; let xs = S.texts().filter((x) => /[\p{L}\d]/u.test(x.t)).flatMap((x) => { const g = document.createRange(); g.selectNodeContents(x.n); const l = [...g.getClientRects()].filter((r) => r.width > 3 && r.height > 3); return l.length > 1 ? l.slice(0, 12).map((r) => ({ ...x, r })) : [x]; }).filter((x) => x.r.top < H() && x.r.bottom > 0 && x.r.left < W() && x.r.right > 0); if (xs.length > 700) xs = xs.slice(0, 700);
+    const cut = (x) => { const o = { top: x.r.top + x.r.height * .24, bot: x.r.bottom - x.r.height * .24, l: x.r.left, rr: x.r.right }; for (let q = x.e; q && q !== document.body; q = q.parentElement) { const s = cs(q); if (/visible/.test(s.overflowX + s.overflowY)) continue; const c = q.getBoundingClientRect(); o.l = Math.max(o.l, c.left); o.rr = Math.min(o.rr, c.right); o.top = Math.max(o.top, c.top); o.bot = Math.min(o.bot, c.bottom); } return o; };
+    xs = xs.map((x) => ({ ...x, ...cut(x) })).filter((x) => x.rr - x.l > 4 && x.bot - x.top > 2).sort((a, b) => a.top - b.top); const st = document.head.appendChild(document.createElement('style')); st.textContent = '*{pointer-events:auto!important}';
+    for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length && xs[j].top < xs[i].bot; j++) { const a = xs[i], b = xs[j], w = Math.min(a.rr, b.rr) - Math.max(a.l, b.l), h = Math.min(a.bot, b.bot) - Math.max(a.top, b.top); if (w < 5 || h < 3 || a.t === b.t || a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      if (Math.max(a.px, b.px) / Math.min(a.px, b.px) > 3) continue; if (w * h < .16 * Math.min((a.rr - a.l) * (a.bot - a.top), (b.rr - b.l) * (b.bot - b.top))) continue; const bl = (e) => e.closest('p,h1,h2,h3,h4,h5,h6,button,label,td,text'); if (bl(a.e) && bl(a.e) === bl(b.e)) continue; if ((!still && stuck(a.e) !== stuck(b.e)) || rolls(a.e) !== rolls(b.e)) continue; if (turned(a.e) || turned(b.e)) continue;
+      const list = document.elementsFromPoint(Math.max(a.l, b.l) + w / 2, Math.max(a.top, b.top) + h / 2); let sa = false, sb = false, hid = false; for (const e of list) { if (e === a.e || a.e.contains(e)) sa = true; if (e === b.e || b.e.contains(e)) sb = true; if (sa && sb) break; const s = cs(e); if (e !== document.body && e !== document.documentElement && (alpha(s.backgroundColor) * +s.opacity > .8 || e.matches('img,video,canvas')) && ((!sa && !e.contains(a.e)) || (!sb && !e.contains(b.e)))) { hid = true; break; } }
+      if (!hid) out.add(`"${a.t.slice(0, 30)}" and "${b.t.slice(0, 30)}"`); } st.remove(); return [...out].slice(0, 8); };
+  // On a page that does not scroll (a map, a board) nobody can move a label out from under a panel
+  S.under = () => { if (document.documentElement.scrollHeight > H() + 4) return []; const out = new Set(), st = document.head.appendChild(document.createElement('style')); st.textContent = '*{pointer-events:auto!important}';
+    for (const x of S.texts()) { const { r, e } = x; if (!/\p{L}{2}|\d/u.test(x.t) || r.top < 0 || r.left < 0 || r.right > W() || r.bottom > H() || r.width < 14 || rolls(e)) continue; const g = e.closest('svg'); let n = 0, by = null;
+      for (const f of [.12, .5, .88]) { for (const q of document.elementsFromPoint(r.left + r.width * f, r.top + r.height / 2)) { if (q === e || q.contains(e) || e.contains(q) || (g && g.contains(q))) break; const s = cs(q), b = q.getBoundingClientRect(); if (b.width * b.height > W() * H() * .55 || q.closest('dialog,[aria-modal=true]')) break; if (alpha(s.backgroundColor) * +s.opacity > .25 || q.matches('img,video,canvas')) { n++; by = q; break; } } }
+      if (n >= 2) out.add(`"${x.t.slice(0, 30)}" under "${S.name(by).slice(0, 26)}"`); } st.remove(); return [...out].slice(0, 8); };
+  // "Today" has to be today, also on the day after tomorrow
+  S.today = () => { const now = new Date(), D = now.getDate(), M = now.getMonth() + 1, Y = now.getFullYear(), bad = []; const EN = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+    for (const line of document.body.innerText.split('\n')) { const t = line.trim(); if (t.length > 150 || !/hôm nay|\btoday\b|今天|今日/i.test(t)) continue; const f = []; let m; const at = (re, fn) => { while ((m = re.exec(t))) f.push(fn(m)); };
+      at(/(\d{4})-(\d{1,2})-(\d{1,2})/g, (q) => [+q[3], +q[2], +q[1]]); at(/(?<![\d/.])(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?!\d)/g, (q) => [+q[1], +q[2], +q[3]]); at(/(\d{1,2}) tháng (\d{1,2})/gi, (q) => [+q[1], +q[2], Y]); at(/(\d{1,2})月(\d{1,2})日/g, (q) => [+q[2], +q[1], Y]);
+      at(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})\b/gi, (q) => [+q[2], EN.indexOf(q[1].toLowerCase()) + 1, Y]); if (/thứ (hai|ba|tư|năm|sáu|bảy)|chủ nhật|\b(t[2-7]|cn)\b|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i.test(t)) at(/(?<![\d/.])(\d{1,2})\/(\d{1,2})(?![\d/])/g, (q) => [+q[1], +q[2], Y]);
+      if (f.length && !f.some(([d, mo, y]) => y === Y && ((d === D && mo === M) || (d === M && mo === D)))) bad.push(t.slice(0, 90)); } return [...new Set(bad)].slice(0, 4); };
+  S.asks = () => { const o = new Set(); for (const e of document.querySelectorAll('a[href],input[type=file],input[capture]')) { if (!S.seen(e) && e.type !== 'file') continue; if (e.type === 'file') o.add('choosing a file'); else { const h = e.getAttribute('href'); if (/^(tel|sms|mailto|zalo|viber|geo|intent):/i.test(h)) o.add(h.split(':')[0] + ': links'); if (e.hasAttribute('download') || /^blob:/.test(h)) o.add('downloads'); if (e.target === '_blank') o.add('links that open a new window'); } } return [...o]; };
+  S.leads = () => [...document.querySelectorAll('a[href]')].some((a) => S.seen(a) && a.origin === location.origin && a.pathname + a.search + (/^#\//.test(a.hash) ? a.hash : '') !== location.pathname + location.search + (/^#\//.test(location.hash) ? location.hash : ''));
   S.over = () => { const d = document.documentElement; return Math.max(0, d.scrollWidth - d.clientWidth); };
   S.watch = (i) => { S.me = document.querySelector(`[data-sd="${i}"]`); S.wide = S.over(); S.hits = new Set(); S.count = 0; S.txt = new Set(S.texts().map((x) => x.t)); S.y = scrollY; S.foc = document.activeElement; window.__sdOut.length = 0; S.vals = [...document.querySelectorAll('input,select,textarea')].map((e) => e.value + e.checked).join('|');
     S.mo = S.mo || new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes' && /^data-sd/.test(m.attributeName)) continue; S.count++; if (m.type === 'childList') { m.addedNodes.forEach((n) => S.hits.add(n.nodeType === 1 ? n : n.parentElement)); if (m.removedNodes.length) S.hits.add(m.target); } else S.hits.add(m.target.nodeType === 1 ? m.target : m.target.parentElement); } });
@@ -141,13 +191,19 @@ async def _enter(browser, url: str, steps: str) -> dict:
 ENTRY: dict = {}
 
 
-async def _open(browser, url: str, view: str, log: list[str], gone: list[str]):
-    w, h = VIEWS[view]
+async def _open(browser, url: str, view: str, log: list[str], gone: list[str], home: str = "chrome", days: int = 0, bare: bool = False):
+    w, h = (360, 740) if home == "app" and view == "phone" else VIEWS[view]
     ctx = await browser.new_context(viewport={"width": w, "height": h}, is_mobile=view == "phone", has_touch=view == "phone", accept_downloads=False, storage_state=ENTRY.get("state"))
     await ctx.add_init_script(INIT_JS)
+    if home == "app":
+        await ctx.add_init_script(APP_JS)
+    if bare:
+        await ctx.add_init_script(EMPTY_STORE_JS)
     if ENTRY.get("session", "{}") != "{}":
         await ctx.add_init_script("(() => { try { if (!sessionStorage.length) for (const [k, v] of Object.entries(" + ENTRY["session"] + ")) sessionStorage.setItem(k, v); } catch {} })()")
     page = await ctx.new_page()
+    if days and hasattr(page, "clock"):
+        await page.clock.set_system_time(datetime.now() + timedelta(days=days))
     here = urlsplit(url).netloc
     page.on("pageerror", lambda e: log.append(str(e).splitlines()[0][:160]))
     page.on("dialog", lambda d: asyncio.ensure_future(_dialog(d, gone)))
@@ -174,20 +230,20 @@ async def _dialog(d, gone: list[str]) -> None:
     await d.dismiss()
 
 
-async def _press(browser, url: str, view: str, c: dict) -> dict:
-    first = await _press_at(browser, url, view, c, "center")
+async def _press(browser, url: str, view: str, c: dict, home: str = "chrome") -> dict:
+    first = await _press_at(browser, url, view, c, "center", home)
     if first["why"] == "nothing happens":  # "jump to" looks dead when its target is already on screen
         for where in ("end", "start"):
-            again = await _press_at(browser, url, view, c, where)
+            again = await _press_at(browser, url, view, c, where, home)
             if again["verdict"] != "skip" and again["why"] != "nothing happens":
                 return again
     return first
 
 
-async def _press_at(browser, url: str, view: str, c: dict, where: str) -> dict:
+async def _press_at(browser, url: str, view: str, c: dict, where: str, home: str = "chrome") -> dict:
     log: list[str] = []
     gone: list[str] = []
-    ctx, page = await _open(browser, url, view, log, gone)
+    ctx, page = await _open(browser, url, view, log, gone, home)
     out = {**c, "view": view, "said": [], "verdict": "ok", "why": ""}
     try:
         await page.evaluate(LIST_JS, view)
@@ -233,12 +289,15 @@ async def _press_at(browser, url: str, view: str, c: dict, where: str) -> dict:
         if nav:
             out["went"] = page.url.replace(before.split("#")[0].rstrip("/"), "") or "/"
         typed = c["kind"] not in ("press", "link", "checkbox", "radio")
+        needs = [o for o in told["out"] if o.startswith("needs ")]
         if log:
             out.update(verdict="FAIL", why=f"script error: {log[0]}")
         elif told["blank"]:
             out.update(verdict="FAIL", why="the page is empty afterwards")
         elif told["over"] > 2:
             out.update(verdict="FAIL", why=f"the page becomes {told['over']}px too wide")
+        elif needs and not told["said"] and not nav:
+            out.update(verdict="FAIL", why=f"{needs[0]}, which an app window does not give")
         elif typed or nav or gone or told["out"]:
             pass
         elif not (told["count"] or told["moved"] or told["foc"] or told["vals"]):
@@ -256,29 +315,51 @@ async def _press_at(browser, url: str, view: str, c: dict, where: str) -> dict:
     return out
 
 
-async def _survey(browser, url: str, view: str) -> dict:
+async def _survey(browser, url: str, view: str, home: str = "chrome") -> dict:
     log: list[str] = []
-    ctx, page = await _open(browser, url, view, log, [])
+    ctx, page = await _open(browser, url, view, log, [], home)
+    piled: dict[str, None] = {}
     try:
         h = await page.evaluate("document.documentElement.scrollHeight")
         for y in range(0, min(h, 24000), 700):
             await page.evaluate("y => scrollTo({ top: y, behavior: 'instant' })", y)
             await page.wait_for_timeout(60)
+            piled.update(dict.fromkeys(await page.evaluate("() => window.__sd.piled()")))
         await page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
         await page.wait_for_timeout(300)
-        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over() }; }")
+        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over(), spill: S.spill(), under: S.under(), today: S.today(), asks: S.asks(), leads: S.leads(), blank: S.texts().length < 2 }; }")
+        got["piled"] = list(piled)
         got["controls"] = await page.evaluate(LIST_JS, view)
         got["errors"] = log
-        if view == "desktop":
+        if view == "desktop" and home == "chrome":
             wide = {}
+            got["spills"], got["piles"], got["unders"] = {}, {}, {}
             for w in WIDTHS:
                 await page.set_viewport_size({"width": w, "height": 800})
                 await page.wait_for_timeout(220)
                 o = await page.evaluate("() => window.__sd.over()")
                 if o > 2:
                     wide[w] = o
+                if w >= 360:
+                    got["spills"][w] = await page.evaluate("() => window.__sd.spill()")
+                    got["piles"][w] = await page.evaluate("() => window.__sd.piled()")
+                    got["unders"][w] = await page.evaluate("() => window.__sd.under()")
             got["wide"] = wide
         return got
+    finally:
+        await ctx.close()
+
+
+async def _visit(browser, url: str, days: int = 0, bare: bool = False) -> dict:
+    """One look on another day, or with storage switched off."""
+    log: list[str] = []
+    try:
+        ctx, page = await _open(browser, url, "phone", log, [], "chrome", days, bare)
+    except Exception as exc:
+        return {"today": [], "blank": True, "errors": [str(exc).splitlines()[0][:140]]}
+    try:
+        got = await page.evaluate("() => ({ today: window.__sd.today(), blank: window.__sd.texts().length < 2 })")
+        return {**got, "errors": log}
     finally:
         await ctx.close()
 
@@ -293,22 +374,24 @@ def pick(controls: list[dict], cap: int) -> list[dict]:
     return few[:cap]
 
 
-async def run(urls: list[str], cap: int, engine: str, workers: int, first: str = "", door: str = "") -> dict:
+async def run(urls: list[str], cap: int, engine: str, workers: int, first: str = "", door: str = "", homes: tuple = ("chrome",)) -> dict:
     from playwright.async_api import async_playwright
 
-    res: dict = {"pages": {}}
+    res: dict = {"pages": {}, "homes": ["chrome"], "away": {}}
     async with async_playwright() as p:
-        exe = benchmark_core.find_browser_executable(engine)
-        browser = await (p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True))
+        kit, opts, why = benchmark_core.engine_launch(p, engine)
+        if why:
+            raise SystemExit(why)
+        browser = await kit.launch(**opts)
         gate = asyncio.Semaphore(workers)
         ENTRY.clear()
         if first:
             ENTRY.update(await _enter(browser, door or urls[-1], first))
 
-        async def one(url, view, c):
+        async def one(url, view, c, br=None, home="chrome"):
             async with gate:
                 try:
-                    return await _press(browser, url, view, c)
+                    return await _press(br or browser, url, view, c, home)
                 except Exception as exc:
                     return {**c, "view": view, "said": [], "verdict": "skip", "why": str(exc).splitlines()[0][:120]}
 
@@ -319,9 +402,36 @@ async def run(urls: list[str], cap: int, engine: str, workers: int, first: str =
                 todo = pick(page[view]["controls"], cap)
                 page[view]["pressed"] = f"{len(todo)} of {len(page[view]['controls'])}"
                 page["presses"] += await asyncio.gather(*(one(url, view, c) for c in todo))
+            page["later"] = await _visit(browser, url, days=LATER_DAYS)
+            page["bare"] = await _visit(browser, url, bare=True) if "app" in homes else None
+            page["homes"] = {}
             res["pages"][urlsplit(url).path or "/"] = page
+        for home in [h for h in homes if h != "chrome"]:
+            br = browser
+            if home == "safari":
+                kit, opts, why = benchmark_core.engine_launch(p, "webkit")
+                if why:
+                    res["away"][home] = why
+                    continue
+                br = await kit.launch(**opts)
+            try:
+                for url in urls:
+                    there: dict = {"presses": []}
+                    for view in ("phone", "desktop") if home == "safari" else ("phone",):
+                        there[view] = await _survey(br, url, view, home)
+                        if view == "phone":
+                            there["presses"] = await asyncio.gather(*(one(url, view, c, br, home) for c in pick(there[view]["controls"], max(6, cap // 2))))
+                    res["pages"][urlsplit(url).path or "/"]["homes"][home] = there
+                res["homes"].append(home)
+            except Exception as exc:  # keep what Chrome found, and say plainly what was not opened
+                res["away"][home] = "it could not open the page: " + str(exc).splitlines()[0][:160]
+            if br is not browser:
+                await br.close()
         await browser.close()
     return res
+
+
+WHERE = {"safari": "in Safari's engine", "app": "inside an app"}
 
 
 def judge(res: dict) -> tuple[list[dict], list[dict]]:
@@ -344,6 +454,32 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                 fail("text-unreadable", view, f"{px}px on screen: {len(t)} text(s), such as " + ", ".join(f'"{x}"' for x in t[:4]))
             for t in s["scales"]:
                 fail("label-off-its-scale", view, t)
+            for t, by in s["spill"].items():
+                fail("words-leave-their-box", view, f'"{t}" sticks out by {by}px')
+            for t in s["piled"]:
+                fail("words-on-words", view, t)
+        told = {(r["what"]) for r in fails if r["route"] == route}
+        for w, bad in pg["desktop"].get("spills", {}).items():
+            for t, by in bad.items():
+                if not any(t in q for q in told):
+                    told.add(t)
+                    fail("words-leave-their-box", f"{w}px", f'"{t}" sticks out by {by}px')
+        for w, bad in pg["desktop"].get("piles", {}).items():
+            for t in bad:
+                if t not in told:
+                    told.add(t)
+                    fail("words-on-words", f"{w}px", t)
+        for view in VIEWS:
+            if pg[view]["under"]:
+                look("words-under-a-panel", view, "readable only if the panel moves: " + " | ".join(pg[view]["under"]))
+        more = [t for bad in pg["desktop"].get("unders", {}).values() for t in bad if t not in pg["desktop"]["under"] + pg["phone"]["under"]]
+        if more:
+            look("words-under-a-panel", "other widths", " | ".join(dict.fromkeys(more)))
+        for t in dict.fromkeys(pg["phone"]["today"] + pg["desktop"]["today"]):
+            fail("today-is-another-day", "phone", f'the page says "{t}"')
+        if not pg["phone"]["today"] and not pg["desktop"]["today"]:
+            for t in (pg.get("later") or {}).get("today", []):
+                fail("today-is-another-day", f"in {LATER_DAYS} days", f'the page will still say "{t}": the date is typed in by hand')
         for w, o in pg["desktop"].get("wide", {}).items():
             fail("too-wide", f"{w}px", f"{o}px of sideways scroll")
         seen = set()
@@ -370,19 +506,51 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
         lost = [t for t in pg["desktop"]["vocab"] if t not in set(pg["phone"]["vocab"])]
         if lost:
             look("missing-on-phone", "phone", f"{len(lost)} text(s) exist on desktop only: " + " | ".join(lost[:12]))
+        for home, there in pg.get("homes", {}).items():
+            here, known = WHERE[home], {(f["rule"], f["what"]) for f in fails if f["route"] == route}
+            both = {r["name"]: r for r in pg["presses"] if r["view"] == "phone"}
+            for view in [v for v in ("phone", "desktop") if v in there]:
+                s, usual = there[view], pg[view]
+                spot = f"{view} {here}"
+                for e in dict.fromkeys(s["errors"]):
+                    if e not in usual["errors"]:
+                        fail("script-error", spot, e)
+                if s["blank"]:
+                    fail("empty-page", spot, "nothing can be read")
+                if s["over"] > 2 and usual["over"] <= 2:
+                    fail("too-wide", spot, f"{s['over']}px of sideways scroll, only here")
+                for t, by in s["spill"].items():
+                    if not any(t in w for _, w in known):
+                        fail("words-leave-their-box", spot, f'"{t}" sticks out by {by}px, only here')
+                for t in s["piled"]:
+                    if ("words-on-words", t) not in known:
+                        fail("words-on-words", spot, t + ", only here")
+            for r in there["presses"]:
+                usual = both.get(r["name"])
+                if r["verdict"] == "FAIL" and not (usual and usual["verdict"] == "FAIL"):
+                    fail("needs-a-browser" if r["why"].startswith("needs ") else "dead-control" if r["why"] == "nothing happens" else "bad-answer", f"phone {here}", f'"{r["name"]}": {r["why"]}')
+            if home == "app":
+                if len(res["pages"]) > 1 and route != "/" and not there["phone"]["leads"] and not any(r.get("went") for r in pg["presses"] + there["presses"]):
+                    fail("no-way-back", f"phone {here}", "no control on this page leads to another one, and an app window has no back button")
+                asks = [a for a in there["phone"]["asks"]]
+                if asks:
+                    look("ask-the-app", f"phone {here}", "works only if the app allows it, so try it in the real app: " + " | ".join(asks))
+        bare = pg.get("bare")
+        if bare and (bare["blank"] or bare["errors"]):
+            (fail if bare["blank"] else look)("needs-storage", "phone inside an app", "with storage switched off the page " + ("stays empty" if bare["blank"] else f"reports: {bare['errors'][0]}"))
         if pg["desktop"]["chosen"]:
             look("chosen-before-you", "desktop", "already set when the page opens: " + " | ".join(pg["desktop"]["chosen"]))
     return fails, looks
 
 
 def report(url: str, res: dict, fails: list[dict], looks: list[dict]) -> str:
-    o = [f"# What {url} really does", "", f"FAIL {len(fails)} · LOOK {len(looks)}", ""]
+    o = [f"# What {url} really does", "", f"FAIL {len(fails)} · LOOK {len(looks)}", "", "Opened in: " + ", ".join({"chrome": "Chrome", "safari": "Safari's engine (WebKit)", "app": "an app window (WebView, imitated)"}[h] for h in res["homes"]) + ".", *(f"**Not opened in {'Safari' if h == 'safari' else h}:** {w}" for h, w in res["away"].items()), "Not covered by any of this: a real iPhone (its keyboard, its moving address bar, its speed) and the real app.", ""]
     for title, rows in (("## FAIL: fix the cause, then every place like it", fails), ("## LOOK: a person decides", looks)):
         if rows:
             o += [title, "| Where | What | Finding |", "|---|---|---|"]
             by: dict = {}
             for r in rows:
-                by.setdefault((r["route"], r["view"], r["rule"]), []).append(r["what"].replace("|", "/") if r["rule"] not in ("missing-on-phone", "chosen-before-you", "silent-control") else r["what"].replace("|", "·"))
+                by.setdefault((r["route"], r["view"], r["rule"]), []).append(r["what"].replace("|", "/") if r["rule"] not in ("words-under-a-panel", "ask-the-app", "missing-on-phone", "chosen-before-you", "silent-control") else r["what"].replace("|", "·"))
             for (route, view, rule), w in by.items():
                 more = f" (+{len(w) - 8} more)" if len(w) > 8 else ""
                 o.append(f"| {route} {view} | `{rule}` x{len(w)} | {'<br>'.join(w[:8])}{more} |")
@@ -402,9 +570,12 @@ def report(url: str, res: dict, fails: list[dict], looks: list[dict]) -> str:
 FIXTURE = """<!doctype html><html lang=vi><meta name=viewport content='width=device-width,initial-scale=1'><style>body{margin:0;font:16px sans-serif}button{min-height:48px;min-width:48px}
 svg{width:100%;max-width:640px;display:block}.r{position:relative;width:300px;margin:20px}.r input{width:300px;margin:0}.l{display:flex;justify-content:space-between;width:390px}.far{margin-top:2400px}</style>
 <h1>Thu</h1><svg viewBox='0 0 1500 600'><g role=button tabindex=0 aria-label='Chon 3' id=pin><circle cx=300 cy=300 r=32 fill=red /><text x=290 y=306 font-size=18 fill=#fff>3</text></g><text x=100 y=100 font-size=20>De tach tach</text></svg>
-<button id=dead>Khong lam gi</button><button id=far>Xa</button><button id=ok>Tot</button><button id=err>Loi</button><p id=o></p>
+<button id=dead>Khong lam gi</button><button id=far>Xa</button><button id=ok>Tot</button><button id=err>Loi</button><button id=win>Mo cua so</button><p id=o></p>
+<div style='width:220px;padding:8px;border:1px solid #999;border-radius:12px'><span style='white-space:nowrap'>Mang: IP Dan cu TP.HCM so 01, nguon MT-046</span> <b>Trong the</b></div>
+<div style='position:relative;height:70px'><b style='position:absolute;left:4px;top:10px'>Thuy Chi</b><i style='position:absolute;left:44px;top:12px'>+2,5 m</i><em style='position:absolute;left:160px;top:12px'>Kenh Te</em></div>
+<p>Hôm nay, Thứ Bảy, 26/12/2020</p><p id=now></p>
 <div class=r><input type=range min=0 max=5 step=.5 value=2.5 aria-label='Bo thang'><div class=l><span>0 mm</span><span>2 mm</span><span>5 mm</span></div></div><p class=far id=f></p>
-<script>pin.addEventListener('click',()=>o.textContent='Ghi binh moi 290.000d');far.onclick=()=>f.textContent='Ket qua o duoi';ok.onclick=()=>o.textContent='Da xong';err.onclick=()=>{throw Error('hong')}</script>"""
+<script>pin.addEventListener('click',()=>o.textContent='Ghi binh moi 290.000d');far.onclick=()=>f.textContent='Ket qua o duoi';ok.onclick=()=>o.textContent='Da xong';err.onclick=()=>{throw Error('hong')};win.onclick=()=>window.open('about:blank');const n=new Date();now.textContent=`Hôm nay, ${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`</script>"""
 
 
 def run_self_test() -> None:
@@ -412,16 +583,24 @@ def run_self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "index.html"
         src.write_text(FIXTURE, encoding="utf-8")
-        res = asyncio.run(run([src.as_uri()], 20, "chrome", 3))
+        res = asyncio.run(run([src.as_uri()], 20, "chrome", 3, homes=("chrome", "app")))
     fails, _ = judge(res)
     got = {(f["rule"], f["view"]) for f in fails}
     text = " ".join(f["what"] for f in fails)
     for want in (("too-small-for-a-thumb", "phone"), ("text-unreadable", "phone"), ("dead-control", "desktop"), ("bad-answer", "desktop"), ("label-off-its-scale", "desktop")):
         assert want in got, (want, fails)
+    assert '"Mo cua so": needs a new window' in text and ("needs-a-browser", "phone inside an app") in got, fails
+    assert "nguon MT-046" in text and "Trong the" not in text and '"Thuy Chi" and "+2,5 m"' in text and "Kenh Te" not in text, fails
+    assert [f["what"] for f in fails if f["rule"] == "today-is-another-day"] == ['the page says "Hôm nay, Thứ Bảy, 26/12/2020"'], fails
     assert "Chon 3" in text and "2 mm" in text and "hong" in text and '"Tot"' not in text, fails
     said = [p["said"] for p in next(iter(res["pages"].values()))["presses"] if p["name"] == "Chon 3"]
     assert any("290.000" in " ".join(s) for s in said), said
-    print("SELF-TEST PASSED: probe.py (finds taps in drawings, dead and hidden answers, unreadable text, labels off their scale).")
+    with tempfile.TemporaryDirectory() as tmp:  # never fails the install: says whether Safari's engine works here
+        src = Path(tmp) / "index.html"
+        src.write_text(FIXTURE, encoding="utf-8")
+        got2 = asyncio.run(run([src.as_uri()], 6, "chrome", 3, homes=("chrome", "safari")))
+    print("[OK] WebKit opens pages on this computer." if "safari" in got2["homes"] else f"[NOTE] {got2['away']['safari']}")
+    print("SELF-TEST PASSED: probe.py (taps in drawings, dead and hidden answers, unreadable text, words out of their box or on other words, a wrong today, app windows).")
 
 
 def main() -> int:
@@ -431,6 +610,7 @@ def main() -> int:
     ap.add_argument("--out", default="critique/probe")
     ap.add_argument("--max", type=int, default=40, help="controls pressed per page and screen size")
     ap.add_argument("--engine", default="chrome")
+    ap.add_argument("--homes", default=",".join(HOMES), help="where else to open it: chrome,safari,app (all by default)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--first", default="", help='steps to get past a sign-in, done once at --door, e.g. "type #user admin | press Enter"')
     ap.add_argument("--door", default="", help="route where --first happens (default: the last of --routes)")
@@ -447,12 +627,12 @@ def main() -> int:
     if not allowed(a.url) and not a.mine:
         ap.error("This presses every button, so it only runs on local addresses. Add --mine if the site is yours and not live for customers.")
     urls = [urljoin(a.url, r.strip()) for r in re.split(r",(?=/|#|http)", a.routes) if r.strip()] or [a.url]
-    res = asyncio.run(run(urls, a.max, a.engine, a.workers, a.first, urljoin(a.url, a.door) if a.door else ""))
+    res = asyncio.run(run(urls, a.max, a.engine, a.workers, a.first, urljoin(a.url, a.door) if a.door else "", tuple(h for h in HOMES if h in a.homes)))
     fails, looks = judge(res)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "probe.md").write_text(report(a.url, res, fails, looks), encoding="utf-8")
-    slim = {"url": a.url, "routes": [urlsplit(u).path or "/" for u in urls], "fails": fails, "looks": looks}
+    slim = {"url": a.url, "routes": [urlsplit(u).path or "/" for u in urls], "homes": res["homes"], "away": res["away"], "fails": fails, "looks": looks}
     (out / "probe.json").write_text(json.dumps(slim, ensure_ascii=False, indent=1), encoding="utf-8")
     for f in fails[:30]:
         print(f"[FAIL] {f['route']} {f['view']} {f['rule']}: {f['what']}")
@@ -460,6 +640,8 @@ def main() -> int:
         print(f"... and {len(fails) - 30} more")
     for f in looks[:12]:
         print(f"[look] {f['route']} {f['view']} {f['rule']}: {f['what'][:200]}")
+    for h, w in res["away"].items():
+        print(f"[not opened] {h}: {w}")
     print(f"\n{len(fails)} FAIL, {len(looks)} to look at. Read {out / 'probe.md'}")
     return 1 if fails else 0
 

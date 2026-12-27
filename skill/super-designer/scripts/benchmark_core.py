@@ -135,44 +135,41 @@ async ({ isMobile, targetWidth }) => {
   const infiniteAnims = activeAnims.filter((a) => a.effect?.getComputedTiming?.().iterations === Infinity);
 
   // 3. Text-Node-Only Diacritic Pixel-Clearance Probe (ignores decorative absolute border spans & SVG icons)
+  // Real ink against whatever really cuts it. Some faces draw their tall marks flat: a number from the
+  // font is not a fault unless an edge (a clipping parent, or the rim of a pill) actually meets the ink.
   const ctx = document.createElement("canvas").getContext("2d");
   const diacriticViolations = [];
-  for (const el of document.querySelectorAll('button, [role="tab"], [class*="rounded-full"], [data-badge]')) {
+  const seenPaint = (c) => { const a = /rgba?\([^)]*?([\d.]+)\)$/.exec(c || ""); return !!c && c !== "transparent" && !(c.startsWith("rgba") && a && +a[1] < 0.06); };
+  for (const el of document.querySelectorAll('button, [role="tab"], [class*="rounded-full"], [data-badge], h1, h2, h3')) {
     const s = getComputedStyle(el);
     if (s.display === "none" || s.visibility === "hidden" || el.offsetWidth === 0 || el.offsetHeight === 0) continue;
     const text = (el.innerText || "").trim();
-    if (!text || text.length > 48 || text.includes("\n")) continue;
-    const box = el.getBoundingClientRect();
+    if (!text || text.length > 80) continue;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let textTop = Infinity, textBottom = -Infinity;
-    let node;
+    let node, worst = null;
     while ((node = walker.nextNode())) {
-      if (!node.nodeValue || !node.nodeValue.trim()) continue;
-      const r = document.createRange();
-      r.selectNodeContents(node);
-      const rb = r.getBoundingClientRect();
-      if (rb.height > 0 && rb.width > 0) {
-        if (rb.top < textTop) textTop = rb.top;
-        if (rb.bottom > textBottom) textBottom = rb.bottom;
-      }
+      const p = node.parentElement, ps = getComputedStyle(p);
+      if (!node.nodeValue.trim() || p.closest("svg") || ps.visibility === "hidden") continue;
+      const r = document.createRange(); r.selectNodeContents(node);
+      const lines = [...r.getClientRects()].filter((q) => q.width > 1 && q.height > 1);
+      if (!lines.length || lines.length > 3) continue;
+      ctx.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+      const t = ps.textTransform === "uppercase" ? node.nodeValue.toUpperCase() : node.nodeValue, m = ctx.measureText(t);
+      const up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+      if (!(up > 0)) continue;
+      const first = lines[0], last = lines[lines.length - 1], k = first.height / (up + down);
+      const inkTop = first.top + (up - m.actualBoundingBoxAscent) * k, inkBottom = last.top + (up + m.actualBoundingBoxDescent) * k;
+      let q = p, cut = null;
+      for (let n = 0; q && q !== document.body && n < 6; q = q.parentElement, n++) { const o = getComputedStyle(q); if (/hidden|clip/.test(o.overflowY) || /inset|polygon/.test(o.clipPath)) { cut = q.getBoundingClientRect(); break; } if (/fixed|absolute/.test(o.position)) break; }
+      const rim = el.matches("h1,h2,h3") ? false : seenPaint(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0;
+      const box = el.getBoundingClientRect(), a = cut ? Math.min(inkTop - cut.top, cut.bottom - inkBottom) : 99, b = rim ? Math.min(inkTop - box.top, box.bottom - inkBottom) : 99;
+      const gap = a < -0.75 ? a : b < 1 ? b : null;
+      if (gap !== null && (worst === null || gap < worst.gap)) worst = { gap, inkTop, inkBottom, box: a < -0.75 ? cut : box, cut: a < -0.75 };
     }
-    if (!isFinite(textTop) || !isFinite(textBottom)) continue;
-    ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-    const m = ctx.measureText(text);
-    const inkHeight = (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0);
-    const topGap = textTop - box.top;
-    const bottomGap = box.bottom - textBottom;
-    const hasTall = /[À-ỹỔỖỘỚỜỞỠỢẮẰẲẴẶẤẦẨẪẬẾỀỂỄỆỨỪỬỮỰ]/i.test(text);
-    const minNeeded = inkHeight + (hasTall ? 6 : 4);
-    if (box.height + 0.5 < minNeeded || topGap < 1.0 || bottomGap < 1.0) {
-      diacriticViolations.push({
-        text: text.slice(0, 28),
-        boxH: Number(box.height.toFixed(1)),
-        inkH: Number(inkHeight.toFixed(1)),
-        topGap: Number(topGap.toFixed(1)),
-        bottomGap: Number(bottomGap.toFixed(1)),
-      });
-    }
+    if (worst) diacriticViolations.push({
+      text: text.slice(0, 28), cut: worst.cut, boxH: Number(worst.box.height.toFixed(1)), inkH: Number((worst.inkBottom - worst.inkTop).toFixed(1)),
+      topGap: Number((worst.inkTop - worst.box.top).toFixed(1)), bottomGap: Number((worst.box.bottom - worst.inkBottom).toFixed(1)),
+    });
   }
 
   // 4. Same-Row Sibling Control Alignment Probe
@@ -384,6 +381,29 @@ def find_browser_executable(engine: str) -> str | None:
     return None
 
 
+WEBKIT_HELP = "WebKit (the engine of Safari and of nearly every iPhone browser) is not installed. Run once: sd setup"
+
+
+def engine_launch(p: Any, engine: str) -> tuple[Any, dict[str, Any], str]:
+    """(browser type, launch options, "") for Playwright sync or async, or (None, {}, why not)."""
+    if engine in ("webkit", "safari"):
+        try:
+            ready = Path(p.webkit.executable_path).exists()
+        except Exception:
+            ready = False
+        return (p.webkit, {"headless": True}, "") if ready else (None, {}, WEBKIT_HELP)
+    exe = find_browser_executable(engine)
+    return p.chromium, {"headless": True, **({"executable_path": exe} if exe else {})}, ""
+
+
+def wheel(page: Any, dy: float) -> None:
+    """Phones on WebKit have no mouse wheel; there the page is moved instead."""
+    try:
+        page.mouse.wheel(0, dy)
+    except Exception:
+        page.evaluate("y => scrollBy({ top: y, behavior: 'instant' })", dy)
+
+
 def diagnose_run(engine: str, viewport: str, m: dict[str, Any]) -> tuple[list[str], list[Issue]]:
     """Classify metrics into passed gates and diagnosed issues (What / Root Cause / Fix)."""
     passed: list[str] = []
@@ -409,7 +429,9 @@ def diagnose_run(engine: str, viewport: str, m: dict[str, Any]) -> tuple[list[st
     avg_fps = float(m.get("avgFps", 0))
     max_ms = float(m.get("maxFrameMs", 0))
     long_50 = int(m.get("longOver50ms", 0))
-    if avg_fps >= fps_min and long_50 == 0:
+    if engine == "webkit":  # drawn without a graphics card here, so its frame rate says nothing about an iPhone
+        passed.append("FPS: không tính trên WebKit giả lập, thử trên iPhone thật")
+    elif avg_fps >= fps_min and long_50 == 0:
         passed.append(f"FPS mượt ({avg_fps} FPS, p95 {m.get('p95FrameMs')}ms, 0 khung >50ms)")
     else:
         # Build specific root cause based on observed effect counters & Edge DirectComposition behavior
@@ -502,8 +524,8 @@ def diagnose_run(engine: str, viewport: str, m: dict[str, Any]) -> tuple[list[st
     else:
         sample_txt = ", ".join(f"'{s['text']}'(h={s['boxH']},gap={s['topGap']}/{s['bottomGap']})" for s in m.get("diacriticSamples", []))
         issues.append(Issue(
-            "WARN", "diacritic-pixel-clipping", engine, viewport,
-            f"{m['diacriticCount']} chỗ hẹp dấu: {sample_txt}",
+            "FAIL" if any(s.get("cut") for s in m.get("diacriticSamples", [])) else "WARN", "diacritic-pixel-clipping", engine, viewport,
+            f"{m['diacriticCount']} chỗ cắt hoặc chạm dấu: {sample_txt}",
             "Chiều cao nút/pill/badge quá sát dấu tiếng Việt cao (`Ổ`, `Ệ`, `Ữ`, `Ấ`) hoặc thiếu `leading-[1.35]` + `py-1`.",
             "Tăng `leading-[1.35]` và tối thiểu `py-1.5` (hoặc `min-h-[30px]` cho pill/badge, `min-h-[44px]` cho nút chạm mobile)."
         ))
@@ -602,9 +624,10 @@ def run_engine_benchmark(
 
     with sync_playwright() as p:
         for eng in engines:
-            exe = find_browser_executable(eng)
-            if not exe:
-                report["engines_available"][eng] = {"available": False, "error": f"{eng} executable not found"}
+            exe = None if eng == "webkit" else find_browser_executable(eng)
+            kit, opts, why = engine_launch(p, eng) if eng == "webkit" else (p.chromium, {}, "" if exe else f"{eng} executable not found")
+            if why:
+                report["engines_available"][eng] = {"available": False, "error": why}
                 continue
             launch_args = [
                 "--headless=new",
@@ -613,9 +636,9 @@ def run_engine_benchmark(
                 "--disable-backgrounding-occluded-windows",
             ]
             try:
-                browser = p.chromium.launch(executable_path=exe, headless=True, args=launch_args)
+                browser = kit.launch(**opts) if eng == "webkit" else p.chromium.launch(executable_path=exe, headless=True, args=launch_args)
             except Exception:
-                browser = p.chromium.launch(executable_path=exe, headless=True)
+                browser = kit.launch(**opts) if eng == "webkit" else p.chromium.launch(executable_path=exe, headless=True)
 
             report["engines_available"][eng] = {
                 "available": True,
@@ -635,7 +658,7 @@ def run_engine_benchmark(
                         has_touch=cfg["is_mobile"],
                     )
                     page = context.new_page()
-                    if cpu_throttle > 1:
+                    if cpu_throttle > 1 and eng != "webkit":  # slowing the processor down is a Chromium tool
                         cdp = context.new_cdp_session(page)
                         cdp.send("Emulation.setCPUThrottlingRate", {"rate": cpu_throttle})
                     console_errors: list[str] = []
@@ -659,7 +682,7 @@ def run_engine_benchmark(
                     half = steps // 2
                     for i in range(steps):
                         dy = 140 if i < half else -140
-                        page.mouse.wheel(0, dy)
+                        wheel(page, dy)
                         if i % 3 == 0:
                             page.mouse.move(max(40, min(cfg["width"] - 40, cx + ((i % 2) * 80 - 40))), cy)
                         page.wait_for_timeout(85)
@@ -697,7 +720,7 @@ def run_engine_benchmark(
 
 
 def format_markdown_report(report: dict[str, Any], static_report: dict[str, Any] | None = None) -> str:
-    lines: list[str] = ["# Báo cáo Benchmark Chrome & Microsoft Edge", ""]
+    lines: list[str] = ["# Báo cáo Benchmark Chrome, Microsoft Edge và WebKit", ""]
     eng_info = []
     for eng, info in report.get("engines_available", {}).items():
         if info.get("available"):
@@ -820,7 +843,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Super-Designer Dual-Engine Benchmark (Chrome + Edge)")
     parser.add_argument("--url", action="append", default=[], help="Target URL to benchmark (repeatable)")
     parser.add_argument("--project-dir", default="", help="Optional project dir to also run audit_ui.py")
-    parser.add_argument("--engines", default="chrome,msedge", help="Comma-separated engines: chrome,msedge")
+    parser.add_argument("--engines", default="chrome,msedge", help="Comma-separated engines: chrome,msedge,webkit")
     parser.add_argument("--viewports", default="desktop,mobile", help="Comma-separated viewports: desktop,mobile")
     parser.add_argument("--duration-ms", type=int, default=1600, help="Active native wheel+pointer stress duration per viewport (ms)")
     parser.add_argument("--cpu-throttle", type=int, default=1, help="CDP CPU slowdown multiplier (e.g. 4 to simulate mid-range laptop)")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evidence for the critic: what the page looks like and how it moves, without a word of explanation.
 
-  sd shots <url> --out critique/round-1 [--routes "/,/admin"] [--engine chrome|msedge]
+  sd shots <url> --out critique/round-1 [--routes "/,/admin"] [--engine chrome|msedge|webkit]
            [--use "type #name Ana | press Enter"] [--use "<another path>"]
 
 For every route it writes, on desktop (1440x900) and phone (375x812):
@@ -11,13 +11,16 @@ For every route it writes, on desktop (1440x900) and phone (375x812):
   *-motion.png  three strips of frames: loading, at rest, scrolling
   *-use.png     with --use: a frame after every step, then eight frames of what follows
   *-use-full.png the whole page after those steps, to see how far the action reaches
+  *-safari.png  first screen in WebKit, when it is installed (sd setup)
 Steps for --use are separated by " | ": click <css>, type <css> <text>, press <key>, hover <css>,
-drag <css> <pixels right>, wait <ms>. Needs only Playwright."""
+drag <css> <pixels right>, wait <ms>. Needs only Playwright.
+--out critique/final also compares the result with the last round the critics saw."""
 
 from __future__ import annotations
 
 import argparse
 import base64
+import json
 import re
 import sys
 import tempfile
@@ -125,8 +128,10 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
     out.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
     with sync_playwright() as p:
-        exe = benchmark_core.find_browser_executable(engine)
-        browser = p.chromium.launch(executable_path=exe, headless=True) if exe else p.chromium.launch(headless=True)
+        kit, opts, why = benchmark_core.engine_launch(p, engine)
+        if why:
+            raise SystemExit(why)
+        browser = kit.launch(**opts)
         state = None
         if first:  # get past a sign-in once, then keep what the site stored
             ctx = browser.new_context(viewport={"width": 1440, "height": 900})
@@ -169,7 +174,7 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                 scrolling, step = [], max(120, min(h * 0.8, (height - h) / max(1, SCROLL_FRAMES - 1)))
                 for _ in range(SCROLL_FRAMES):
                     scrolling.append(_frame(page))
-                    page.mouse.wheel(0, step)
+                    benchmark_core.wheel(page, step)
                     page.wait_for_timeout(260)
                 _full_page(page, h, Path(f"{name}-full.png"))
                 page.evaluate(MASK_JS)
@@ -201,7 +206,59 @@ def capture(urls: list[str], out: Path, engine: str, uses: list[str] | None = No
                     made += [Path(f"{name}-{tag}.png"), Path(f"{name}-{tag}-full.png")]
                 ctx.close()
         browser.close()
+        # The same first screens in Safari's engine, for the critic to lay beside the others
+        kit, opts, why = benchmark_core.engine_launch(p, "webkit") if engine != "webkit" else (None, {}, "same")
+        if not why:
+            try:
+                safari = kit.launch(**opts)
+                for url in urls:
+                    slug = re.sub(r"[^a-z0-9]+", "-", urlsplit(url).path.lower()).strip("-") or "home"
+                    for vp, (w, h) in VIEWPORTS.items():
+                        ctx = safari.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=vp == "phone", has_touch=vp == "phone", storage_state=state)
+                        page = ctx.new_page()
+                        page.goto(url, wait_until="load", timeout=30000)
+                        page.wait_for_timeout(2600)
+                        made.append(out / f"{slug}-{vp}-safari.png")
+                        page.screenshot(path=str(made[-1]))
+                        ctx.close()
+                safari.close()
+            except Exception as exc:  # the other pictures are still good
+                made = [m for m in made if m.is_file()]
+                print(f"[not made] *-safari.png: {str(exc).splitlines()[0][:160]}", file=sys.stderr)
+        elif engine != "webkit":
+            print(f"[not made] *-safari.png: {why}", file=sys.stderr)
     return made
+
+
+DIFF_JS = r"""async ([a, b]) => { const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); const [x, y] = [await load(a), await load(b)];
+  if (Math.abs(x.height - y.height) > x.height * .02 || x.width !== y.width) return 1; const w = 160, h = Math.max(1, Math.round(x.height * w / x.width)); const px = (i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
+  const p = px(x), q = px(y); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 60) n++; return n / (p.length / 4); }"""
+
+
+def compare_with_last_round(out: Path) -> dict | None:
+    """After the last critics only the code should have changed. Lay the new pictures over the ones they saw."""
+    from playwright.sync_api import sync_playwright
+
+    rounds = sorted((int(m.group(1)), d) for d in out.parent.glob("round-*") if (m := re.search(r"round-(\d+)$", d.name)) and list(d.glob("*-first.png")))
+    if not rounds:
+        return None
+    n, old = rounds[-1]
+    changed, uri = [], lambda f: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()  # noqa: E731
+    with sync_playwright() as p:
+        kit, opts, _ = benchmark_core.engine_launch(p, "chrome")
+        browser = kit.launch(**opts)
+        page = browser.new_page()
+        for f in sorted([*out.glob("*-first.png"), *out.glob("*-full.png")]):
+            was = old / f.name
+            if "-use" in f.name:
+                continue
+            share = page.evaluate(DIFF_JS, [uri(was), uri(f)]) if was.is_file() else 1
+            if share > 0.04:
+                changed.append(f"{f.stem}: {share:.0%} of the picture")
+        browser.close()
+    got = {"round": n, "changed": changed}
+    (out / "same.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
+    return got
 
 
 def run_self_test() -> None:
@@ -211,7 +268,14 @@ def run_self_test() -> None:
         src = Path(tmp) / "index.html"
         src.write_text(html, encoding="utf-8")
         made = capture([src.as_uri()], Path(tmp) / "out", "chrome", ["click h1 | wait 50", "press End"])
-        assert len(made) == 16 and all(m.stat().st_size > 800 for m in made), made
+        rd, one = Path(tmp) / "critique", next(m for m in made if m.name.endswith("desktop-first.png"))
+        for d in ("round-2", "final"):
+            (rd / d).mkdir(parents=True)
+            (rd / d / one.name).write_bytes(one.read_bytes())
+        assert compare_with_last_round(rd / "final") == {"round": 2, "changed": []}
+        (rd / "final" / one.name).write_bytes(next(m for m in made if m.name.endswith("phone-first.png")).read_bytes())
+        assert compare_with_last_round(rd / "final")["changed"]
+        assert len([m for m in made if "safari" not in m.name]) == 16 and all(m.stat().st_size > 800 for m in made), made
     print("SELF-TEST PASSED: shots.py (first, masked, motion, full, use on desktop and phone).")
 
 
@@ -236,6 +300,10 @@ def main() -> int:
     urls = [urljoin(a.url, r.strip()) for r in a.routes.split(",") if r.strip()] or [a.url]
     for m in capture(urls, Path(a.out), a.engine, a.use, a.first, urljoin(a.url, a.door) if a.door else ""):
         print(m)
+    if Path(a.out).name == "final":
+        got = compare_with_last_round(Path(a.out))
+        if got:
+            print(f"Compared with round {got['round']}: " + ("looks the same" if not got["changed"] else "DIFFERENT, so fresh critics have to see it: " + "; ".join(got["changed"])))
     return 0
 
 

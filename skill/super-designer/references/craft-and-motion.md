@@ -50,7 +50,14 @@ Sequences matter more than single effects. For the peak, write the timeline down
 - `min-width: 0` on flex and grid children around horizontal scrollers, so `overflow-x: clip` never hides an action.
 - The peak must exist on the phone in its own form. Shrinking it is not designing it.
 
-## 6. Engine notes
+## 6. Safari, and pages shown inside an app
+- WebKit is another engine, not another Chrome. Try early whatever carries the idea there: canvas and 3D, blur, masks, `position: sticky` in scrollers, video, date fields. `sd shots` adds `*-safari.png` when WebKit is installed.
+- On an iPhone the address bar moves and the keyboard covers half the screen. Nothing that has to be pressed may live only at the very bottom without `env(safe-area-inset-bottom)`, and a focused field has to stay visible above the keyboard.
+- Inside an app there is no address bar and no back button: every page needs its own way back. Ask questions in the page, not with `confirm()`. Open things in place, not in a new window. Phone links, file picking and downloads work only if the app allows them, so offer the number as text too.
+- Storage can be switched off or emptied. The page still opens and says what it cannot remember.
+- These checks imitate. Before launch, open it once on a real iPhone and once inside the real app.
+
+## 7. Engine notes
 - `100svh`/`100dvh` instead of `100vh`; `viewport-fit=cover` with safe areas; page-enter keyframes end at `transform: none` so `position: fixed` keeps working.
 - Custom listboxes render in a portal or stay inside the viewport, and `Escape` closes only the innermost layer. Closing overlays keep their content until they are gone.
 - Animate `transform`, `opacity`, `clip-path`. Never `transition: all`. For anything that needs to repaint (a glow, a background shift), try a second layer whose opacity changes; if you keep the repaint, the benchmark must still hold its frame rate.
