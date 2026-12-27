@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sáo Diều Bá Giang</title>
+<meta name="description" content="Diều sáo làm tay ở làng Bá Dương Nội: khung tre, giấy dó, bộ sáo gỗ mít. Dài từ 2,2 đến 5,2 mét.">
+<meta name="theme-color" content="#0f2a30">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<header class="sky">
+  <canvas id="sky" role="img" aria-label="Một con diều sáo lớn đang bay lúc chạng vạng, dây thả xuống tận tay bạn"></canvas>
+  <svg id="line" aria-hidden="true"><path fill="none" stroke="#f0e2be" stroke-opacity=".72" stroke-width="1.3"/></svg>
+  <canvas id="fly" aria-hidden="true"></canvas>
+  <nav><a class="mark" href="index.html">Sáo Diều Bá Giang</a><a href="phieu.html">Phiếu của tôi</a></nav>
+  <h1>Kéo dây<br>mà nghe</h1>
+  <a class="from" href="#s1" id="from">Bốn cỡ diều</a>
+  <div class="hand"><button id="pull" type="button">Giữ để kéo dây</button><button id="hush" type="button" data-do="hush" hidden>Tắt tiếng</button></div>
+</header>
+<main>
+  <section class="sizes" aria-labelledby="s1">
+    <h2 id="s1">Con nhỏ nhất cũng dài hơn người thả</h2>
+    <div id="kites"></div>
+  </section>
+  <section class="voices" aria-labelledby="s2">
+    <h2 id="s2">Chọn tiếng cho nó</h2>
+    <div id="flutes"></div>
+  </section>
+</main>
+<footer><p>Xưởng ở xóm Đê, Bá Dương Nội, Hà Nội. Mở từ 7 giờ sáng tới lúc hết gió.</p><p><a href="tel:0000000338">0000 000 338</a></p><p><a href="admin/index.html">Lối vào của thợ</a></p></footer>
+<script src="kit/kit.js"></script>
+<script src="data.js"></script>
+<script src="kite.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

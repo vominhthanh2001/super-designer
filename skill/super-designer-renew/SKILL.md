@@ -1,7 +1,7 @@
 ---
 name: super-designer-renew
 description: >-
-  Redesign an existing web, desktop or mobile interface with Super-Designer v0.5.0: keep what the
+  Redesign an existing web, desktop or mobile interface with Super-Designer v0.1.0: keep what the
   client gave and what the product can do, put the old look away, make the page out of another
   material in one pass. Use for /super-designer-renew or "sd renew".
 ---

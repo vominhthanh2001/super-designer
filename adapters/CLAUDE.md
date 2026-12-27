@@ -1,4 +1,4 @@
-# Super-Designer v0.5.0 adapter for Claude Code (`CLAUDE.md`)
+# Super-Designer v0.1.0 adapter for Claude Code (`CLAUDE.md`)
 
 For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.claude/skills/super-designer/SKILL.md`) and follow its "One pass":
 

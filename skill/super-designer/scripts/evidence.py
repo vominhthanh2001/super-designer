@@ -212,7 +212,7 @@ def archive(root: Path) -> list[str]:
     return [f"before/{n}/{f.name}" for f in found]
 
 
-PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^(lineup.*|others|[123]-(first|pages|moves))\.(png|jpg)$")  # today's names and those of earlier versions
+PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^(lineup.*|others|[123]-(first|pages|moves))\.(png|jpg)$")
 
 
 def old_pictures(folder: Path) -> list[Path]:

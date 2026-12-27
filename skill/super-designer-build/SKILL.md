@@ -1,7 +1,7 @@
 ---
 name: super-designer-build
 description: >-
-  Build an interface from an idea with Super-Designer v0.5.0: decide once on one page, build the
+  Build an interface from an idea with Super-Designer v0.1.0: decide once on one page, build the
   part people will remember first, everything else in one go, let fresh eyes see it once, close.
   Use for /super-designer-build or "sd build".
 ---

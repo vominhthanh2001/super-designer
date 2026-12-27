@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đặt làm diều · Sáo Diều Bá Giang</title>
+<meta name="description" content="Chọn con diều, bộ sáo và ngày lấy. Xưởng gọi lại trong ngày.">
+<meta name="theme-color" content="#0f2a30">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="desk">
+<nav class="top"><a class="mark" href="index.html">← Sáo Diều Bá Giang</a><a href="phieu.html">Phiếu của tôi</a></nav>
+<main>
+  <canvas class="big" id="big" role="img" aria-label="Con diều đang chọn, đã gắn bộ sáo"></canvas>
+  <form class="write" data-do="order">
+    <h1>Đặt làm</h1>
+    <div id="choice"></div>
+    <div class="two">
+      <label class="f">Tên người lấy <input name="who" required autocomplete="name" data-need="Xưởng cần cái tên để ghi lên phiếu"></label>
+      <label class="f">Số điện thoại <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" data-need="Xưởng gọi số này khi diều xong"></label>
+    </div>
+    <label class="f">Ngày lấy <input name="due" type="date" data-do="due" required data-need="Chọn ngày ghé lấy diều"></label>
+    <p class="sum" id="sum" aria-live="polite"></p>
+    <button>Gửi cho xưởng</button>
+  </form>
+</main>
+<script src="kit/kit.js"></script>
+<script src="data.js"></script>
+<script src="kite.js"></script>
+<script src="dat.js"></script>
+</body>
+</html>

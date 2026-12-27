@@ -7,7 +7,7 @@ description: >-
   eyes. For web, desktop and mobile UI in Claude Code, OpenAI Codex and Google Gemini / Antigravity.
 ---
 
-# Super-Designer v0.5.0
+# Super-Designer v0.1.0
 
 A page can have zero defects and still be forgettable. Make people want it, make it belong to its subject, make it work. Nothing here hands you a colour, a font, a grid or a motion style: tables of ready-made styles give a repair shop and a dressmaker the same page. If you catch yourself reaching for what you used last time, go back to the subject.
 

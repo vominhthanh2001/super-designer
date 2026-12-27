@@ -42,7 +42,7 @@ EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle", "--name", "--workplace", "--without", "--homes", "--out", "--max", "--budget"}
 
-HELP_TEXT = """Super-Designer v0.5.0 CLI (sd)
+HELP_TEXT = """Super-Designer v0.1.0 CLI (sd)
 ------------------------------
 Once per computer
   sd setup                                    Get WebKit, the engine of Safari and iPhones

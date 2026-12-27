@@ -1,7 +1,7 @@
 ---
 name: super-designer-fix
 description: >-
-  Repair an existing interface with Super-Designer v0.5.0: functions that do not finish, engineering
+  Repair an existing interface with Super-Designer v0.1.0: functions that do not finish, engineering
   defects, contradictions, without changing the design direction. Use for /super-designer-fix or
   "sd fix".
 ---

@@ -285,7 +285,7 @@ def load() -> dict[str, dict]:
 
 
 def everyone() -> dict[str, dict]:
-    """Your own projects plus the pages that ship with this repo, so the first project has something to differ from."""
+    """Your own projects plus the pages listed with the skill, so the first project has something to differ from."""
     own = load()
     recent = dict(list(own.items())[-RECENT:])  # after a hundred projects everything resembles something
     return {**(json.loads(SHIPPED.read_text(encoding="utf-8")) if SHIPPED.is_file() else {}), **recent}

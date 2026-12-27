@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phiếu của tôi · Sáo Diều Bá Giang</title>
+<meta name="description" content="Xem diều của bạn làm tới đâu, đổi ngày lấy hoặc hủy khi chưa phất giấy.">
+<meta name="theme-color" content="#0f2a30">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="desk">
+<nav class="top"><a class="mark" href="index.html">← Sáo Diều Bá Giang</a></nav>
+<main>
+  <h1 id="title">Diều làm tới đâu rồi?</h1>
+  <form class="write" data-do="find" style="margin:28px 0 0"><label class="f">Số điện thoại lúc đặt <input name="phone" type="tel" required autocomplete="tel" inputmode="tel" data-need="Gõ số đã để lại cho xưởng"></label><button>Xem phiếu</button></form>
+  <div id="tickets" aria-live="polite"></div>
+</main>
+<script src="kit/kit.js"></script>
+<script src="data.js"></script>
+<script src="kite.js"></script>
+<script src="phieu.js"></script>
+</body>
+</html>

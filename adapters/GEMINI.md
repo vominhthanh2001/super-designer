@@ -1,4 +1,4 @@
-# Super-Designer v0.5.0 adapter for Google Gemini & Antigravity (`GEMINI.md`)
+# Super-Designer v0.1.0 adapter for Google Gemini & Antigravity (`GEMINI.md`)
 
 For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.gemini/config/skills/super-designer/SKILL.md`) and follow its "One pass":
 
