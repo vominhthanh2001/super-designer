@@ -55,12 +55,6 @@ Các lệnh kiểm tra nằm trong `sd help`.
 
 Bốn trang, chín chức năng, 465 dòng code. Người xem lại tìm ra 14 lỗi ở bản đầu; sau hai lần kiểm thì hết cả 14. Bấm đúp [`examples/dieu-sao/index.html`](./examples/dieu-sao/) để mở.
 
-## Nên biết
-
-- Một ví dụ cho thấy cách làm việc, không hứa trang nào cũng đẹp như vậy.
-- WebKit trên Windows và Linux gần giống Safari nhưng không phải iPhone, còn cửa sổ ứng dụng là mô phỏng. Hãy thử thật cả hai trước khi ra mắt.
-- Câu hỏi "cái này có cần viết không?" học từ [ponytail](https://github.com/DietrichGebert/ponytail); bốn phép kiểm lấy ý từ [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill).
-
 ## Giấy phép
 
 [MIT](./LICENSE): ai cũng dùng miễn phí được, kể cả làm việc kiếm tiền. Phông chữ trong ví dụ có [giấy phép miễn phí riêng](./examples/dieu-sao/fonts/OFL.txt).

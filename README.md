@@ -55,12 +55,6 @@ The commands for the checks are in `sd help`.
 
 Four pages, nine functions, 465 lines of code. The reviewer found 14 faults in the first version; after two checks all of them were gone. Open [`examples/dieu-sao/index.html`](./examples/dieu-sao/) with a double click.
 
-## Good to know
-
-- One example shows how it works, not that every page will turn out this well.
-- WebKit on Windows and Linux is close to Safari but is not an iPhone, and the app window is imitated. Try both for real before launch.
-- The question "does this have to be written at all?" comes from [ponytail](https://github.com/DietrichGebert/ponytail); four checks were inspired by [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill).
-
 ## License
 
 [MIT](./LICENSE): free for everyone, also for commercial work. The font in the example has its own [free licence](./examples/dieu-sao/fonts/OFL.txt).

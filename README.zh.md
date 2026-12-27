@@ -55,12 +55,6 @@ python3 -m playwright install webkit
 
 四个页面，九项功能，465 行代码。评审在第一版里找出 14 处问题，经过两次核对全部消失。双击 [`examples/dieu-sao/index.html`](./examples/dieu-sao/) 即可打开。
 
-## 须知
-
-- 一个例子只说明它如何工作，并不保证每个页面都这样好。
-- Windows 和 Linux 上的 WebKit 接近 Safari，但不是 iPhone；应用内窗口是模拟的。上线前请在两者上真实试一次。
-- “这个真的需要写吗？”这个问题来自 [ponytail](https://github.com/DietrichGebert/ponytail)；四项检查的灵感来自 [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)。
-
 ## 许可证
 
 [MIT](./LICENSE)：任何人都可以免费使用，也可用于商业项目。示例中的字体有自己的[免费许可证](./examples/dieu-sao/fonts/OFL.txt)。
