@@ -7,17 +7,18 @@
 /* style.css: values from design.md, nothing here is a suggestion */
 :root { --ink: ...; --ground: ...; --accent: ...; --on-accent: ...; --line: ...; --soft: ...; --radius: ...; }
 ```
-Also there: `--tick` (size of check boxes), `--page` and `--side` (width of the content, distance to the window), `--control` (height of buttons and fields), `--gap`, `--cut` (how long a table value may get). Every part below follows. A filled button is a class of yours (`.main { background: var(--accent); color: var(--on-accent) }`), written once.
+Do not set `--page` in pixels: it grows with the window. Also there: `--tick` (size of check boxes), `--page` and `--side` (width of the content, distance to the window), `--control` (height of buttons and fields), `--gap`, `--cut` (how long a table value may get). Every part below follows. A filled button is a class of yours (`.main { background: var(--accent); color: var(--on-accent) }`), written once.
 
 ## Parts that need no extra HTML
 | Write | You get |
 |---|---|
 | `<label><input type="checkbox"> Nhớ tôi</label>`, `type="radio"`, `type="range"` | own tick, round choice, slider. `role="switch"` on a checkbox makes a switch |
-| `<select>`, `<input type="date">` | own list and calendar, by mouse, finger and keyboard. Values, forms and `change` as always. `data-system` gives one back to the phone or computer |
+| `<select>`, `<input type="date">` | own list and calendar, by mouse, finger and keyboard. A day is written in the language of the page (31/12/2026), whatever language the browser speaks. Values, forms and `change` as always. `data-system` gives one back to the phone or computer |
 | any scrolling box | own thin scroll bar |
 | `<div data-tools data-more="Chức năng">` with buttons in it | one line, always. `data-main` on those that stay in sight; when the row is too short, all others go into one list with that name. `data-danger` comes last, behind a line. `data-tools="list"`: always the list (table rows) |
 | `<table data-cut>`, or `data-cut` on any text | one line and three dots; the whole text on hover, focus or tap. `data-whole` on cells that are never cut (money, dates, status, buttons). `data-cut="2"`: two lines first |
 | `data-frame` on the one box inside each section (header, first screen and footer too) | the same width and the same distance to both sides everywhere. The section itself carries ground and picture; look, padding and inner layout go on a box **inside** the frame |
+| `<div data-cols style="--col: 20rem">` with cards | as many equal columns as fit, one on a phone. `--col` is the narrowest a card may get |
 | `<header><div data-frame><div data-row>` logo, `<nav data-tools data-more="Menu">` with links, `<button>` `</div></div></header>` | a header that measures itself: the links go into one list the moment they no longer fit, at whatever width that is. No media query for it |
 | `<button>` | small, words on one line, a larger reach for fingers |
 

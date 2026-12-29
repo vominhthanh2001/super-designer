@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import http.server
+import re
 import shutil
 import sys
 import tempfile
@@ -196,6 +197,35 @@ def quiet(ctx, base: str) -> None:
     assert "Bà Tư" in page.inner_text("#o"), page.inner_text("#o")
 
 
+DAYS = """<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width'><link rel=stylesheet href=kit.css><style>dialog{padding:0;width:300px}</style>
+<div id=v></div><table><tr><td><input type=checkbox id=t aria-label=chon></td></tr></table><script src=kit.js></script>
+<script>const s=kit.store('d',()=>({d:'2027-01-02',n:0}));kit.view('#v',()=>kit.html`<label>Đến <input type=date id=a value=${s.state.d}></label><label>Đi <input type=date id=b></label><b>${s.state.n}</b>`,s)</script></html>"""
+
+
+def days(ctx, base: str) -> None:
+    """A browser that speaks English still shows the day the way the page does; a tick alone in a row can be hit; a question keeps its rim."""
+    page = ctx.new_page()
+    bad: list[str] = []
+    page.on("pageerror", lambda e: bad.append(str(e)))
+    page.goto(base + "days.html")
+    shown = lambda q: page.get_attribute(q, "data-shown")  # noqa: E731
+    page.wait_for_timeout(100)
+    assert re.sub(r"\\D", "/", shown("#a")) == "02/01/2027" and "tháng" in shown("#b"), (shown("#a"), shown("#b"))
+    page.evaluate("a.value='2027-03-04'")
+    assert shown("#a").startswith("04") and page.evaluate("a.value") == "2027-03-04", shown("#a")
+    page.evaluate("void s.change(x=>{x.n=1})")
+    page.wait_for_timeout(100)
+    assert shown("#a") and "tháng" in shown("#b"), "a repaint takes the day away"
+    page.evaluate("void s.change(x=>{x.d='2027-05-06'})")
+    page.wait_for_timeout(100)
+    assert shown("#a").startswith("06") and page.evaluate("a.value") == "2027-05-06", shown("#a")
+    assert "03" not in shown("#b") and page.evaluate("getComputedStyle(a,'::before').content").strip('"') == shown("#a")
+    if page.evaluate("matchMedia('(pointer: coarse)').matches"):
+        assert page.evaluate("(()=>{const r=t.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2+17)===t})()"), "a tick alone is too small"
+    page.evaluate("void kit.ask('Xóa?')")
+    assert page.evaluate("getComputedStyle(document.querySelector('.kit-ask')).paddingLeft") == "24px" and not bad, bad
+
+
 def main() -> int:
     from playwright.sync_api import sync_playwright
 
@@ -205,6 +235,7 @@ def main() -> int:
         (Path(tmp) / "index.html").write_text(SHOP, encoding="utf-8")
         (Path(tmp) / "admin.html").write_text(ADMIN, encoding="utf-8")
         (Path(tmp) / "parts.html").write_text(PARTS, encoding="utf-8")
+        (Path(tmp) / "days.html").write_text(DAYS, encoding="utf-8")
 
         class Quiet(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a):  # noqa: ANN002
@@ -224,6 +255,8 @@ def main() -> int:
                 drive(b.new_context(), base)
                 quiet(b.new_context(reduced_motion="reduce"), base)
                 rough(b.new_context(), base)
+                days(b.new_context(locale="en-US"), base)
+                days(b.new_context(locale="en-US", has_touch=True, is_mobile=True, viewport={"width": 390, "height": 800}), base)
                 parts(b.new_context(), base, False, sys.argv[1] + "-mouse" if sys.argv[1:] else "")
                 parts(b.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 800}), base, True, sys.argv[1] + "-touch" if sys.argv[1:] else "")
                 b.close()

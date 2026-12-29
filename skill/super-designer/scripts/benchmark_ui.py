@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.1.1 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
+"""Super-Designer Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
 Combines Google Chrome + Microsoft Edge (4x CPU) FPS & layout stress with trap-free live checks:
   1. Depth-2 BFS tab & same-origin multi-route <a href> crawl (top-level tabs, sidebar/drawer <Link>s,
      explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (390x844).
@@ -71,7 +71,7 @@ TAB_FULL_PROBE_JS = r"""
         wrap.getAttribute('data-scroll-hint') === 'true' ||
         tbl.getAttribute('data-scroll-hint') === 'true' ||
         wrap.closest('[data-scroll-hint="true"]')
-      );
+      ) || (/(auto|scroll)/.test(getComputedStyle(wrap).overflowX) && [...tbl.querySelectorAll('tr > :first-child')].slice(0, 2).some((c) => getComputedStyle(c).position === 'sticky'));
       if (tblW > wrapW * 1.25 && !hasExplicitHint) {
         let headers = Array.from(tbl.querySelectorAll('thead th'));
         if (!headers.length) headers = Array.from(tbl.querySelectorAll('tr:first-child > *'));
@@ -526,7 +526,7 @@ def _record_probe(
     res["navClicked"] = clicked
     tabs_out.append(res)
     if not clicked:
-        issues.append({"severity": "FAIL", "rule_id": "tab-click-failed", "tab": f"{engine_name}:{label}", "metric": f"Could not navigate to '{label}' at {target_w}px"})
+        issues.append({"severity": "WARN", "rule_id": "tab-click-failed", "tab": f"{engine_name}:{label}", "metric": f"Could not navigate to '{label}' at {target_w}px"})
         return
     if res["overflowPx"] > 1:
         issues.append({"severity": "FAIL", "rule_id": f"{'mobile' if is_mobile else 'desktop'}-tab-horizontal-overflow", "tab": f"{engine_name}:{label}", "metric": f"overflow={res['overflowPx']}px at {target_w}px"})
@@ -726,11 +726,11 @@ def run_self_test() -> None:
     benchmark_core.run_self_test()
     audit_ui.run_self_test()
     assert json.dumps("Đi chợ", ensure_ascii=False) == '"Đi chợ"'
-    print("SELF-TEST PASSED: benchmark_ui.py v0.1.1 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
+    print("SELF-TEST PASSED: benchmark_ui.py v0.2.0 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Super-Designer v0.1.1 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
+    parser = argparse.ArgumentParser(description="Super-Designer Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.1.1 static audit: engineering defects only.
+"""Super-Designer static audit: engineering defects only.
 ERROR and WARN fail the audit. NOTE is information: it names something to measure in the live
 benchmark and never fails a build. A clean result says nothing about the quality of the design."""
 
@@ -304,7 +304,7 @@ def run_self_test() -> None:
         )
         rep_clean = audit_project(clean)
         assert rep_clean["error_count"] == 0 and rep_clean["warn_count"] == 0, f"False positive: {rep_clean['findings']}"
-    print("SELF-TEST PASSED: audit_ui.py v0.1.1 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
+    print("SELF-TEST PASSED: audit_ui.py v0.2.0 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
 
 
 def main() -> int:
@@ -322,7 +322,7 @@ def main() -> int:
     if as_json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
-        print(f"Super-Designer v0.1.1 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
+        print(f"Super-Designer audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
         for f in rep["findings"]:
             print(f"  [{f['severity']}] {f['rule_id']} ({f['file']}:{f['line']}): {f['message']}")
         if not rep["error_count"] and not rep["warn_count"]:

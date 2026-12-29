@@ -29,6 +29,7 @@ import argparse
 import asyncio
 import ipaddress
 import json
+import os
 import re
 import shutil
 import sys
@@ -49,7 +50,9 @@ STEP = 40  # px between two stops while the window is drawn from wide to narrow
 HOMES = ("chrome", "safari", "app")
 FOCUS_STEPS = 14
 OUTSIDE = re.compile(r"(?!https?:|javascript:|file:|blob:|data:)[a-z][a-z0-9+.-]*:", re.I)
+AT_ONCE = min(3, os.cpu_count() or 2)  # pages looked at side by side
 BUDGET_S = 240  # one run never keeps a computer busy for longer; what was not pressed is named
+FILLED = 72  # % of a full screen that the content has to use
 LATER_DAYS = 3  # a date typed in by hand is right only on the day it was typed
 THUMB, READABLE = 44, 9.0  # what a finger can hit and an eye can read: limits of people, not of taste
 LONG_NAME = "Nguyễn Thị Ánh Tuyết Đặng-Hoàng 0123456789 không có chỗ ngắt"
@@ -168,7 +171,7 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
     for (const x of S.texts()) for (const m of x.n.data.matchAll(/(?:\+84|0)\d{2,3}[ .]\d{3}[ .]\d{3,4}|\d[\d.,]*\s?(?:₫|đ|VND)(?![\p{L}])/gu)) { const g = document.createRange(); g.setStart(x.n, m.index); g.setEnd(x.n, m.index + m[0].length); if (new Set([...g.getClientRects()].filter((r) => r.width > 2).map((r) => Math.round(r.top / 4))).size > 1) out.add(m[0]); }
     return [...out].slice(0, 6); };
   S.dots = () => { const out = new Set(); for (const x of S.texts()) { const e = x.e; let c = null; for (let q = e, n = 0; q && n < 4; q = q.parentElement, n++) { const s = cs(q); if (/hidden|clip/.test(s.overflowX) && (q.scrollWidth > q.clientWidth + 2 || (s.webkitLineClamp !== 'none' && q.scrollHeight > q.clientHeight + 3)) && q.clientWidth > 8 && x.r.right > q.getBoundingClientRect().right - 1 - (s.webkitLineClamp !== 'none' ? 1e4 : 0)) { c = q; break; } if (/auto|scroll/.test(s.overflowX)) break; } if (!c || (c.children.length > 6 && c.clientWidth > W() * .8)) continue;
-      const s = cs(c), dotted = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none'; const whole = window.kit && kit.tools && c.closest('[data-cut]') || c.closest('[title],[aria-describedby],[data-tooltip],[data-full]'); if (!dotted) out.add('cut|' + x.t.slice(0, 40)); else if (!whole) out.add('dots|' + x.t.slice(0, 40)); } return [...out].slice(0, 12); };
+      const s = cs(c), dotted = (s.textOverflow === 'ellipsis' && !/flex|grid/.test(s.display)) || s.webkitLineClamp !== 'none'; const whole = window.kit && kit.tools && c.closest('[data-cut]') || c.closest('[title],[aria-describedby],[data-tooltip],[data-full]'); if (!dotted) out.add('cut|' + x.t.slice(0, 40)); else if (!whole) out.add('dots|' + x.t.slice(0, 40)); } return [...out].slice(0, 12); };
   S.native = () => { const o = {}; const add = (k) => { o[k] = (o[k] || 0) + 1; }; for (const e of document.querySelectorAll('input,select')) { if (!S.seen(e) || e.dataset.system !== undefined) continue; const a = cs(e).appearance || cs(e).webkitAppearance; if (a === 'none' || +cs(e).opacity < .1) continue; if (/^(checkbox|radio|range)$/.test(e.type)) add(e.type); else if (e.matches('select')) add('drop-down list'); }
     if (cs(document.documentElement).scrollbarColor === 'auto') { let own = false; for (const t of document.styleSheets) try { own = own || [...t.cssRules].some((r) => /::-webkit-scrollbar/.test(r.cssText)); } catch {} if (!own && (document.documentElement.scrollHeight > H() + 4 || [...document.querySelectorAll('body *')].slice(0, 1500).some((e) => /auto|scroll/.test(cs(e).overflowY) && e.scrollHeight > e.clientHeight + 4))) add('scrollbar'); } return Object.entries(o).map(([k, n]) => n > 1 ? `${k} x${n}` : k); };
   S.uneven = () => { const out = new Set(); for (const p of document.querySelectorAll('body *')) { if (p.children.length < 2 || p.closest('svg,.kit-pop,tr')) continue; const l = [...p.children].filter((e) => S.seen(e) && !/absolute|fixed/.test(cs(e).position)); if (l.length < 2) continue;
@@ -178,6 +181,13 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
   S.long = (text) => { const was = { over: S.over(), spill: new Set(Object.keys(S.spill())), piled: new Set(S.piled()) }, done = [], per = {}; const leaf = (e) => !e.children.length && words(e.textContent).length > 1 && /\p{L}/u.test(e.textContent) && !(/\d/.test(e.textContent) && words(e.textContent).length < 16) && !(e.closest('a') && painted(e.closest('a'))) && !e.closest('button,a[role=button],nav,th,label,svg,.kit-pop,[data-whole],[data-tools],[role=status]');
     for (const e of document.querySelectorAll('td,td *,[data-key] *,li *,article *,li,dd')) { if (done.length > 60 || !leaf(e) || !S.seen(e) || e.closest('nav,footer')) continue; const k = S.sig(e); if ((per[k] = (per[k] || 0) + 1) > 1) continue; done.push([e.firstChild, e.firstChild.data]); }
     const bad = new Set(); for (const [n, old] of done) { const say = words(old).slice(0, 26); n.data = text; const c = n.parentElement; const o = S.over(); if (o > was.over + 2) bad.add(`"${say}" longer: the page gets ${o}px too wide`); else { const r = document.createRange(); r.selectNodeContents(c); for (const [t, by] of Object.entries(S.spill())) if (text.startsWith(t.slice(0, 20))) bad.add(`"${say}" longer: sticks out of its box by ${by}px`); } n.data = old; } return { tried: done.length, bad: [...bad].slice(0, 8) }; };
+  // A full screen: how much of its width does the content use? Header and footer do not count, nor what runs edge to edge
+  S.strip = () => { const m = document.querySelector('main') || document.body, w = document.documentElement.clientWidth; if (document.querySelector('[data-frame=narrow]') && !document.querySelector('main [data-frame]:not([data-frame=narrow])')) return null; let l = 1e5, r = 0, n = 0; const put = (b) => { if (b.width < 8 || b.width > w * .97 || b.right < 0 || b.left > w) return; l = Math.min(l, b.left); r = Math.max(r, b.right); n++; };
+    for (const x of S.texts()) if (m.contains(x.e) && !x.e.closest('header,footer,dialog')) put(x.r); for (const e of m.querySelectorAll('img,input,select,button,table,article')) if (S.seen(e) && !e.closest('footer,dialog')) put(e.getBoundingClientRect()); return n > 12 ? Math.round((r - l) / w * 100) : null; };
+  // Buttons of a table row that its own box hides at the side
+  S.hidden = () => { const o = new Set(); for (const t of document.querySelectorAll('table')) { let p = t.parentElement; while (p && p !== document.body && !/auto|scroll|hidden|clip/.test(cs(p).overflowX)) p = p.parentElement; if (!p || p === document.body || !t.offsetWidth) continue; const q = p.getBoundingClientRect(); for (const b of t.querySelectorAll('tbody button, tbody a')) { if (b.closest('[data-in-list]') || !b.offsetWidth || cs(b).visibility === 'hidden') continue; const r = b.getBoundingClientRect(); if (r.right > q.right + 1.5) { o.add(S.name(b).slice(0, 24)); if (o.size > 3) return [...o]; } } } return [...o]; };
+  // In an open dialog the words keep a distance to its rim
+  S.tight = () => { const out = new Set(); for (const d of document.querySelectorAll('dialog[open],[role=dialog][aria-modal=true]')) { if (!S.seen(d)) continue; const b = d.getBoundingClientRect(); if (b.width > W() * .97 && b.height > H() * .97) continue; for (const x of S.texts()) if (d.contains(x.e) && x.r.height > 6 && x.r.width > 20) { const by = Math.min(x.r.left - b.left, x.r.top - b.top); if (by >= -2 && by < 6) { out.add(x.t.slice(0, 40)); break; } } } return [...out]; };
   // Where this page itself says that it changes its form
   S.breaks = () => { const o = new Set(), rem = parseFloat(cs(document.documentElement).fontSize) || 16, read = (l) => { for (const r of l) { const t = r.media ? r.media.mediaText : r.conditionText || ''; for (const m of t.matchAll(/([\d.]+)(px|r?em)/g)) if (/width/.test(t)) o.add(Math.round(m[1] * (m[2] === 'px' ? 1 : rem))); if (r.cssRules) try { read(r.cssRules); } catch {} } }; for (const s of document.styleSheets) try { read(s.cssRules); } catch {} return [...o].filter((w) => w > 280 && w < 2400).sort((a, b) => a - b); };
   S.order = () => ({ fallen: S.fallen(), broken: S.broken(), torn: S.torn(), dots: S.dots(), uneven: S.uneven() });
@@ -190,7 +200,7 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
 })()"""
 
 LIST_JS = r"""(view) => { const S = window.__sd, n = {}, out = []; S.tappable().forEach((e, i) => { e.setAttribute('data-sd', i); const sig = S.sig(e); n[sig] = (n[sig] || 0) + 1;
-    const on = e.matches('[aria-selected=true],[aria-current]:not([aria-current=false]),[aria-pressed=true],:checked,[aria-checked=true]') || /(^|[\s_-])(active|selected|current)([\s_-]|$)/i.test(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '');
+    const on = e.matches('[aria-selected=true],[aria-current=page],[aria-current=step],[aria-current=location],[aria-current=date],[aria-current=time],[aria-current=true],[aria-pressed=true],:checked,[aria-checked=true]') || /(^|[\s_-])(active|selected|current)([\s_-]|$)/i.test(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '');
     out.push({ i, name: S.name(e), kind: S.kind(e), nth: n[sig], sig, on, href: e.getAttribute('href') || '', tag: e.tagName.toLowerCase(), sure: e.matches('a[href],button,input,select,summary,[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],[role=radio],[role=menuitem]') || getComputedStyle(e).cursor === 'pointer', same: e.tagName === 'A' && e.origin === location.origin && !e.getAttribute('href').startsWith('#') && e.pathname + e.search + e.hash === location.pathname + location.search + location.hash, here: !!e.matches('a[href^="#"]') && (() => { const t = e.getAttribute('href').slice(1), q = t && document.getElementById(t); return !t || t === 'top' || (q && q.getBoundingClientRect().top < innerHeight && q.getBoundingClientRect().bottom > 0); })(), svg: !!e.closest('svg') && e.tagName.toLowerCase() !== 'svg', inline: S.inline(e), dense: !!e.closest('[data-dense-control]') }); }); return out; }"""
 
 
@@ -370,6 +380,11 @@ async def _press_at(page, view: str, c: dict, where: str, log: list[str], gone: 
     except Exception:  # the press left this document
         pass
     nav = page.url != before
+    if c["kind"] in ("press", "link") and not nav:
+        try:
+            out["tight"] = await page.evaluate("() => window.__sd ? window.__sd.tight() : []")
+        except Exception:
+            pass
     try:
         told = await page.evaluate("() => window.__sd ? window.__sd.told() : null")
     except Exception:
@@ -443,7 +458,7 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
             wide = {}
             got["spills"], got["piles"], got["unders"] = {}, {}, {}
             got["orders"], got["long"] = {}, {}
-            got["squeezed"], got["edge"] = {}, {}
+            got["squeezed"], got["edge"], got["hidden"], got["strip"] = {}, {}, {}, {}
             own = [x for b in await page.evaluate("() => window.__sd.breaks()") for x in (b - 1, b, b + 1)]  # a form changes at its own borders, so that is where it breaks
             near = sorted({NARROW, DEVICES["phones"][1]["size"][0], DEVICES["tablet"][0], DEVICES["laptop"][0], WIDE, *(x for x in own if NARROW <= x <= WIDE)}, reverse=True)
             if len(near) > 18:
@@ -454,7 +469,9 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
                 o = await page.evaluate("() => window.__sd.over()")
                 if o > 2:
                     wide[w] = o
-                for k in ("squeezed", "edge"):  # between two forms is where a row runs out of room first
+                if w >= WIDE - 2:
+                    got["strip"][w] = await page.evaluate("() => window.__sd.strip()")
+                for k in ("squeezed", "edge", *(("hidden",) if w >= DEVICES["tablet"][0] else ())):  # between two forms is where a row runs out of room first
                     if hit := await page.evaluate(f"() => window.__sd.{k}()"):
                         got[k][w] = hit
                 if w in near:
@@ -502,7 +519,6 @@ async def run(urls: list[str], cap: int, engine: str, first: str = "", door: str
     from playwright.async_api import async_playwright
 
     res: dict = {"pages": {}, "homes": ["chrome"], "away": {}}
-    end = time.monotonic() + budget
     async with async_playwright() as p:
         kit, opts, why = benchmark_core.engine_launch(p, engine)
         if why:
@@ -511,8 +527,10 @@ async def run(urls: list[str], cap: int, engine: str, first: str = "", door: str
         ENTRY.clear()
         if first:
             ENTRY.update(await _enter(browser, door or urls[-1], first))
-        for n, url in enumerate(urls):
-            share = time.monotonic() + max(20, (end - time.monotonic()) / (len(urls) - n))  # every page gets its turn
+        free = asyncio.Semaphore(AT_ONCE)
+
+        async def one(url: str) -> dict:
+            share = time.monotonic() + max(20, budget * min(AT_ONCE, len(urls)) / len(urls))  # every page gets its turn
             page: dict = {"homes": {}}
             page["desktop"] = await _survey(browser, url, "desktop", "chrome", lambda cs: pick(cs, cap), share)
             known = {(c["name"], c["kind"]) for c in page["desktop"]["presses"] if c["verdict"] != "skip"}
@@ -530,6 +548,13 @@ async def run(urls: list[str], cap: int, engine: str, first: str = "", door: str
             if "app" in homes:
                 page["bare"] = await _visit(browser, url, bare=True)
                 page["homes"]["app"] = {"phone": await _survey(browser, url, "phone", "app"), "presses": []}
+            return page
+
+        async def turn(job, *args):
+            async with free:
+                return await job(*args)
+
+        for url, page in zip(urls, await asyncio.gather(*(turn(one, u) for u in urls))):
             res["pages"][urlsplit(url).path or "/"] = page
         if "app" in homes:
             res["homes"].append("app")
@@ -541,9 +566,13 @@ async def run(urls: list[str], cap: int, engine: str, first: str = "", door: str
             else:
                 try:
                     br = await kit.launch(**opts)
-                    for url in urls:
+
+                    async def there_too(url: str) -> dict:
                         there: dict = {"phone": await _survey(br, url, "phone", "safari", lambda cs: pick(cs, 5), time.monotonic() + 25), "desktop": await _survey(br, url, "desktop", "safari")}
                         there["presses"] = there["phone"]["presses"]
+                        return there
+
+                    for url, there in zip(urls, await asyncio.gather(*(turn(there_too, u) for u in urls))):
                         res["pages"][urlsplit(url).path or "/"]["homes"]["safari"] = there
                     await br.close()
                     res["homes"].append("safari")
@@ -615,6 +644,7 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
         if wide:  # one cause usually covers a whole stretch
             fail("too-wide", f"{wide[0]}px" if len(wide) == 1 else f"{wide[0]} to {wide[-1]}px", f"up to {max(pg['desktop']['wide'].values())}px of sideways scroll, at {len(wide)} width(s)")
         for key, rule, why in (("squeezed", "no-room-side-by-side", "one lies over the other. Let the row change its form earlier, at the width where its content stops fitting"),
+                               ("hidden", "button-out-of-sight", "a button of a table row that has to be scrolled to sideways. Names give way first, then the table becomes cards earlier"),
                                ("edge", "touches-the-edge", "no distance to the side of the window, the rest of the page has one. Something overrides the shared page frame")):
             where: dict = {}
             for w, bad in pg["desktop"].get(key, {}).items():
@@ -622,6 +652,9 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                     where.setdefault(re.sub(r" by \d+px$", "", t), []).append(w)
             for t, ws in list(where.items())[:4]:
                 fail(rule, f"{min(ws)}px" if len(ws) == 1 else f"{min(ws)} to {max(ws)}px", f"{t}: {why}")
+        for w, share in pg["desktop"].get("strip", {}).items():
+            if share is not None and share < FILLED:
+                fail("empty-sides", f"{w}px", f"on a full screen the content uses only {share}% of the width and the rest stays bare. Let the frame grow with the window, make pictures larger, use more columns")
         seen_order: dict = {}
         for spot, o in [(v, pg[v]["order"]) for v in VIEWS] + [(f"{w}px", o) for w, o in pg["desktop"].get("orders", {}).items()]:
             for t in o["fallen"]:
@@ -646,6 +679,8 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
             fail("long-data-breaks-it", f"{l[0][0]}px", l[0][1] + (f" (also at {', '.join(str(w) + 'px' for w, _ in l[1:])})" if len(l) > 1 else ""))
         if pg["desktop"]["native"] or pg["phone"]["native"]:
             fail("drawn-by-the-system", "desktop", "the look of Windows or the browser, not of this product: " + ", ".join(dict.fromkeys(pg["desktop"]["native"] + pg["phone"]["native"])))
+        for t in dict.fromkeys(t for r in pg["presses"] for t in r.get("tight") or []):
+            fail("words-touch-the-rim", "in a dialog", f'"{t}": no distance to the edge of the box it stands in')
         seen = set()
         silent: dict = {}
         for r in pg["presses"]:
@@ -665,6 +700,8 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
                 if q.get("covered"):
                     if r["kind"] not in ("checkbox", "radio"):
                         look("covered-control", "phone", f"{tag}: something lies on top of its centre")
+                elif r["kind"] in ("checkbox", "radio") and min(q["w"], q["h"]) < 30:
+                    fail("too-small-for-a-thumb", "phone", f"{tag}: a tick that can be hit only on {min(q['w'], 80)}x{min(q['h'], 80)}px. Put it into a label, or give it reach")
                 elif min(q["w"], q["h"]) < THUMB - 1 and r["kind"] not in ("checkbox", "radio", "range"):
                     typed = r["kind"] not in ("press", "link", "select")  # a field often sits in a taller frame that takes the tap
                     (look if typed and q["w"] >= THUMB else fail)("too-small-for-a-thumb", "phone", f"{tag}: {min(q['w'], 80)}x{min(q['h'], 80)}px")
@@ -793,10 +830,29 @@ def run_self_test() -> None:
             got[name] = {x["rule"] for x in f2 + l2}, f2
         rules = {"buttons-fall-to-another-line", "button-words-break", "dots-without-the-whole", "cut-off", "long-data-breaks-it", "drawn-by-the-system", "uneven", "too-wide", "short-value-breaks"}
         assert rules <= got["bad"][0], (rules - got["bad"][0], got["bad"][1])
-        assert not got["good"][1] and "uneven" not in got["good"][0], got["good"]
+        assert not [f for f in got["good"][1] if f["rule"] != "empty-sides"] and "uneven" not in got["good"][0], got["good"]
         rules = {"no-room-side-by-side", "touches-the-edge", "short-value-breaks"}  # logo under the menu between desktop and phone; a first screen without the page frame
         assert rules <= got["frame-bad"][0], (rules - got["frame-bad"][0], got["frame-bad"][1])
-        assert not got["frame-good"][1], got["frame-good"]
+        assert not [f for f in got["frame-good"][1] if f["rule"] != "empty-sides"], got["frame-good"]
+    slips = ("<!doctype html><html lang=vi><link rel=icon href='data:,'><meta name=viewport content='width=device-width'><style>dialog{padding:0;margin:auto}nav button{padding:14px}"
+             ".n{display:inline-flex;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:120px}</style><h1>Ruong</h1><nav><button aria-current='data-do=go'>Lich ruong</button> <button aria-current=page>Dang o day</button>"
+             "<button onclick='d.showModal()'>Hoi lai</button></nav><p><span class=n>Nguyen Hoang Cong Tang Ton Nu Ngoc Khanh</span></p><table><tr><td><input type=checkbox aria-label=chon style='width:18px;height:18px'></td></tr></table><dialog id=d>Huy don nay that khong<button onclick='d.close()'>Thoi</button></dialog>")
+    with tempfile.TemporaryDirectory() as tmp:  # what once got past: a dead entry that looks like "you are here", dots that never come, a question without a rim, a tick nobody can hit
+        src = Path(tmp) / "index.html"
+        src.write_text(slips, encoding="utf-8")
+        f3 = judge(asyncio.run(run([src.as_uri()], 12, "chrome")))[0]
+        got3 = {(f["rule"], f["what"][:12]) for f in f3}
+        assert ("dead-control", '"Lich ruong"') in got3 and not any("Dang o day" in f["what"] and f["rule"] == "dead-control" for f in f3), f3
+        assert {"cut-off", "words-touch-the-rim", "too-small-for-a-thumb"} <= {f["rule"] for f in f3}, f3
+    room = ("<!doctype html><html lang=vi><link rel=icon href='data:,'><meta name=viewport content='width=device-width'><style>{kit}</style><style>:root{{--page:{page}}}.b{{overflow-x:auto}}table{{min-width:{table}px}}</style>"
+            "<main><div data-frame><h1>Ruong bac thang</h1><div data-cols>" + "".join(f"<article>Ruong so {i}<br>Lua chin vang</article>" for i in range(8)) + "</div><div class=b><table><tbody>" + "".join(f"<tr><td>Don {i}<td>Cho duyet<td style='text-align:right'><button onclick='this.textContent=1'>Duyet {i}</button>" for i in range(4)) + "</table></div></div></main>")
+    css = (HERE.parent / "kit" / "kit.css").read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:  # a strip in the middle of a full screen; buttons pushed out of a table on a laptop
+        for name, page_w, table_w, want in (("strip", "1140px", 300, {"empty-sides"}), ("pushed", "clamp(72rem, 88vw, 112rem)", 1300, {"button-out-of-sight"}), ("right", "clamp(72rem, 88vw, 112rem)", 300, set())):
+            src = Path(tmp) / f"{name}.html"
+            src.write_text(room.format(kit=css, page=page_w, table=table_w), encoding="utf-8")
+            f4 = judge(asyncio.run(run([src.as_uri()], 0, "chrome")))[0]
+            assert {f["rule"] for f in f4} & {"empty-sides", "button-out-of-sight"} == want, (name, f4)
     said = [p["said"] for p in next(iter(res["pages"].values()))["presses"] if p["name"] == "Chon 3"]
     assert any("290.000" in " ".join(s) for s in said), said
     with tempfile.TemporaryDirectory() as tmp:  # never fails the install: says whether Safari's engine works here

@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import re
 import sys
 import tempfile
@@ -107,14 +108,18 @@ def _differ(browser, a: bytes, b: bytes) -> float:
         page.close()
 
 
-def _sizes(p, browser, urls: list[str], state) -> tuple[list, str]:
-    """One row for each page and home. In one window per home, so that the page has to rearrange itself as it does for people."""
+def _sizes(urls: list[str], state) -> tuple[list, str]:
+    """One row for each page and home. In one window per home, so that the page has to rearrange itself as it does for people.
+    Several rows at a time, each hand with its own browser: this sheet used to take longer than all the others together."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from playwright.sync_api import sync_playwright
     small = [tuple(d["size"]) for d in DEVICES["phones"]]
     big = [tuple(DEVICES[k]) for k in ("phone_on_its_side", "tablet", "laptop", "wide")]
     few = [small[1], tuple(DEVICES["main_phone"]), tuple(DEVICES["laptop"])]
-    rows, note = [], ""
+    from probe import APP_JS
 
-    def row(br, url: str, sizes, title: str, before: str = "") -> None:
+    def row(br, url: str, sizes, title: str, before: str = "") -> tuple:
         pics = []
         for touch in (True, False):
             mine = [z for z in sizes if (min(z) < 600) == touch]
@@ -131,23 +136,33 @@ def _sizes(p, browser, urls: list[str], state) -> tuple[list, str]:
                 page.wait_for_timeout(260)
                 pics.append((_frame(page), round(TALL * w / h) if h > w else round(TALL * .62 * w / h)))
             ctx.close()
-        rows.append((f"{urlsplit(url).path or '/'} {title}: " + ", ".join(f"{w}x{h}" for t in (True, False) for w, h in sizes if (min(w, h) < 600) == t), pics))
+        return (f"{urlsplit(url).path or '/'} {title}: " + ", ".join(f"{w}x{h}" for t in (True, False) for w, h in sizes if (min(w, h) < 600) == t), pics)
 
-    for url in urls:
-        row(browser, url, small + big, "in Chrome")
-    from probe import APP_JS
+    jobs = [("chrome", u, small + big, "in Chrome", "") for u in urls] + [("chrome", u, few[:2], "inside an app (WebView, imitated)", APP_JS) for u in urls] + [("webkit", u, few, "in Safari's engine (WebKit)", "") for u in urls]
+    hands = min(3, os.cpu_count() or 2, len(jobs))
+    rows: list = [None] * len(jobs)
+    notes: list[str] = []
 
-    for url in urls:
-        row(browser, url, few[:2], "inside an app (WebView, imitated)", APP_JS)
-    kit, opts, why = benchmark_core.engine_launch(p, "webkit")
-    if why:
-        note = why
-    else:
-        br = kit.launch(**opts)
-        for url in urls:
-            row(br, url, few, "in Safari's engine (WebKit)")
-        br.close()
-    return rows, note
+    def work(mine: list[int]) -> None:
+        with sync_playwright() as p:
+            open_now: dict = {}
+            for n in mine:
+                engine, url, sizes, title, before = jobs[n]
+                if engine not in open_now:
+                    kit, opts, why = benchmark_core.engine_launch(p, engine)
+                    open_now[engine] = None if why else kit.launch(**opts)
+                    if why:
+                        notes.append(why)
+                if open_now[engine]:
+                    rows[n] = row(open_now[engine], url, sizes, title, before)
+            for br in open_now.values():
+                if br:
+                    br.close()
+
+    with ThreadPoolExecutor(hands) as ex:
+        for f in [ex.submit(work, list(range(k, len(jobs), hands))) for k in range(hands)]:
+            f.result()
+    return [r for r in rows if r], notes[0] if notes else ""
 
 
 def capture(urls: list[str], out: Path, uses: list[str] | None = None, first: str = "", door: str = "") -> dict:
@@ -251,7 +266,7 @@ def capture(urls: list[str], out: Path, uses: list[str] | None = None, first: st
         _sheet(browser, [("What a stranger sees first", tops)], out / names[0], VIEWS["desktop"][0] + VIEWS["phone"][0] + 8)
         _sheet(browser, rows, out / names[1], 1904)
         _sheet(browser, moves, out / names[2], 1904)
-        sizes, unseen = _sizes(p, browser, urls, state)
+        sizes, unseen = _sizes(urls, state)
         _sheet(browser, sizes, out / names[3], 1904)
         alive = max(_differ(browser, rest[0], f) for f in rest[1:])
         got = {"moves": alive, "speed": speed, "unseen": unseen, "changed": [f"{n} {d:.0%}" for n, was in before.items() if (d := _differ(browser, was, (out / n).read_bytes())) > SAME + alive] if before else ["new"]}
@@ -311,7 +326,7 @@ def main() -> int:
     if got["speed"] < 48:
         print("[look] heavy: paint once what does not change, and move what moves as one piece as its own layer (transform). See references/craft-and-motion.md, Motion.")
     if got["changed"] != ["new"]:
-        print("Compared with the last look: " + ("the same picture." if not got["changed"] else "DIFFERENT (" + ", ".join(got["changed"]) + "). If a reviewer has already said yes, let them see it again."))
+        print("Compared with the last look: " + ("the same picture." if not got["changed"] else "DIFFERENT (" + ", ".join(got["changed"]) + ")."))
     return 0
 
 

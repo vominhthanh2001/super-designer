@@ -1,6 +1,6 @@
 # Pictures and movement
 
-What the page looks like was agreed with the customer. This is about carrying it out well.
+The tone is in `design.md`. This is about carrying it out well.
 
 ## Composition
 - The thing people come for gets the room first; the rest is fitted around it. One thing is clearly the largest, and there is quiet around it.
@@ -14,7 +14,7 @@ Something can always be made, and one thing made well beats ten icons. A thing w
 What makes a drawing look cheap or like a cartoon: outlines of one thickness, pure colours, perfect symmetry, no light from anywhere, everything the same size. What helps: one light, few related colours, edges that differ, real proportions, a little irregularity.
 
 ## Motion
-How much of it, the customer says or the use does: a tool someone opens a hundred times a day moves only to answer; a page that presents one product may have a show. Unsure? It is a question for the customer.
+How much of it, the owner says or the tone does: what is opened a hundred times a day moves only to answer; what has to win someone in one look may have a show.
 - **Every movement has a reason:** it answers a hand, shows where something went, or shows how the thing behaves. No reason, no movement.
 - Weight, cause, delay. Heavy things start late and settle slowly; light ones overshoot. Even timing and everything fading up from below is what makes motion look generated.
 - If there is a show, there is one. Everything else is a short answer, in place, once, over before anyone waits for it.

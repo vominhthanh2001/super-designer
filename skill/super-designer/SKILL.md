@@ -1,61 +1,66 @@
 ---
 name: super-designer
 description: >-
-  Rules for designing and building interfaces: ask the customer instead of choosing for them, build from
-  reused parts, then look at every page on every kind of screen, press everything, and fix until nothing
-  spills, falls to a second line or stands crooked. For web, web app, WebView, Safari and phones, in
-  Claude Code, OpenAI Codex and Google Gemini / Antigravity.
+  Rules for designing and building interfaces that win people at first sight and never break: work out the
+  tone from what the owner wants to achieve, ask everything once at the start, then build to the end without
+  stopping, from reused parts, with depth and real pictures, check everything once, fix everything once.
+  For web, web app, WebView, Safari and phones.
 ---
 
-# Super-Designer v0.1.1
+# Super-Designer
 
-This skill holds rules, not answers. It has no colours, no fonts and no layouts to pick from. The customer says what they want; the rules say how to carry it out well. "Customer" is whoever you are working for in this chat.
+Rules, not answers: no colours, fonts, layouts or trades to pick from.
 
-Three questions decide whether a page is good:
-1. **Easy for ordinary people.** Someone who knows nothing about the trade sees within seconds what this page is for and where to press.
-2. **Attractive to customers.** The person it is made for wants to go on.
-3. **Refined.** Everything is in line, nothing is left over, and an expert finds nothing to be ashamed of.
+- **The owner** uses this skill and wants the site. Only the owner is ever asked.
+- **The visitor** looks at the finished site. You think your way into them.
 
-## The rule above all others: you do not choose
-- **Style, colours, functions:** if the customer said it, do exactly that. If they did not, **ask**. Never fill the gap with your own idea, not even a sensible one.
-- **A missing function you noticed:** propose it. Build it only after a yes. After a no, build what they said and do not bring it up again.
-- **What a rule below settles** (line things up, keep buttons on one line, reuse parts) needs no question. Just do it.
-- Nobody there to answer? Stop after the questions and hand them over. No answer is not a yes.
+A page is good when it is **easy** (a stranger sees within seconds what it is for and where to press), **attractive** (one look, and the visitor believes it and wants it) and **refined** (everything in line, nothing left over).
 
-How to ask, and what: [asking.md](./references/asking.md).
+## The owner's wish, asked for once
+- **What they said** is done exactly so. Not improved, not reinterpreted.
+- **What they did not say** follows from what they want to achieve ([tone.md](./references/tone.md)), or from a rule below. Only what stays unclear is a question.
+- **A missing function** is proposed. It is built only after a yes; no answer is not a yes.
+- **All questions stand in one message, before any work.** Then never again: the owner has gone off to do something else, and a question in the middle costs hours. What comes up later is decided by the rules and written into the report. Nothing open? Do not ask, start.
+- **Nobody answers?** Take what you recommended, mark it `(advised: ...)`, go on.
+
+How to ask: [asking.md](./references/asking.md).
 
 ## The way of working
-1. **Know the tools.** Read this page, then only the reference a step names. `sd new <dir>` copies the ready parts and writes the form `design.md`. An existing project keeps its stack.
-2. **Understand and ask.** Read the request and whatever exists. Find what is missing. Ask everything in **one** message: style, colours, the functions you propose. Write the answers into `design.md` in the customer's words.
-3. **Show one screen.** Build the first screen with the agreed style and let the customer see it. Go on after their yes. Changing one screen is cheap, changing twenty is not.
-4. **Build the rest** from parts: [components.md](./references/components.md), [kit.md](./references/kit.md). Every function with its empty, loading, wrong and very long case.
-5. **Look and press.** `sd look` gives pictures of every page on every kind of screen, `sd probe` presses everything and puts long data in: [verify-and-fix.md](./references/verify-and-fix.md). Open the pictures. A page nobody looked at is not checked.
-6. **Fix the cause, look again**, also at every other place that uses the same part. Repeat until the list is empty.
-7. **One fresh pair of eyes** (`/super-designer-critique`), then `sd final`. Say what was tested on what, and what was not.
+Read this page, then only the reference a step names. `sd` always means `python "<the folder of this SKILL.md>/scripts/sd.py"`; an `sd` already on the computer may be another version.
 
-Something will not go away after three honest tries? Show the customer the picture, say why, and ask.
+1. **Start.** `sd new <dir>` copies the ready parts and writes the form `design.md`. An existing project keeps its stack.
+2. **Understand, ask once,** fill in `design.md`.
+3. **First screen** with tone, depth and pictures. Look once, wide and on a phone, judge it with [first-sight.md](./references/first-sight.md), then go straight on.
+4. **Build everything else, to the end,** from parts ([components.md](./references/components.md), [kit.md](./references/kit.md)), with the empty, loading, wrong, very short and very long case. **No checking in between.**
+5. **Check once.** `sd check <dir> <url> --routes ...`, then its pictures, then every function by hand, once right and once wrong. Everything goes into one list, `critique/todo.md`. Nothing is fixed yet.
+6. **Fix once.** The whole list, by cause, shared parts first ([verify-and-fix.md](./references/verify-and-fix.md)).
+7. **`sd final`, twice at most.** The second run looks only at what failed. What is still open goes into the report, and the work is finished.
+
+## The first sight
+- **Help or habit?** Does this help the visitor, or is it only what I always do? Habit goes.
+- **Seen, believed, wanted.** Find what a visitor has to see to believe this at once and be drawn in, and make exactly that, with true things only.
+- **Depth, always.** No page is flat or empty. How strong it is follows the tone.
+- **Pictures.** The owner's own first; made ones if the owner allows it; never an empty frame.
 
 ## The rules of the page
-In full, with the reasons: [layout.md](./references/layout.md).
+The reasons and the how: [layout.md](./references/layout.md).
 
-- **In line.** Things that belong together share an edge, a height and a distance. Boxes side by side are equally high.
-- **Nothing spills.** No text, button, card or picture leaves its box, lies on another one, or makes the page scroll sideways. At any width.
-- **Long data gets a limit.** In tables and lists it stays on one line and ends in three dots; the whole text appears when the mouse rests on it, or on a tap. Prices, numbers, dates, phone numbers and status are never cut.
-- **Small, calm buttons.** A button is as large as its words need, not a banner. Its words stay on one line. On a phone the area a finger can hit is larger than what is drawn.
-- **Buttons never fall to a second line.** Many functions: the main ones (run, stop) stay in sight, all others go into **one drop-down list** (a combo box; in code: overflow menu), called "Chức năng" or whatever fits. The customer may say which ones stay out.
-- **Small functions live inside the large one they belong to.** A tool or admin site with many functions: work out what each one means and which are tied together, then group them in the menu, parent and children, if that makes it easier to find things.
-- **Own parts, not the ones of Windows.** Check boxes, round choices, drop-down lists, scroll bars, date pickers, message boxes: all in the style of the product.
-- **Write a part once, use it everywhere.** Never the same HTML twice.
-- **One page frame.** Every section, the first screen too, stands on the same two lines and keeps its distance to the window.
-- **The window gets smaller, the page rearranges itself, before anything touches.** The widths between desktop and phone count as much as both ends. Not a shrunken copy: columns become one, side things move below or into a list, the main button stays in reach.
+- **In line.** What belongs together shares an edge, a height and a distance. Boxes side by side are equally high. Every section stands on the same two side lines.
+- **Nothing spills,** covers something else or makes the page scroll sideways. At any width.
+- **A full screen gets filled:** larger pictures, more columns. No narrow strip between two bare sides. Lines of text stay short.
+- **A smaller window rearranges the page** before anything touches. The widths in between count as much as both ends.
+- **Long data ends in three dots** and shows itself whole on hover or tap. Prices, numbers, dates, phone numbers and status are never cut.
+- **Small, calm buttons,** words on one line, never on two rows. The main ones stay in sight, all others go into **one drop-down list** ("Chức năng"; in code: overflow menu).
+- **Small functions live inside the large one they belong to,** if that makes them easier to find.
+- **Nothing drawn by Windows:** ticks, lists, scroll bars, dates and message boxes in the style of the product.
+- **Every part is written once** and used everywhere.
 
-## Limits of people, not of taste
-These numbers do not steer the design; below them someone cannot read or press.
-- Text contrast 4.5:1, large text 3:1. On a phone a finger can hit 44×44px, and fields use at least 16px or an iPhone zooms in.
-- Everything works by keyboard and shows where it is. `prefers-reduced-motion` is respected.
-- Every action answers where the person is looking. What was deleted can come back. The page never chooses, adds or charges anything by itself.
+Below these numbers people cannot read or press: text contrast 4.5:1 (large 3:1), 44×44px under a finger, fields at least 16px. Everything works by keyboard. Every action answers where the person is looking, what was deleted can come back, and the page never chooses, adds or charges anything by itself.
 
 ## Go easy
-- **Little output.** Small edits instead of whole files. No plans, files or progress in the chat. The report at the end fits in 15 lines.
-- **Someone is using this computer.** `sd` runs one check at a time: `[waiting]` means leave it waiting, `[skipped]` means nothing changed since it was clean. Check again what a change can reach, not everything after every line. Stop the servers you started.
-- Several agents or projects at once: [many-hands.md](./references/many-hands.md). Movement: [craft-and-motion.md](./references/craft-and-motion.md).
+Many owners have a small plan. What this skill uses up is part of its quality.
+- **One agent does the whole job.** No sub agents and no second session, unless the owner asks. Then each owns its own files, only one asks the owner, and never do two edit the same file.
+- **No checks after every change.** One check, one repair, at most two final runs.
+- **Read and write little.** Small edits instead of whole files, no plans or progress in the chat, a report of 15 lines.
+- **As deep as the request.** A few sentences get the core, done well, and the rest as proposals. A long list of functions gets all of them.
+- `[waiting]` means another check is running: leave it waiting.

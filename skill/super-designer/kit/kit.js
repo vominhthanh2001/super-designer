@@ -6,7 +6,7 @@
   const kit = (window.kit = {}), doc = document, root = doc.documentElement;
   const all = (q, el = doc) => (typeof q === 'string' ? [...el.querySelectorAll(q)] : q instanceof Element ? [q] : [...q]);
   const LOCALE = !root.lang || root.lang.startsWith('vi') ? 'vi-VN' : root.lang;
-  const words = Object.assign({ yes: 'Đồng ý', no: 'Thôi', undo: 'Hoàn tác', need: 'Mục này cần điền', wrong: 'Chưa đúng, xem lại giúp', phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0', email: 'Email chưa đúng, ví dụ ten@gmail.com', min: 'Ít nhất là ', max: 'Nhiều nhất là ', from: 'Sớm nhất là ', till: 'Muộn nhất là ', more: 'Chức năng', back: 'Tháng trước', next: 'Tháng sau' }, LOCALE === 'vi-VN' ? {} : { yes: 'Yes', no: 'Cancel', undo: 'Undo', need: 'Please fill this in', wrong: 'Please check this', phone: 'Please check the phone number', email: 'Please check the email address', min: 'At least ', max: 'At most ', from: 'From ', till: 'Until ', more: 'Actions', back: 'Previous month', next: 'Next month' });
+  const words = Object.assign({ yes: 'Đồng ý', no: 'Thôi', undo: 'Hoàn tác', need: 'Mục này cần điền', wrong: 'Chưa đúng, xem lại giúp', phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0', email: 'Email chưa đúng, ví dụ ten@gmail.com', min: 'Ít nhất là ', max: 'Nhiều nhất là ', from: 'Sớm nhất là ', till: 'Muộn nhất là ', more: 'Chức năng', back: 'Tháng trước', next: 'Tháng sau', dmy: ['ngày', 'tháng', 'năm'] }, LOCALE === 'vi-VN' ? {} : { yes: 'Yes', no: 'Cancel', undo: 'Undo', need: 'Please fill this in', wrong: 'Please check this', phone: 'Please check the phone number', email: 'Please check the email address', min: 'At least ', max: 'At most ', from: 'From ', till: 'Until ', more: 'Actions', back: 'Previous month', next: 'Next month', dmy: ['dd', 'mm', 'yyyy'] });
   let stale = () => {}; // an offered undo goes away when something newer happens
   kit.words = words; // change any of them to the product's own voice
 
@@ -61,7 +61,7 @@
     if (a.dataset?.keep !== undefined) return;
     const was = { v: a.getAttribute('value'), c: a.hasAttribute('checked'), t: a.tagName === 'TEXTAREA' && a.textContent, s: a.tagName === 'SELECT' && a.querySelector('[selected]')?.value };
     for (const { name: n, value } of [...b.attributes]) if (a.getAttribute(n) !== value) a.setAttribute(n, value);
-    for (const { name: n } of [...a.attributes]) if (!b.hasAttribute(n) && !OWN[a.tagName]?.includes(n)) a.removeAttribute(n);
+    for (const { name: n } of [...a.attributes]) if (!b.hasAttribute(n) && !OWN[a.tagName]?.includes(n) && n !== 'data-shown' && n !== 'data-typing') a.removeAttribute(n);
     kids(a, b);
     if (a.matches('input,textarea,select')) { // only when the page itself wants another value; never under the user's fingers
       if (/^(checkbox|radio)$/.test(a.type)) { if (was.c !== a.hasAttribute('checked')) a.checked = a.hasAttribute('checked'); return; }
@@ -223,6 +223,19 @@
     pop(f, b);
     (b.querySelector(`[data-day="${at}"]:enabled`) || b.querySelector('[data-day]:enabled') || b.querySelector('[data-go]')).focus();
   };
+  // A date field shows its day in the page's language, whatever language the browser speaks. While someone types, the browser's own field is back
+  if (!('mozInnerScreenX' in window)) {
+    const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), order = fmt({ day: '2-digit', month: '2-digit', year: 'numeric' });
+    const hint = order.formatToParts(new Date(2024, 0, 1)).map((x) => ({ day: words.dmy[0], month: words.dmy[1], year: words.dmy[2] })[x.type] || x.value).join('');
+    const write = (f) => { if (f.type !== 'date' || f.dataset.system !== undefined) return; const v = own.get.call(f), t = v ? order.format(toDate(v)) : hint; if (f.dataset.shown !== t) f.dataset.shown = t; };
+    const every = (el) => all('input[type=date]', el).forEach(write);
+    Object.defineProperty(HTMLInputElement.prototype, 'value', { ...own, set(v) { own.set.call(this, v); if (this.type === 'date') write(this); } });
+    ['input', 'change'].forEach((t) => doc.addEventListener(t, (e) => e.target.matches?.('input[type=date]') && write(e.target), true));
+    doc.addEventListener('reset', (e) => setTimeout(() => every(e.target)), true);
+    doc.addEventListener('keydown', (e) => { if (e.target.matches?.('input[type=date]') && /^\d$/.test(e.key)) e.target.dataset.typing = ''; }, true);
+    doc.addEventListener('focusout', (e) => { if (e.target.dataset?.typing !== undefined) { delete e.target.dataset.typing; write(e.target); } }, true);
+    addEventListener('DOMContentLoaded', () => { every(doc); new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) n.matches('input[type=date]') ? write(n) : every(n); }))).observe(doc.body, { childList: true, subtree: true }); });
+  }
   const ours = (f) => (f?.matches?.('select:not([multiple], [size], [data-system])') ? list : f?.matches?.('input[type=date]:not([data-system])') ? month : null);
   const press = (e) => { const f = e.target, open = ours(f); if (!open || f.disabled || f.readOnly) return false; if (open === month && e.type === 'mousedown' && f.getBoundingClientRect().right - e.clientX > 34) return false; e.preventDefault(); panel?.from === f ? shut() : open(f); return true; };
   doc.addEventListener('mousedown', (e) => { if (e.button === 0) press(e); });

@@ -7,13 +7,13 @@
     --accent: var(--ink); --on-accent: var(--ground); /* what is chosen or most important, and the words on it */
     --line: color-mix(in srgb, var(--ink) 24%, transparent); --soft: color-mix(in srgb, var(--ink) 8%, var(--ground));
     --radius: 6px; --gap: 10px;
-    --page: 76rem; --side: clamp(14px, 4vw, 32px); /* how wide the content gets, and what always stays free at its sides */
+    --page: clamp(72rem, 88vw, 112rem); --side: clamp(14px, 4vw, 48px); /* how wide the content gets: it grows with the window, so a full screen has no empty sides; and what always stays free beside it */
     --tick: 1.15em;     /* size of check boxes and round choices */
     --control: 2.2rem;  /* height of buttons and fields */
     --cut: clamp(9ch, 22vw, 26ch); /* how long a value in a table may get before it ends in three dots */
   }
   *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { color-scheme: light; scrollbar-color: var(--line) transparent; scrollbar-width: thin; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* apps with a dark mode invert pages that say nothing; write "dark" on a dark page */
+  html { font-size: clamp(1rem, .5833rem + .4167vw, 1.25rem); color-scheme: light; scrollbar-color: var(--line) transparent; scrollbar-width: thin; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* apps with a dark mode invert pages that say nothing; write "dark" on a dark page */
   body { min-height: 100vh; min-height: 100dvh; line-height: 1.5; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, h4 { font: inherit; line-height: 1.16; text-wrap: balance; } /* 1.16 leaves room for the marks on Vietnamese capitals */
   p, li, dd { text-wrap: pretty; }
@@ -31,6 +31,8 @@
     button::after { content: ''; position: absolute; inset: min(0px, (100% - 44px) / 2); }
     select, input:not([type=checkbox], [type=radio], [type=range]), summary { min-height: 44px; }
     label:has(> [type=checkbox], > [type=radio]) { min-height: 44px; }
+    [type=checkbox], [type=radio] { position: relative; } /* a tick alone in a table row can be hit too */
+    :not(label) > :is([type=checkbox], [type=radio])::after { content: ''; position: absolute; inset: calc((100% - 40px) / 2); }
   }
 
   /* Own parts instead of what Windows or the browser draws. The element stays the real one: keyboard, forms and screen readers go on working */
@@ -55,6 +57,8 @@
   [type=number] { -moz-appearance: textfield; } ::-webkit-inner-spin-button, ::-webkit-search-cancel-button, ::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
   ::file-selector-button { min-height: var(--control); padding: 0 .9em; margin-inline-end: .8em; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; color: inherit; }
   select, [type=date] { padding-inline-end: 2em !important; background-repeat: no-repeat !important; background-image: linear-gradient(45deg, transparent 50%, currentColor 0), linear-gradient(-45deg, transparent 50%, currentColor 0) !important; background-position: right 1.05em center, right .72em center !important; background-size: .34em .34em !important; }
+  [type=date][data-shown]:not([data-typing]) { -webkit-text-fill-color: transparent; position: relative; } /* a day is written the way the page's language writes it, not the browser's */
+  [type=date][data-shown]:not([data-typing])::before { content: attr(data-shown); position: absolute; inset-inline: .7em 2em; overflow: hidden; white-space: nowrap; -webkit-text-fill-color: currentColor; }
   select { text-overflow: ellipsis; max-width: 100%; }
   @supports not (scrollbar-color: auto) { ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; } ::-webkit-scrollbar-track { background: transparent; } }
 
@@ -67,6 +71,8 @@
 
   /* The page frame: one distance to the side of the window for every section. !important here wins over any later width or margin by accident */
   [data-frame] { width: min(var(--page), 100% - 2 * var(--side)) !important; margin-inline: auto !important; }
+  [data-frame=narrow] { width: min(46rem, 100% - 2 * var(--side)) !important; } /* one text to read, or one short form: the only things that stay narrow on purpose */
+  [data-cols] { display: grid; gap: calc(2 * var(--gap)); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col, 20rem)), 1fr)); } /* more room, more columns; one on a phone. No media query */
   [data-row] { display: flex; align-items: center; gap: var(--gap); min-width: 0; } [data-row] > * { flex: none; } [data-row] > [data-tools] { flex: 1 1 0; }
 
   /* A row of buttons never falls to a second line: what does not fit goes into one list */
@@ -95,7 +101,7 @@
   dialog { border: 0; margin: auto; max-width: min(100vw, 40rem); max-height: 100dvh; overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--ground); }
   dialog::backdrop { background: rgb(0 0 0 / .5); }
   html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
-  .kit-ask { padding: 24px; } .kit-ask footer { display: flex; gap: 12px; justify-content: end; margin-top: 20px; } .kit-ask button { padding: 0 18px; }
+  .kit-ask { padding: 24px !important; } /* a project's own `dialog { padding: 0 }` is meant for dialogs with a head and a foot */ .kit-ask footer { display: flex; gap: 12px; justify-content: end; margin-top: 20px; } .kit-ask button { padding: 0 18px; }
   .kit-say { position: fixed; z-index: 99; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; max-width: min(100% - 32px, 34rem); display: flex; gap: 16px; align-items: center; padding: 12px 18px; background: var(--ink); color: var(--ground); }
   .kit-say.up { inset: calc(16px + env(safe-area-inset-top)) 16px auto; }
   .kit-say:empty { display: none; } .kit-say button { text-decoration: underline; font-weight: 600; white-space: nowrap; }

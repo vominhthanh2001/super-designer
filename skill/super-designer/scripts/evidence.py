@@ -6,9 +6,10 @@
   sd lesson add "<question for next time>" --from "<project: what went wrong>"
   sd lesson list | sd lesson drop <number>
 
-gate reads files, it does not take anyone's word: what the customer said (design.md), what someone who built
-none of it found (critique/review.md), and the records that `sd probe` and `sd verify` leave
-behind. A record counts only while the source is the one it was made from.
+gate reads files, it does not take anyone's word: what the owner said (design.md), the one list of everything that
+was found (critique/todo.md: by the computer and by hand), and what `sd final` left behind (critique/final.json).
+It asks for one check, one repair and at most two final runs. What is open after that goes into the report: it never
+sends anyone round in circles.
 
 lesson keeps ~/.super-designer/lessons.md on this computer. A lesson is a question about a kind of
 mistake, never the mistake itself, so that it still helps on a page about something else."""
@@ -119,84 +120,135 @@ def rows(text: str, heading: str) -> list[str]:
 
 def said(text: str, label: str) -> str:
     """What stands behind "Label:", unless it is still the empty form."""
-    m = re.search(rf"^\W*{label}\W*:\**[ \t]*(\S.*)$", text, re.M | re.I)
+    m = re.search(rf"^\W*{label}\W*:\**[ \t]*(\S.*)$", text, re.M | re.I) or re.search(rf"^\W*{label}\W*:\**[ \t]*\n+[ \t]*[-*][ \t]+(\S.*)$", text, re.M | re.I)  # on the line, or as points below it
     return "" if not m or m.group(1).lstrip().startswith("<") else m.group(1).strip()
 
 
-STOP = re.compile(r"\[(?:BLOCK|BUG)\b", re.I)
+HAND = """## By hand
+By: <who walked through it; "myself" is fine>
+Walk through every function on a desktop and a phone size, once right and once wrong, and look at the four pictures.
+| Function | Desktop and phone | The wrong turn |
+|---|---|---|
+{rows}
+Found on the way, one line each, `- [ ] what I did, what I saw, what I expected`:
+
+## Left open
+What stays, and why. It goes into the report.
+"""
 
 
-def review(root: Path, functions: int) -> tuple[bool, str]:
-    """One pair of fresh eyes, one list, and that list gets closed. Nobody adds to it."""
-    f = root / "critique" / "review.md"
+def part(text: str, heading: str) -> str:
+    m = re.search(rf"^## {heading}\s*$(.*?)(?=^## |\Z)", text, re.S | re.M | re.I)
+    return m.group(1) if m else ""
+
+
+def todo_path(root: Path) -> Path:
+    return root / "critique" / "todo.md"
+
+
+def plan_text(root: Path) -> str:
+    f = next((root / n for n in ("design.md", "design-brief.md") if (root / n).is_file()), None)
+    return f.read_text(encoding="utf-8", errors="replace") if f else ""
+
+
+def write_todo(root: Path, fails: list[dict], looks: list[dict]) -> int:
+    """One list. The computer's part is written anew each time, the part by hand is never touched. Returns how many lines there are to fix."""
+    def lines(items: list[dict], mark: str) -> list[str]:
+        by: dict = {}
+        for i in items:  # the same thing on five pages, or on thirteen rows, has one cause: one line
+            what = " ".join(str(i["what"]).split())[:260]
+            by.setdefault((i["rule"], re.sub(r"\d+", "#", what)), []).append((i["where"].strip(), what))
+        out = []
+        for (rule, _), l in by.items():
+            alike = len({w for _, w in l}) - 1
+            out.append(f"{mark}`{rule}` {', '.join(dict.fromkeys(w for w, _ in l if w))[:140]}: {l[0][1]}" + (f" (and {alike} more like it)" if alike else ""))
+        return out
+
+    f = todo_path(root)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    old = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
+    hand = old[old.index("## By hand"):] if "## By hand" in old else HAND.format(rows="\n".join(f"| {' / '.join(c.strip() for c in r.split('|')[:2] if c.strip())} | | |" for r in rows(plan_text(root), "Functions$")) or "| | | |")
+    fix = lines(fails, "- [ ] ")
+    head = ["# Everything that was found, in one list", "Fill in the part by hand first. Then group by cause, fix it all in one go, shared parts before single pages, and only then run `sd final`.", "",
+            f"## Found by the computer ({time.strftime('%H:%M')})", *(fix or ["Nothing."]), "", "## Decide once, then go on", "Each needs one decision, not an investigation. Right as it is? Leave it.", *(lines(looks, "- ") or ["Nothing."]), ""]
+    f.write_text("\n".join(head) + "\n" + hand, encoding="utf-8")
+    return len(fix)
+
+
+def unticked(root: Path) -> int:
+    f = todo_path(root)
+    return len(re.findall(r"^\s*[-*] \[ \] ", part(f.read_text(encoding="utf-8", errors="replace"), "By hand"), re.M)) if f.is_file() else 0
+
+
+def walked(root: Path, functions: int) -> tuple[bool, str]:
+    """Everyone may walk through it, also whoever built it. But somebody has to, and the list has to be worked off."""
+    f = todo_path(root)
     if not f.is_file():
-        return False, "critique/review.md is missing: a fresh session that built none of it follows super-designer-critique"
+        return False, "no critique/todo.md: sd check <dir> <url> --routes ... writes it"
     t = f.read_text(encoding="utf-8", errors="replace")
-    verdict = re.findall(r"^\W*VERDICT:\W*(PASS|REWORK)", t, re.M)
-    checks = re.findall(r"^\W*CHECK:\W*(PASS|REWORK)", t, re.M)
-    items = len(STOP.findall(re.split(r"^#+\s*Check\b", t, flags=re.M | re.I)[0]))
-    walked = rows(t, "Functions")
-    if not said(t, "By"):
-        return False, "no 'By:' line. Whoever built it does not review it"
-    if not verdict:
-        return False, "no VERDICT line"
-    if len(walked) < functions:
-        return False, f"{len(walked)} of {functions} functions tried"
-    if said(t, "User says"):
-        return True, f"{items} item(s); the user decided about the rest: {said(t, 'User says')[:80]}"
-    if verdict[-1] == "PASS" and items:
-        return False, "says PASS and lists something that stops the page"
-    if verdict[-1] == "REWORK" and not items:
-        return False, "says REWORK and marks nothing as [BLOCK n] or [BUG]: then it is a PASS with ideas"
-    if verdict[-1] == "PASS":
-        return True, f"{len(walked)} functions tried, nothing in the way"
-    if not checks:
-        return False, f"{items} item(s) on the list. Fix them all, sd look again, then the reviewer marks each one gone or still there (## Check)"
-    last = re.split(r"^#+\s*Check\b.*$", t, flags=re.M | re.I)[-1]
-    if checks[-1] == "REWORK" or re.search(r"->\W*still there", last, re.I):
-        return False, "checked twice and still open. Show the user the item and the picture, and ask ('User says: ...' closes it)" if len(checks) > 1 else "something on the list is still there: fix it, one more check"
-    return True, f"{items} item(s) found, all gone"
+    hand = part(t, "By hand")
+    if not said(hand, "By"):
+        return False, "critique/todo.md, By hand: nobody walked through it yet (By: ...)"
+    done = [r for r in rows(t, "By hand") if len([c for c in r.split("|") if c.strip()]) >= 2] if "|" in hand else []
+    if len(done) < functions:
+        return False, f"By hand: {len(done)} of {functions} functions tried"
+    if unticked(root):
+        return False, f"By hand: {unticked(root)} item(s) not ticked. Fix them, or move them to Left open"
+    fixed = len(re.findall(r"^\s*[-*] \[x\] ", hand, re.M | re.I))
+    return True, f"{len(done)} functions tried by {said(hand, 'By')[:60]}, {fixed} thing(s) found and fixed"
+
+
+def begin(root: Path) -> None:
+    """A new check opens a new round of at most two final runs."""
+    with contextlib.suppress(OSError):
+        (root / "critique" / "final.json").unlink()
+
+
+def last_final(root: Path) -> dict:
+    f = root / "critique" / "final.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
+def save_final(root: Path, n: int, got: dict) -> None:
+    keep = [{k: i.get(k) for k in ("step", "rule", "where", "what", "route")} for i in got["fails"]]
+    d = {"n": n, "when": time.strftime("%Y-%m-%d %H:%M"), "source": source_hash(root), "open": keep, "homes": got["homes"], "away": got["away"]}
+    (root / "critique" / "final.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def looked_at(root: Path) -> str:
+    """The source the newest pictures were made from."""
+    f = root / "critique" / "record.json"
+    got = [r["source"] for r in json.loads(f.read_text(encoding="utf-8")).values() if r["what"] == "look"] if f.is_file() else []
+    return got[-1] if got else ""
 
 
 def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     out: list[tuple[bool, str, str]] = []
-    now = source_hash(root)
-    plan = next((root / n for n in ("design.md", "design-brief.md") if (root / n).is_file()), None)
-    b = plan.read_text(encoding="utf-8", errors="replace") if plan else ""
-    empty = [x for x in ("They come to", "Style", "Colours", "Functions agreed") if not said(b, x)]
-    out.append((bool(b) and not empty, "Said by the customer", "design.md is missing (sd new <dir> writes the form)" if not b else "not in design.md: " + ", ".join(empty) + ". Ask the customer, do not fill it in yourself" if empty else f"style: {said(b, 'Style')[:70]}"))
-    mine = [x for x in ("Style", "Colours", "Functions agreed") if said(b, x) and not re.search(r"\((said|asked)\b[^)]*\)", said(b, x), re.I)]
+    b = plan_text(root)
+    empty = [x for x in ("They come to", "Tone", "Colours", "Functions agreed") if not said(b, x)]
+    out.append((bool(b) and not empty, "Decided and written down", "design.md is missing (sd new <dir> writes the form)" if not b else "not in design.md: " + ", ".join(empty) + ". From the owner's words, or asked at the start" if empty else f"tone: {said(b, 'Tone')[:70]}"))
+    mine = [x for x in ("Tone", "Colours", "Functions agreed") if said(b, x) and not re.search(r"\((said|asked|from|advised)\b[^)]*\)", said(b, x), re.I)]
     if b and not empty:
-        out.append((not mine, "Nothing chosen for them", "each one is the customer's own word" if not mine else ", ".join(mine) + ": add (said: ...) or (asked: ...), with the customer's words"))
+        out.append((not mine, "Rests on the owner's wish", "each one says what it rests on" if not mine else ", ".join(mine) + ": add (said: ...), (asked: ...), (from: ...) or (advised: ...)"))
     wanted = rows(b, "Functions$")
-    out.append((len(wanted) >= 3, "Every function named", f"{len(wanted)} in design.md, ## Functions" + ("" if len(wanted) >= 3 else ": who, does what, where, ends with, when it goes wrong")))
-    ok, why = review(root, len(wanted))
-    out.append((ok, "Seen by someone else", why))
-    look = root / "critique" / "look" / "look.json"
-    since = json.loads(look.read_text(encoding="utf-8")).get("since", 0) if look.is_file() else 0
-    if ok:
-        judged = (root / "critique" / "review.md").stat().st_mtime
-        out.append((0 < since <= judged + 1, "What was seen is what is there", "no pictures: sd look <url> --routes ..." if not since else "the page looks as it did" if since <= judged + 1 else "it looks different now: let the same reviewer see critique/look and write it down under ## Check"))
-
-    rec = root / "critique" / "record.json"
-    d = json.loads(rec.read_text(encoding="utf-8")) if rec.is_file() else {}
-    for key, name, cmd in (("probe", "Everything pressed", "sd probe <url> --routes ..."), ("verify", "Engineering", "sd verify <dir> <url> --routes ...")):
-        rs2 = [r for r in d.values() if r["what"] == key]
-        bad2 = [r for r in rs2 if not r["ok"] or r["source"] != now]
-        if not rs2:
-            out.append((False, name, f"never run: {cmd}"))
-        elif bad2:
-            r = bad2[0]
-            out.append((False, name, f"{', '.join(r['routes'])}: " + (f"failed on {r['when']}" if not r["ok"] else f"the source changed since {r['when']}, run it again")))
-        else:
-            out.append((True, name, "clean for " + ", ".join(sorted({x for r in rs2 for x in r["routes"]}))))
-    probes = [r for r in d.values() if r["what"] == "probe"]
+    out.append((bool(wanted), "Every function named", f"{len(wanted)} in design.md, ## Functions" + ("" if wanted else ": who, does what, where, ends with, when it goes wrong")))
+    out.append((*walked(root, len(wanted))[:1], "Walked through, list worked off", walked(root, len(wanted))[1]))
+    d = last_final(root)
+    if not d:
+        return [*out, (False, "Final check", "never run: sd final <dir> <url> --routes ...")]
+    left, changed = d["open"], d["source"] != source_hash(root)
+    if d["n"] >= 2:
+        out.append((True, "Final check", "clean the second time" if not left else f"CLOSED WITH {len(left)} LEFT OPEN, name them in the report: " + "; ".join(f"{i['rule']} {i['where']}" for i in left[:6])))
+        if changed:
+            out.append((True, "Changed after the last check", "say in the report that this change was not checked again"))
+    else:
+        out.append((not left and not changed, "Final check", f"{len(left)} thing(s) in critique/todo.md: fix them in one go, then sd final once more" if left else "the source changed since then: sd final once more" if changed else "clean"))
     for home, name in (("safari", "Opened in Safari's engine"), ("app", "Opened inside an app (WebView)")):
         if home in without:
             out.append((True, name, "NOT TESTED, left out on purpose. Say so in the report"))
-        elif probes:
-            miss = [", ".join(r["routes"]) for r in probes if home not in (r.get("homes") or [])]
-            out.append((not miss, name, "yes" if not miss else f"not for {'; '.join(miss)}: " + ("sd setup (once per computer), then sd final. If it cannot be installed here: --without safari" if home == "safari" else "sd final does that")))
+        else:
+            there = home in d["homes"]
+            out.append((there, name, "yes" if there else d["away"].get(home, "not opened") + (". sd setup (once per computer), then sd final. If it cannot be installed here: --without safari" if home == "safari" else "")))
     return out
 
 
@@ -294,55 +346,51 @@ def run_self_test() -> None:
         (root / "src" / "a.css").write_text("a{}", encoding="utf-8")
         assert sum(1 for ok, *_ in check(root) if ok) == 0
         table = lambda n: "| a | b |\n|---|---|\n" + "".join(f"| row {i} | ok |\n" for i in range(n))  # noqa: E731
-        form = "They come to: want it\nStyle: {}\nColours: blue (asked: the blue of our sign)\n**Functions agreed:** all four (said: do them)\n## Functions\n" + table(4)
-        (root / "design.md").write_text(form.format("<in the customer's words>"), encoding="utf-8")
+        form = "They come to: want it\nTone: {}\nColours: blue (asked: the blue of our sign)\n**Functions agreed:** all four (said: do them)\n## Functions\n" + table(4)
+        (root / "design.md").write_text(form.format("<in the owner's words>"), encoding="utf-8")
 
         def missing() -> list[str]:
             return [n for ok, n, _ in check(root) if not ok]
 
-        def write(text: str, n: int = 4, by: str = "a session that built nothing") -> None:
-            (root / "critique").mkdir(exist_ok=True)
-            (root / "critique" / "review.md").write_text(f"By: {by}\n## Functions\n{table(n)}\n{text}", encoding="utf-8")
+        def finish(n: int, left: list = (), homes: tuple = ("chrome", "safari", "app")) -> None:
+            save_final(root, n, {"fails": [{"step": "probe", "rule": r, "where": "/", "what": "x", "route": "/"} for r in left], "homes": list(homes), "away": {}})
 
-        def looked(since: float) -> None:
-            (root / "critique" / "look").mkdir(parents=True, exist_ok=True)
-            (root / "critique" / "look" / "look.json").write_text(json.dumps({"since": since}), encoding="utf-8")
-
-        looked(time.time() - 60)
-        write("VERDICT: PASS\n- [IDEA] calmer footer")
-        for k in ("probe", "verify"):
-            record(root, k, True, "/", homes=["chrome", "safari", "app"])
-        assert missing() == ["Said by the customer"], check(root)
+        assert write_todo(root, [{"rule": "too-wide", "where": w, "what": "9px"} for w in ("/ phone", "/admin phone")] + [{"rule": "cut-off", "where": "/", "what": "Anna"}], []) == 2  # one cause, one line
+        t = todo_path(root).read_text(encoding="utf-8")
+        assert "/ phone, /admin phone" in t and t.count("| row ") == 4 and unticked(root) == 0, t
         (root / "design.md").write_text(form.format("calm and white (said: calm, white)"), encoding="utf-8")
+        finish(1)
+        assert missing() == ["Walked through, list worked off"], check(root)
+        t = t.replace('<who walked through it; "myself" is fine>', "myself")
+        todo_path(root).write_text(t, encoding="utf-8")
+        assert "0 of 4" in str(check(root))
+        t = re.sub(r"(\| row \d[^|]*)\| \| \|", r"\1| fine | says why |", t)
+        todo_path(root).write_text(t.replace("## Left open", "- [ ] total is wrong\n## Left open"), encoding="utf-8")
+        assert unticked(root) == 1 and missing() == ["Walked through, list worked off"], check(root)
+        todo_path(root).write_text(t.replace("## Left open", "- [x] total is wrong\n## Left open"), encoding="utf-8")
+        assert not missing() and "1 thing(s) found and fixed" in str(check(root)), check(root)
+        write_todo(root, [], [])  # the part by hand survives
+        assert not missing() and "- [x] total is wrong" in todo_path(root).read_text(encoding="utf-8")
+        for how, gone in (("<in the owner's words>", "Decided and written down"), ("something elegant", "Rests on the owner's wish")):
+            (root / "design.md").write_text(form.format(how), encoding="utf-8")
+            assert missing() == [gone], check(root)
+        (root / "design.md").write_text(form.format("calm (advised: calm, no answer)").replace("They come to: want it", "They come to:\n- want it"), encoding="utf-8")
         assert not missing(), check(root)
-        (root / "design.md").write_text(form.format("something elegant"), encoding="utf-8")
-        assert missing() == ["Nothing chosen for them"], check(root)
-        (root / "design.md").write_text(form.format("calm and white (said: calm, white)"), encoding="utf-8")
-        for bad in (("VERDICT: PASS", 3), ("VERDICT: PASS\n- [BLOCK 6] not shown", 4), ("VERDICT: REWORK\n- [IDEA] x", 4), ("VERDICT: REWORK\n- [BUG] total is wrong", 4),
-                    ("VERDICT: REWORK\n- [BUG] total is wrong\n## Check\n- total -> still there\nCHECK: PASS", 4)):
-            write(*bad)
-            assert missing() == ["Seen by someone else"], (bad, check(root))
-        write("VERDICT: PASS", 4, "")
-        assert missing() == ["Seen by someone else"], check(root)
-        twice = "VERDICT: REWORK\n- [BUG] total is wrong\n## Check\n- total -> still there\nCHECK: REWORK\n## Check 2\n- total -> still there\nCHECK: REWORK\n"
-        write(twice)
-        assert "ask" in str(check(root))
-        write(twice + "User says: leave it")
-        assert not missing(), check(root)
-        write("VERDICT: REWORK\n- [BUG] total is wrong\n- [BLOCK 3] small\n## Check\n- total -> gone\n- small -> gone\nCHECK: PASS")
-        assert not missing() and "2 item(s) found, all gone" in str(check(root)), check(root)
-        looked(time.time() + 60)
-        assert missing() == ["What was seen is what is there"], check(root)
-        looked(time.time() - 60)
-        record(root, "probe", True, "/", homes=["chrome", "app"])
+        finish(1, ["too-wide"])
+        assert missing() == ["Final check"], check(root)
+        finish(2, ["too-wide"])  # the second time closes it, whatever is left
+        assert not missing() and "1 LEFT OPEN" in str(check(root)), check(root)
+        finish(1, homes=("chrome", "app"))
         assert missing() == ["Opened in Safari's engine"] and all(ok for ok, *_ in check(root, ("safari",))), check(root)
-        record(root, "probe", True, "/", homes=["chrome", "safari", "app"])
-        record(root, "probe", False, "/admin", homes=["chrome", "safari", "app"])
-        assert missing() == ["Everything pressed"], check(root)
-        record(root, "probe", True, "/,/admin", homes=["chrome", "safari", "app"])
-        assert not missing() and minutes(root, True) == 0 and own_code(root)[0] == 1, check(root)
+        finish(1)
+        assert minutes(root, True) == 0 and own_code(root)[0] == 1
         (root / "src" / "a.css").write_text("a{color:red}", encoding="utf-8")
-        assert missing() == ["Everything pressed", "Engineering"], missing()
+        assert missing() == ["Final check"], missing()
+        finish(2)
+        (root / "src" / "a.css").write_text("a{color:blue}", encoding="utf-8")
+        assert not missing() and "not checked again" in str(check(root)), check(root)
+        begin(root)
+        assert not last_final(root)
         assert len(archive(root)) == 2 and (root / "before" / "1" / "design.md").is_file()  # a renew starts from nothing
         assert not any(ok for ok, *_ in check(root)) and archive(root) == [] and (root / "src" / "a.css").is_file()
         assert "Saved as number 1" in add_lesson("Can someone who lost the network still finish the order?", "market stall")
@@ -356,7 +404,7 @@ def run_self_test() -> None:
                 pass
         assert len(lessons()) == 1
     HOME = keep
-    print("SELF-TEST PASSED: evidence.py (gate needs the customer's word, one review, a closed list and proof made from this very source; lessons stay general).")
+    print("SELF-TEST PASSED: evidence.py (gate needs the owner's word, one list worked off, and at most two final runs; lessons stay general).")
 
 
 def main() -> int:

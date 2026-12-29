@@ -1,13 +1,12 @@
-# Super-Designer v0.1.1 adapter for Google Gemini & Antigravity (`GEMINI.md`)
+# Super-Designer v0.2.0 adapter for Google Gemini & Antigravity (`GEMINI.md`)
 
-For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.gemini/config/skills/super-designer/SKILL.md`) and follow its "The way of working":
+For every UI, frontend, dashboard or web app task, load `super-designer` (`~/.gemini/config/skills/super-designer/SKILL.md`) and follow its "The way of working":
 
 1. `sd new <dir>`: the ready parts and the form for `design.md`. An existing project keeps its stack.
-2. **Do not choose for the customer.** Style, colours and functions are what they said. Not said? Ask, everything in one message, and wait. Missing functions are proposals; build only what they accept.
-3. **One screen first**, wide and on a phone. Go on after the customer's yes.
-4. **Build from parts.** Never the same HTML twice, nothing drawn by Windows or the browser, looks only from tokens.
-5. **Rules of the page:** everything in line; nothing spills; long data ends in three dots and shows itself whole on hover or tap; small buttons, never on two lines; many functions go into one drop-down list, the main ones stay out.
-6. `sd look <url> --routes ...` and open the pictures; `sd probe <url> --routes ...`. Fix causes, then look again, also at every other place that uses the same part. Repeat until the list is empty.
-7. **One review** by a new session or agent that built nothing (`/super-designer-critique`), then `sd final <dir> <url> --routes ...`. Never say "done" before it says "This may be called finished"; otherwise name what is missing and what was not tested.
+2. **What the owner said is done exactly so.** The tone follows from what they want to achieve. Ask only what is unclear, in one message, before any work; never again after that. No answer: take your own recommendation and write it down. Missing functions are proposals, built only after a yes.
+3. First screen with depth and pictures, then **every page to the end**, from parts, without checking in between.
+4. **Rules of the page:** everything in line; nothing spills; a full screen gets filled; long data ends in three dots and shows itself whole on hover or tap; small buttons, never on two lines; many functions go into one drop-down list; nothing drawn by Windows.
+5. `sd check <dir> <url> --routes ...` once, then its pictures and every function by hand. All faults go into `critique/todo.md`.
+6. Fix the whole list in one go, then `sd final`, twice at most. What is left goes into the report, with what was not tested.
 
-Keep the chat short: no plans, files or progress printed; a report of 15 lines. Every check opens a browser on someone's computer: never start a second `sd` while one says `[waiting]`.
+One agent does all of it; no sub agents unless the owner asks. Keep the chat short, the report within 15 lines.
