@@ -6,9 +6,9 @@
   sd lesson add "<question for next time>" --from "<project: what went wrong>"
   sd lesson list | sd lesson drop <number>
 
-gate reads files, it does not take anyone's word: what was decided (design.md), what someone who built
-none of it found (critique/review.md), and the records that `sd probe`, `sd verify` and `sd fingerprint`
-leave behind. A record counts only while the source is the one it was made from.
+gate reads files, it does not take anyone's word: what the customer said (design.md), what someone who built
+none of it found (critique/review.md), and the records that `sd probe` and `sd verify` leave
+behind. A record counts only while the source is the one it was made from.
 
 lesson keeps ~/.super-designer/lessons.md on this computer. A lesson is a question about a kind of
 mistake, never the mistake itself, so that it still helps on a page about something else."""
@@ -163,9 +163,12 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
     now = source_hash(root)
     plan = next((root / n for n in ("design.md", "design-brief.md") if (root / n).is_file()), None)
     b = plan.read_text(encoding="utf-8", errors="replace") if plan else ""
-    empty = [x for x in ("They come to", "Made of", "Remembered", "Moves") if not said(b, x)]
-    out.append((bool(b) and not empty, "Decided before building", "design.md is missing (sd new <dir> writes the form)" if not b else "design.md says nothing about: " + ", ".join(empty) if empty else f"made of {said(b, 'Made of')[:70]}"))
-    wanted = rows(b, "Functions")
+    empty = [x for x in ("They come to", "Style", "Colours", "Functions agreed") if not said(b, x)]
+    out.append((bool(b) and not empty, "Said by the customer", "design.md is missing (sd new <dir> writes the form)" if not b else "not in design.md: " + ", ".join(empty) + ". Ask the customer, do not fill it in yourself" if empty else f"style: {said(b, 'Style')[:70]}"))
+    mine = [x for x in ("Style", "Colours", "Functions agreed") if said(b, x) and not re.search(r"\((said|asked)\b[^)]*\)", said(b, x), re.I)]
+    if b and not empty:
+        out.append((not mine, "Nothing chosen for them", "each one is the customer's own word" if not mine else ", ".join(mine) + ": add (said: ...) or (asked: ...), with the customer's words"))
+    wanted = rows(b, "Functions$")
     out.append((len(wanted) >= 3, "Every function named", f"{len(wanted)} in design.md, ## Functions" + ("" if len(wanted) >= 3 else ": who, does what, where, ends with, when it goes wrong")))
     ok, why = review(root, len(wanted))
     out.append((ok, "Seen by someone else", why))
@@ -177,7 +180,7 @@ def check(root: Path, without: tuple = ()) -> list[tuple[bool, str, str]]:
 
     rec = root / "critique" / "record.json"
     d = json.loads(rec.read_text(encoding="utf-8")) if rec.is_file() else {}
-    for key, name, cmd in (("probe", "Everything pressed", "sd probe <url> --routes ..."), ("verify", "Engineering", "sd verify <dir> <url> --routes ..."), ("fingerprint", "Not a repeat", "sd fingerprint check <url>")):
+    for key, name, cmd in (("probe", "Everything pressed", "sd probe <url> --routes ..."), ("verify", "Engineering", "sd verify <dir> <url> --routes ...")):
         rs2 = [r for r in d.values() if r["what"] == key]
         bad2 = [r for r in rs2 if not r["ok"] or r["source"] != now]
         if not rs2:
@@ -212,7 +215,7 @@ def archive(root: Path) -> list[str]:
     return [f"before/{n}/{f.name}" for f in found]
 
 
-PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^(lineup.*|others|[123]-(first|pages|moves))\.(png|jpg)$")
+PICTURE = re.compile(r"-(first|full|masked|motion|safari|use(-\d+)?(-full)?)\.(png|jpg)$|^(lineup.*|others|[1234]-(first|pages|moves|sizes))\.(png|jpg)$")
 
 
 def old_pictures(folder: Path) -> list[Path]:
@@ -291,8 +294,8 @@ def run_self_test() -> None:
         (root / "src" / "a.css").write_text("a{}", encoding="utf-8")
         assert sum(1 for ok, *_ in check(root) if ok) == 0
         table = lambda n: "| a | b |\n|---|---|\n" + "".join(f"| row {i} | ok |\n" for i in range(n))  # noqa: E731
-        form = "They come to: want it\nMade of: {}\nRemembered: the wind\n**Moves:** the kite\n## Functions\n" + table(4)
-        (root / "design.md").write_text(form.format("<the one material>"), encoding="utf-8")
+        form = "They come to: want it\nStyle: {}\nColours: blue (asked: the blue of our sign)\n**Functions agreed:** all four (said: do them)\n## Functions\n" + table(4)
+        (root / "design.md").write_text(form.format("<in the customer's words>"), encoding="utf-8")
 
         def missing() -> list[str]:
             return [n for ok, n, _ in check(root) if not ok]
@@ -307,11 +310,14 @@ def run_self_test() -> None:
 
         looked(time.time() - 60)
         write("VERDICT: PASS\n- [IDEA] calmer footer")
-        for k in ("probe", "verify", "fingerprint"):
+        for k in ("probe", "verify"):
             record(root, k, True, "/", homes=["chrome", "safari", "app"])
-        assert missing() == ["Decided before building"], check(root)
-        (root / "design.md").write_text(form.format("wind and paper"), encoding="utf-8")
+        assert missing() == ["Said by the customer"], check(root)
+        (root / "design.md").write_text(form.format("calm and white (said: calm, white)"), encoding="utf-8")
         assert not missing(), check(root)
+        (root / "design.md").write_text(form.format("something elegant"), encoding="utf-8")
+        assert missing() == ["Nothing chosen for them"], check(root)
+        (root / "design.md").write_text(form.format("calm and white (said: calm, white)"), encoding="utf-8")
         for bad in (("VERDICT: PASS", 3), ("VERDICT: PASS\n- [BLOCK 6] not shown", 4), ("VERDICT: REWORK\n- [IDEA] x", 4), ("VERDICT: REWORK\n- [BUG] total is wrong", 4),
                     ("VERDICT: REWORK\n- [BUG] total is wrong\n## Check\n- total -> still there\nCHECK: PASS", 4)):
             write(*bad)
@@ -336,7 +342,7 @@ def run_self_test() -> None:
         record(root, "probe", True, "/,/admin", homes=["chrome", "safari", "app"])
         assert not missing() and minutes(root, True) == 0 and own_code(root)[0] == 1, check(root)
         (root / "src" / "a.css").write_text("a{color:red}", encoding="utf-8")
-        assert missing() == ["Everything pressed", "Engineering", "Not a repeat"], missing()
+        assert missing() == ["Everything pressed", "Engineering"], missing()
         assert len(archive(root)) == 2 and (root / "before" / "1" / "design.md").is_file()  # a renew starts from nothing
         assert not any(ok for ok, *_ in check(root)) and archive(root) == [] and (root / "src" / "a.css").is_file()
         assert "Saved as number 1" in add_lesson("Can someone who lost the network still finish the order?", "market stall")
@@ -350,7 +356,7 @@ def run_self_test() -> None:
                 pass
         assert len(lessons()) == 1
     HOME = keep
-    print("SELF-TEST PASSED: evidence.py (gate needs a decision, one review, a closed list and proof made from this very source; lessons stay general).")
+    print("SELF-TEST PASSED: evidence.py (gate needs the customer's word, one review, a closed list and proof made from this very source; lessons stay general).")
 
 
 def main() -> int:

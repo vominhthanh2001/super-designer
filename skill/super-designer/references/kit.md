@@ -1,6 +1,32 @@
 # The kit
 
-`kit/kit.js` (one plain script, everything on `kit`) and `kit/kit.css` (lowest layer, no look; any rule of yours wins). Tested in Chrome and in Safari's engine. Do not edit or read them; this page is all you need.
+`kit/kit.js` (one plain script, everything on `kit`) and `kit/kit.css` (lowest layer; any rule of yours wins). They bring the parts every product needs, without a look: that comes from the tokens you set. Do not edit or read them; this page is all you need.
+
+## Give it the agreed look, once
+```css
+/* style.css: values from design.md, nothing here is a suggestion */
+:root { --ink: ...; --ground: ...; --accent: ...; --on-accent: ...; --line: ...; --soft: ...; --radius: ...; }
+```
+Also there: `--tick` (size of check boxes), `--page` and `--side` (width of the content, distance to the window), `--control` (height of buttons and fields), `--gap`, `--cut` (how long a table value may get). Every part below follows. A filled button is a class of yours (`.main { background: var(--accent); color: var(--on-accent) }`), written once.
+
+## Parts that need no extra HTML
+| Write | You get |
+|---|---|
+| `<label><input type="checkbox"> Nhớ tôi</label>`, `type="radio"`, `type="range"` | own tick, round choice, slider. `role="switch"` on a checkbox makes a switch |
+| `<select>`, `<input type="date">` | own list and calendar, by mouse, finger and keyboard. Values, forms and `change` as always. `data-system` gives one back to the phone or computer |
+| any scrolling box | own thin scroll bar |
+| `<div data-tools data-more="Chức năng">` with buttons in it | one line, always. `data-main` on those that stay in sight; when the row is too short, all others go into one list with that name. `data-danger` comes last, behind a line. `data-tools="list"`: always the list (table rows) |
+| `<table data-cut>`, or `data-cut` on any text | one line and three dots; the whole text on hover, focus or tap. `data-whole` on cells that are never cut (money, dates, status, buttons). `data-cut="2"`: two lines first |
+| `data-frame` on the one box inside each section (header, first screen and footer too) | the same width and the same distance to both sides everywhere. The section itself carries ground and picture; look, padding and inner layout go on a box **inside** the frame |
+| `<header><div data-frame><div data-row>` logo, `<nav data-tools data-more="Menu">` with links, `<button>` `</div></div></header>` | a header that measures itself: the links go into one list the moment they no longer fit, at whatever width that is. No media query for it |
+| `<button>` | small, words on one line, a larger reach for fingers |
+
+```html
+<div data-tools data-more="Chức năng"><button data-main data-do="run">Chạy</button><button data-main data-do="stop">Dừng</button><button data-do="copy">Nhân bản</button><button data-do="export">Xuất Excel</button><button data-danger data-do="drop">Xóa</button></div>
+```
+The buttons in the list are the same ones: `data-do` and `data-open` go on working. A button's own `::after` is taken by its reach; draw with `::before`.
+
+## Data, forms, messages
 
 ```html
 <ul id="list"></ul>
@@ -38,16 +64,13 @@ kit.act({
 
 **With React, Vue or Svelte:** keep the stack; `kit.css`, the formats, `canvas`, `say` and `ask` work beside it, and a store subscribes with `useSyncExternalStore(shop.on, () => shop.state)`.
 
-## What the browser already has, and where it trips
-| Instead of | Use | Watch |
-|---|---|---|
-| list box | `<select>`, or radio buttons for up to 6 | on phones the system picker opens, which is what people know |
-| date picker | `<input type=date>`; radio buttons for the next few days | iPhones ignore `min`/`max`; the kit checks them. It shows the browser's order of day and month: repeat the chosen day in words with `kit.date` |
-| menu, tooltip | `popover` | older iPhones do not close it on a tap outside: add a close button |
-| scroll effects | `animation-timeline: view()` inside `@supports` | not everywhere: the page is complete without it |
-| sideways swiping | `scroll-snap-type` | show the edge of the next one |
-| charts | CSS bars, inline SVG | words in HTML beside it, or they shrink on a phone |
-| sticky header | `position: sticky`, set `--bar` to its height | dies inside `overflow: hidden`; use `clip` |
-| glass | a solid or half-clear ground | `backdrop-filter` over a scroller stutters |
+**With Rust front ends (Leptos, Dioxus, Yew):** `kit.css` works as it is, and so do `data-tools`, `data-cut`, `<select>` and dates, because `kit.js` watches the page; load it once in `index.html`.
 
-If one of these *is* the thing people should remember, build your own. That is what the saved code is for.
+## Where the browser trips
+| | |
+|---|---|
+| sticky header | `position: sticky`, set `--bar` to its height. Dies inside `overflow: hidden`; use `clip` |
+| sideways swiping | `scroll-snap-type`, and show the edge of the next one |
+| charts | CSS bars or inline SVG, words in HTML beside it, or they shrink on a phone |
+| scroll effects | `animation-timeline: view()` inside `@supports`; the page is complete without it |
+| `position: fixed` | breaks inside anything with a `transform` |

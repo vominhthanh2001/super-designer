@@ -1,12 +1,12 @@
 /* Super-Designer kit: what every product needs and nobody should write twice.
-   No look, no dependencies, no build step. A plain script, so it runs from any server, a double click
+   No look of its own, no dependencies, no build step. A plain script, so it runs from any server, a double click
    or an app's WebView:  <script src="kit.js"></script>  before your own script. All of it is on `kit`. */
 (() => {
   'use strict';
   const kit = (window.kit = {}), doc = document, root = doc.documentElement;
   const all = (q, el = doc) => (typeof q === 'string' ? [...el.querySelectorAll(q)] : q instanceof Element ? [q] : [...q]);
   const LOCALE = !root.lang || root.lang.startsWith('vi') ? 'vi-VN' : root.lang;
-  const words = Object.assign({ yes: 'Đồng ý', no: 'Thôi', undo: 'Hoàn tác', need: 'Mục này cần điền', wrong: 'Chưa đúng, xem lại giúp', phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0', email: 'Email chưa đúng, ví dụ ten@gmail.com', min: 'Ít nhất là ', max: 'Nhiều nhất là ', from: 'Sớm nhất là ', till: 'Muộn nhất là ' }, LOCALE === 'vi-VN' ? {} : { yes: 'Yes', no: 'Cancel', undo: 'Undo', need: 'Please fill this in', wrong: 'Please check this', phone: 'Please check the phone number', email: 'Please check the email address', min: 'At least ', max: 'At most ', from: 'From ', till: 'Until ' });
+  const words = Object.assign({ yes: 'Đồng ý', no: 'Thôi', undo: 'Hoàn tác', need: 'Mục này cần điền', wrong: 'Chưa đúng, xem lại giúp', phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0', email: 'Email chưa đúng, ví dụ ten@gmail.com', min: 'Ít nhất là ', max: 'Nhiều nhất là ', from: 'Sớm nhất là ', till: 'Muộn nhất là ', more: 'Chức năng', back: 'Tháng trước', next: 'Tháng sau' }, LOCALE === 'vi-VN' ? {} : { yes: 'Yes', no: 'Cancel', undo: 'Undo', need: 'Please fill this in', wrong: 'Please check this', phone: 'Please check the phone number', email: 'Please check the email address', min: 'At least ', max: 'At most ', from: 'From ', till: 'Until ', more: 'Actions', back: 'Previous month', next: 'Next month' });
   let stale = () => {}; // an offered undo goes away when something newer happens
   kit.words = words; // change any of them to the product's own voice
 
@@ -178,6 +178,117 @@
     rest(undo ? 8000 : 4500);
   };
   addEventListener('DOMContentLoaded', () => doc.body.append(bar)); // a screen reader only follows a line that was already there
+
+  // ---- One floating panel for every list, calendar and whole text; it keeps inside the window and closes by itself
+  let panel = null;
+  const shut = (focus) => { if (!panel) return; const { box, from } = panel; panel = null; box.remove(); if (from.matches('button,select,input')) from.setAttribute('aria-expanded', 'false'); if (focus) from.focus({ preventScroll: true }); };
+  const place = () => {
+    const { box, from, wide } = panel, r = from.getBoundingClientRect(), W = root.clientWidth, H = innerHeight, below = H - r.bottom - 12, above = r.top - 12;
+    if (wide) box.style.minWidth = `${Math.min(r.width, W - 16)}px`;
+    box.style.maxHeight = 'none';
+    const h = box.offsetHeight, up = h > below && above > below;
+    box.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
+    box.style.left = `${Math.max(8, Math.min(r.left, W - box.offsetWidth - 8))}px`;
+    box.style.top = `${up ? Math.max(8, r.top - 4 - Math.min(h, above)) : r.bottom + 4}px`;
+  };
+  const pop = (from, box, wide) => {
+    shut();
+    box.classList.add('kit-pop'); box.id = 'kit-pop';
+    (from.closest('dialog[open]') || doc.body).append(box);
+    if (box.showPopover) { box.popover = 'manual'; box.showPopover(); }
+    panel = { box, from, wide }; place();
+    if (from.matches('button,select,input')) { from.setAttribute('aria-expanded', 'true'); from.setAttribute('aria-controls', 'kit-pop'); }
+    return box;
+  };
+  const box = (role, html = '') => { const b = doc.createElement('div'); if (role) b.setAttribute('role', role); b.innerHTML = put(html); return b; };
+  const tell = (f) => ['input', 'change'].forEach((t) => f.dispatchEvent(new Event(t, { bubbles: true })));
+  ['pointerdown', 'touchstart'].forEach((t) => doc.addEventListener(t, (e) => { if (panel && !panel.box.contains(e.target) && !panel.from.contains(e.target)) shut(); }, { capture: true, passive: true }));
+  addEventListener('scroll', (e) => { if (panel && !panel.box.contains(e.target)) { const r = panel.from.getBoundingClientRect(); r.bottom < 0 || r.top > innerHeight || panel.tip ? shut() : place(); } }, { capture: true, passive: true });
+  addEventListener('resize', () => shut());
+
+  // <select>: the real element keeps the value, only the list that opens is ours
+  const list = (f) => {
+    const b = box('listbox', [...f.options].map((o, i) => o.hidden ? '' : kit.html`<button type="button" role="option" data-i="${i}" aria-selected="${String(i === f.selectedIndex)}" ${o.disabled ? new Safe('disabled') : ''}>${o.label || '\u00a0'}</button>`));
+    b.onclick = (e) => { const o = e.target.closest('[data-i]'); if (!o) return; const was = f.selectedIndex; f.selectedIndex = +o.dataset.i; shut(true); if (was !== f.selectedIndex) tell(f); };
+    pop(f, b, true);
+    (b.querySelector('[aria-selected=true]') || b.querySelector('button'))?.focus();
+  };
+  // <input type=date>: typing still works, the calendar is ours and knows min and max
+  const month = (f, at = f.value || (f.min > kit.day() ? f.min : kit.day())) => {
+    const d = toDate(at), y = d.getFullYear(), m = d.getMonth(), first = kit.iso(new Date(y, m, 1)), lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    const b = box('dialog', kit.html`<div class="kit-month"><button type="button" data-go="-1" aria-label="${words.back}">‹</button><strong>${fmt({ month: 'long', year: 'numeric' }).format(d)}</strong><button type="button" data-go="1" aria-label="${words.next}">›</button></div>
+      <div class="kit-days">${[...Array(7)].map((_, i) => kit.html`<span>${fmt({ weekday: 'narrow' }).format(new Date(2024, 0, 1 + i))}</span>`)}${[...Array(lead)].map(() => kit.html`<i></i>`)}${[...Array(n)].map((_, i) => { const k = kit.day(i, first); return kit.html`<button type="button" data-day="${k}" aria-label="${kit.date(k)}" aria-selected="${String(k === f.value)}" ${(f.min && k < f.min) || (f.max && k > f.max) ? new Safe('disabled') : ''}>${i + 1}</button>`; })}</div>`);
+    b.setAttribute('aria-label', fmt({ month: 'long', year: 'numeric' }).format(d));
+    b.onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.go) return month(f, kit.iso(new Date(y, m + +t.dataset.go, 1))); f.value = t.dataset.day; shut(true); tell(f); };
+    pop(f, b);
+    (b.querySelector(`[data-day="${at}"]:enabled`) || b.querySelector('[data-day]:enabled') || b.querySelector('[data-go]')).focus();
+  };
+  const ours = (f) => (f?.matches?.('select:not([multiple], [size], [data-system])') ? list : f?.matches?.('input[type=date]:not([data-system])') ? month : null);
+  const press = (e) => { const f = e.target, open = ours(f); if (!open || f.disabled || f.readOnly) return false; if (open === month && e.type === 'mousedown' && f.getBoundingClientRect().right - e.clientX > 34) return false; e.preventDefault(); panel?.from === f ? shut() : open(f); return true; };
+  doc.addEventListener('mousedown', (e) => { if (e.button === 0) press(e); });
+  let down = null; // a finger: only a tap opens it, not a scroll that began on it
+  doc.addEventListener('touchstart', (e) => { down = ours(e.target) && e.touches[0]; }, { passive: true });
+  doc.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; if (down && Math.hypot(t.clientX - down.clientX, t.clientY - down.clientY) < 10) press(e); down = null; }, { passive: false });
+  doc.addEventListener('keydown', (e) => {
+    const f = e.target;
+    if (panel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return shut(true); }
+    if (panel?.box.contains(f)) {
+      const all = [...panel.box.querySelectorAll('button:enabled')], days = f.dataset.day, i = all.indexOf(f);
+      const go = { ArrowDown: days ? 7 : 1, ArrowUp: days ? -7 : -1, ArrowRight: days ? 1 : 0, ArrowLeft: days ? -1 : 0 }[e.key];
+      if (go) { e.preventDefault(); all[Math.max(0, Math.min(all.length - 1, i + go))].focus(); }
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); all.at(e.key === 'Home' ? 0 : -1).focus(); }
+      else if (e.key === 'Tab') { if (!days && f.dataset.go === undefined) { e.preventDefault(); shut(true); } }
+      else if (e.key.length === 1 && e.key !== ' ' && !days) [...all.slice(i + 1), ...all.slice(0, i + 1)].find((b) => kit.plain(b.textContent).startsWith(kit.plain(e.key)))?.focus();
+      return;
+    }
+    const open = ours(f);
+    if (open && !f.disabled && (e.key === 'ArrowDown' && (open === list || e.altKey) || (open === list && /^(Enter| |ArrowUp)$/.test(e.key)))) { e.preventDefault(); open(f); }
+  }, true);
+
+  // <div data-tools>: main buttons (data-main) stay out; when the row is too short, all others go into one list
+  const lists = new WeakMap();
+  const fit = (bar) => {
+    const own = [...bar.children].filter((x) => !x.classList.contains('kit-more')), rest = own.filter((x) => x.dataset.main === undefined);
+    let more = bar.querySelector(':scope > .kit-more');
+    const set = (off) => { rest.forEach((x) => x.toggleAttribute('data-in-list', off)); if (more) more.hidden = !off; };
+    const wide = () => { const g = parseFloat(getComputedStyle(bar).columnGap) || 0; const v = own.filter((x) => x.offsetWidth); return v.reduce((a, x) => a + x.getBoundingClientRect().width + g, -g); };
+    if (!bar.clientWidth) return;
+    set(false);
+    const s = getComputedStyle(bar), room = bar.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (bar.dataset.tools !== 'list' && (rest.length < 2 || wide() <= room + 1)) return;
+    if (!more) {
+      more = Object.assign(doc.createElement('button'), { type: 'button', className: 'kit-more' });
+      more.setAttribute('aria-haspopup', 'menu');
+      if (rest[0].className) more.className += ' ' + rest[0].className;
+      bar.append(more);
+    }
+    const name = bar.dataset.more || words.more; if (more.textContent !== name) more.textContent = name;
+    set(true);
+  };
+  const inList = (bar) => [...bar.children].filter((x) => x.dataset.inList !== undefined);
+  doc.addEventListener('click', (e) => {
+    const m = e.target.closest?.('.kit-more');
+    if (!m) return;
+    if (panel?.from === m) return shut();
+    const of = inList(m.parentNode).sort((a, b) => (a.dataset.danger !== undefined) - (b.dataset.danger !== undefined));
+    const b = box('menu', of.map((x, i) => kit.html`<button type="button" role="menuitem" data-i="${i}" ${x.disabled ? new Safe('disabled') : ''} ${x.dataset.danger !== undefined ? new Safe('data-danger') : ''}>${x.getAttribute('aria-label') || x.textContent.trim()}</button>`));
+    b.onclick = (ev) => { const t = ev.target.closest('[data-i]'); if (!t) return; ev.stopPropagation(); shut(true); of[+t.dataset.i].click(); };
+    pop(m, b); b.querySelector('button:enabled')?.focus();
+  });
+  const wait = new Set(); let soon = 0;
+  const later = (bar) => { wait.add(bar); soon ||= requestAnimationFrame(() => { soon = 0; const l = [...wait]; wait.clear(); l.forEach((x) => x.isConnected && fit(x)); }); };
+  const eye = 'ResizeObserver' in window ? new ResizeObserver((l) => l.forEach((x) => later(x.target))) : null;
+  kit.tools = (el = doc) => all('[data-tools]', el instanceof Element ? el.parentNode || el : doc).forEach((bar) => { if (!lists.has(bar)) { lists.set(bar, 1); eye?.observe(bar); } later(bar); });
+  addEventListener('DOMContentLoaded', () => { kit.tools(); new MutationObserver((l) => { if (l.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !n.matches('.kit-pop,.kit-more')) || [...m.removedNodes].some((n) => n.nodeType === 1 && !n.matches('.kit-pop')))) kit.tools(); }).observe(doc.body, { childList: true, subtree: true }); });
+  doc.fonts?.ready.then(() => kit.tools());
+
+  // Whatever ends in three dots shows itself whole: hover, focus, or a tap
+  const cutOff = (t) => { for (let x = t?.closest?.('[data-cut], [data-cut] td, [data-cut] th'); x; x = null) if (x.tagName !== 'TABLE' && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2)) return x; return null; };
+  const show = (x) => { if (!x || panel?.from === x || (panel && !panel.tip)) return; const b = box('tooltip'); b.classList.add('kit-tip'); b.textContent = x.innerText || x.textContent; pop(x, b); panel.tip = true; };
+  doc.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const x = cutOff(e.target); if (x) show(x); else if (panel?.tip) shut(); });
+  doc.addEventListener('focusin', (e) => { const x = cutOff(e.target) || cutOff(e.target.querySelector?.('[data-cut]')); if (x && e.target.matches(':focus-visible')) show(x); else if (panel?.tip) shut(); });
+  doc.addEventListener('click', (e) => { if (e.target.closest?.('button,a,input,select,label,[data-do],[data-open]')) return; const x = cutOff(e.target); if (x) show(x); });
+  doc.documentElement.addEventListener('pointerleave', () => { if (panel?.tip) shut(); });
 
   // ---- Movement that stops when nobody sees it
   const calm = matchMedia('(prefers-reduced-motion: reduce)');

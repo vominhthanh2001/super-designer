@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.1.0 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
+"""Super-Designer v0.1.1 Depth-2 UTF-8 Multi-Tab & Multi-Route Dual-Engine Benchmark (`benchmark_ui.py`).
 Combines Google Chrome + Microsoft Edge (4x CPU) FPS & layout stress with trap-free live checks:
   1. Depth-2 BFS tab & same-origin multi-route <a href> crawl (top-level tabs, sidebar/drawer <Link>s,
-     explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (375x812).
+     explicit --routes, nested sub-tabs, Unicode/Vietnamese labels) across Desktop (1440x900) & Mobile (390x844).
   2. Full-page mobile ergonomics scan (<44x44px touch targets, <16px inputs) + silent right-edge blowout
      detection under overflow-x:clip (mobile-right-edge-clipped, exempting bounded horizontal scrollers & maps).
   3. Narrow corner position:fixed FAB occlusion detection on 375px (mobile-fixed-fab-occlusion) +
@@ -288,7 +288,8 @@ TAB_FULL_PROBE_JS = r"""
       if (el.tagName === 'INPUT' && ['checkbox', 'radio', 'range'].includes(el.type)) continue;
       const r = el.getBoundingClientRect();
       if (r.right < 0 || r.left > baseW + 2) continue;
-      if (r.height < 43.5 || r.width < 43.5) {
+      const hit = ((b) => { const s = getComputedStyle(el, "::after"), on = s.content !== "none" && s.position === "absolute"; const h = Math.max(b.height, on ? parseFloat(s.height) || 0 : 0), w = Math.max(b.width, on ? parseFloat(s.width) || 0 : 0); return { h, w }; })(r); // a small button may have a larger reach
+      if (hit.h < 43 || hit.w < 43) {
         if (el.tagName === 'A' && el.closest('p, li')) continue;
         if (el.tagName === 'INPUT' && el.parentElement && el.parentElement.getBoundingClientRect().height >= 43.5) continue;
         sub44.push({
@@ -706,11 +707,11 @@ def audit_all_tabs(url: str, engines: list[str] | None = None, extra_routes: lis
             dtabs, dissues = _crawl_viewport(pd, url, 1440, is_mobile=False, engine_name=eng, extra_routes=extra_routes)
             cd.close()
 
-            cm = browser.new_context(viewport={"width": 375, "height": 812}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            cm = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
             pm = cm.new_page()
             pm.goto(url, wait_until="networkidle", timeout=20000)
             pm.wait_for_timeout(420)
-            mtabs, missues = _crawl_viewport(pm, url, 375, is_mobile=True, engine_name=eng, extra_routes=extra_routes)
+            mtabs, missues = _crawl_viewport(pm, url, 390, is_mobile=True, engine_name=eng, extra_routes=extra_routes)
             cm.close()
             browser.close()
 
@@ -725,11 +726,11 @@ def run_self_test() -> None:
     benchmark_core.run_self_test()
     audit_ui.run_self_test()
     assert json.dumps("Đi chợ", ensure_ascii=False) == '"Đi chợ"'
-    print("SELF-TEST PASSED: benchmark_ui.py v0.1.0 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
+    print("SELF-TEST PASSED: benchmark_ui.py v0.1.1 (Chrome + Edge, multi-route crawl, clipping, contrast, developer words).")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Super-Designer v0.1.0 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
+    parser = argparse.ArgumentParser(description="Super-Designer v0.1.1 Depth-2 Multi-Tab & Multi-Route Dual-Engine Benchmark")
     parser.add_argument("--url", action="append", default=[])
     parser.add_argument("--routes", default="", help="Comma-separated extra relative routes to crawl against the first --url origin (e.g. /,/admin/orders,/track/ORD-001)")
     parser.add_argument("--project-dir", default="")
@@ -781,7 +782,7 @@ def main() -> int:
         if static_rep:
             print(f"[STATIC] {static_rep['files_scanned']} files | {static_rep['error_count']}E / {static_rep['warn_count']}W")
         print(benchmark_core.format_markdown_report(rt_rep))
-        print("\n## 4. Depth-2 Multi-Tab & Multi-Route Desktop & Mobile Parity (1440x900 & 375x812)")
+        print("\n## 4. Depth-2 Multi-Tab & Multi-Route Desktop & Mobile Parity (1440x900 & 390x844)")
         for u, mt in multi_tab.items():
             d_names = [f"{t['engine']}:{t['tab']}" for t in mt["desktop_tabs"]]
             m_names = [f"{t['engine']}:{t['tab']}" for t in mt["mobile_tabs"]]

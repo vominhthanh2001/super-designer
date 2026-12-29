@@ -1,21 +1,20 @@
 ---
 name: super-designer-renew
 description: >-
-  Redesign an existing web, desktop or mobile interface with Super-Designer v0.1.0: keep what the
-  client gave and what the product can do, put the old look away, make the page out of another
-  material in one pass. Use for /super-designer-renew or "sd renew".
+  Give an existing web, desktop or mobile interface a new look with Super-Designer v0.1.1: keep what the
+  customer gave and every function, ask for the new style, rebuild the look from reused parts.
+  Use for /super-designer-renew or "sd renew".
 ---
 
 # /super-designer-renew `<dir>`
 
-A renew makes another page out of the same product. If the structure stays and only defects go away, that is `/super-designer-fix`. New colours on the old structure are neither.
+A renew changes how the product looks and is arranged. If only faults go away, that is `/super-designer-fix`.
 
-1. Read `../super-designer/SKILL.md`. Several projects at once: `../super-designer/references/many-hands.md`.
-2. **Put the old look away.** For each area `sd fingerprint save <current-url> --name "<project> before"` (workplaces with `--workplace`). `sd look <current-url> --routes ... --out before/look`. Then `sd archive <dir>` and `sd new <dir>`: a project with its own stack keeps it and only gets the kit and the form.
-3. **Fixed or free.** From content and data, never from layout: *fixed* is what the client gave (name, mark, products, prices, promises) and every function with its rules; *free* is whatever an earlier build made up (slogans, codes, stamps, status words, sample customers). Free things leave unless the new direction asks for them.
-4. Write `design.md` from the subject. The old material is taken. Every old function goes into **Functions**: reachable, not necessarily on the first screen.
-5. **Start from an empty stylesheet.** Keep data, state and logic; delete the old CSS and layout components instead of editing them. An edited layout keeps its skeleton.
-6. The peak first, and `sd fingerprint check` on it alone. If it names "<project> before" or says USUAL PAGE, go back to step 4 now.
-7. Go on with `/super-designer-build` from its step 3.
+1. Read `../super-designer/SKILL.md`. `sd look <current-url> --routes ... --out before/look`, then `sd archive <dir>` and `sd new <dir>`: a project with its own stack keeps it.
+2. **Fixed or free.** *Fixed* is what the customer gave (name, mark, products, prices, promises) and every function with its rules. *Free* is the look and whatever an earlier build made up. Not sure which? Ask.
+3. **Ask in one message** (`asking.md`): what should stay, what bothers them today, the new style and colours, and the functions you miss.
+4. Every old function goes into **Functions**. None disappears without the customer's yes; it may move into a list.
+5. Keep data, state and logic. Write tokens and parts new and exchange the old ones; do not paint over the old style sheet.
+6. Go on with `/super-designer-build` from its step 3.
 
 **Output:** as in build, plus before and after side by side, and which functions moved.

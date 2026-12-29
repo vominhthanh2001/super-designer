@@ -30,6 +30,7 @@ import asyncio
 import ipaddress
 import json
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -41,15 +42,18 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
-VIEWS = {"desktop": (1440, 900), "phone": (375, 812)}
-WIDTHS = [320, 360, 768, 1024, 1760]
+DEVICES = json.loads((HERE.parent / "references" / "devices.json").read_text(encoding="utf-8"))  # what people hold today is data, not code
+VIEWS = {"desktop": tuple(DEVICES["main_desktop"]), "phone": tuple(DEVICES["main_phone"])}
+NARROW, WIDE = min(d["size"][0] for d in DEVICES["phones"]), DEVICES["wide"][0]
+STEP = 40  # px between two stops while the window is drawn from wide to narrow
 HOMES = ("chrome", "safari", "app")
 FOCUS_STEPS = 14
 OUTSIDE = re.compile(r"(?!https?:|javascript:|file:|blob:|data:)[a-z][a-z0-9+.-]*:", re.I)
 BUDGET_S = 240  # one run never keeps a computer busy for longer; what was not pressed is named
 LATER_DAYS = 3  # a date typed in by hand is right only on the day it was typed
-THUMB, READABLE = 44, 9.0
+THUMB, READABLE = 44, 9.0  # what a finger can hit and an eye can read: limits of people, not of taste
 LONG_NAME = "Nguyễn Thị Ánh Tuyết Đặng-Hoàng 0123456789 không có chỗ ngắt"
+LONG_DATA = "Công ty Trách nhiệm hữu hạn Thương mại Dịch vụ Nguyễn Thị Ánh Tuyết nguyenthianhtuyet.congtythuongmai0123456789@gmail.com"  # many words, then one that has no place to break
 
 INIT_JS = r"""(() => {
   const add = EventTarget.prototype.addEventListener;
@@ -98,7 +102,7 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
   S.texts = () => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, t = words(n.textContent), e = n.parentElement; if (!t || !e || e.closest('script,style,noscript,template,option') || !S.seen(e)) continue;
       const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1) continue; out.push({ t, e, r, n, px: parseFloat(cs(e).fontSize) * S.scale(e) }); } return out; };
   S.small = (min) => { const o = {}; for (const x of S.texts()) if (x.px < min - .05 && x.t.length) { const k = x.px.toFixed(1); (o[k] = o[k] || []).push(x.t.slice(0, 24)); } return o; };
-  S.vocab = () => [...new Set(S.texts().map((x) => x.t).filter((t) => /\p{L}{2}/u.test(t) && t.length < 60))];
+  S.vocab = () => [...new Set([...S.texts().map((x) => x.t), ...[...document.querySelectorAll('[data-in-list]')].map((e) => words(e.textContent))].filter((t) => /\p{L}{2}/u.test(t) && t.length < 60))];
   S.chosen = () => { const o = []; for (const e of document.querySelectorAll('input:checked,[aria-pressed=true],[aria-checked=true]')) { const q = e.matches('input') && !S.seen(e) ? (e.labels && e.labels[0]) || e : e; if (S.seen(q)) o.push(S.name(e)); }
     for (const e of document.querySelectorAll('input,textarea')) if (S.seen(e) && !/checkbox|radio|range|hidden|submit|button/.test(e.type) && e.value) o.push(S.name(e) + ' = ' + e.value.slice(0, 24)); return [...new Set(o)].slice(0, 14); };
   // Numbers written beside a slider must stand where that value is
@@ -126,6 +130,15 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
       if (Math.max(a.px, b.px) / Math.min(a.px, b.px) > 3) continue; if (w * h < .16 * Math.min((a.rr - a.l) * (a.bot - a.top), (b.rr - b.l) * (b.bot - b.top))) continue; const bl = (e) => e.closest('p,h1,h2,h3,h4,h5,h6,button,label,td,text'); if (bl(a.e) && bl(a.e) === bl(b.e)) continue; if ((!still && stuck(a.e) !== stuck(b.e)) || rolls(a.e) !== rolls(b.e)) continue; if (turned(a.e) || turned(b.e)) continue;
       const list = document.elementsFromPoint(Math.max(a.l, b.l) + w / 2, Math.max(a.top, b.top) + h / 2); let sa = false, sb = false, hid = false; for (const e of list) { if (e === a.e || a.e.contains(e)) sa = true; if (e === b.e || b.e.contains(e)) sb = true; if (sa && sb) break; const s = cs(e); if (e !== document.body && e !== document.documentElement && (alpha(s.backgroundColor) * +s.opacity > .8 || e.matches('img,video,canvas')) && ((!sa && !e.contains(a.e)) || (!sb && !e.contains(b.e)))) { hid = true; break; } }
       if (!hid) out.add(`"${a.t.slice(0, 30)}" and "${b.t.slice(0, 30)}"`); } st.remove(); return [...out].slice(0, 8); };
+  // Things side by side that no longer have room: what is inside one of them reaches over its neighbour
+  S.squeezed = () => { const own = new Map(), put = (e, r) => { let l = Math.max(r.left, 0), rr = r.right; const up = []; for (let q = e; q && q !== document.body; q = q.parentElement) { const s = cs(q); if (q !== e || !/visible/.test(s.overflowX)) if (!/visible/.test(s.overflowX)) { const c = q.getBoundingClientRect(); l = Math.max(l, c.left); rr = Math.min(rr, c.right); } if (rr - l < 3) return; up.push(q); if (/absolute|fixed/.test(s.position)) break; }
+      for (const q of up) { const o = own.get(q); if (!o) own.set(q, { l, r: rr, t: r.top, b: r.bottom }); else { o.l = Math.min(o.l, l); o.r = Math.max(o.r, rr); o.t = Math.min(o.t, r.top); o.b = Math.max(o.b, r.bottom); } } };
+    for (const x of S.texts()) if (!x.e.closest('svg') && !turned(x.e)) put(x.e, x.r); for (const e of document.querySelectorAll('button,a,input,select,img')) if ((e.matches('input,select,img') || painted(e)) && S.seen(e)) put(e, e.getBoundingClientRect());
+    const out = new Set(), done = new Set(); for (const e of own.keys()) { const p = e.parentElement; if (!p || done.has(p)) continue; done.add(p); const s = cs(p); if (!/flex|grid/.test(s.display) || p.closest('.kit-pop')) continue; const k = [...p.children].filter((c) => own.has(c) && !/absolute|fixed/.test(cs(c).position) && !(parseFloat(cs(c).marginLeft) < 0 || parseFloat(cs(c).marginRight) < 0)).slice(0, 40);
+      for (let i = 0; i < k.length; i++) for (let j = 0; j < k.length; j++) { if (i === j) continue; const a = own.get(k[i]), b = own.get(k[j]), A = k[i].getBoundingClientRect(), B = k[j].getBoundingClientRect(); if (A.left >= B.left || A.right > B.left + 2 || Math.min(a.b, b.b) - Math.max(a.t, b.t) < 3) continue; const by = Math.round(a.r - b.l); if (by > 1) out.add(`"${S.name(k[i]).slice(0, 28)}" and "${S.name(k[j]).slice(0, 28)}" by ${by}px`); } } return [...out].slice(0, 5); };
+  // Words that stand at the very edge of the window although the rest of the page keeps a distance
+  S.edge = () => { const l = S.texts().filter((x) => { if (x.r.width < 30 || x.e.closest('svg') || turned(x.e)) return false; for (let q = x.e; q && q !== document.body; q = q.parentElement) { const s = cs(q); if (/fixed/.test(s.position) || (!/visible/.test(s.overflowX) && q.scrollWidth > q.clientWidth + 2) || s.animationName !== 'none') return false; } return true; });
+    const kept = l.filter((x) => x.r.left >= 10).length; if (l.length < 4 || kept < l.length * .5) return []; const w = document.documentElement.clientWidth; return [...new Set(l.filter((x) => (x.r.left > -2 && x.r.left < 6) || (x.r.right > w - 4 && x.r.right < w + 2)).map((x) => x.t.slice(0, 40)))].slice(0, 5); };
   // On a page that does not scroll (a map, a board) nobody can move a label out from under a panel
   S.under = () => { if (document.documentElement.scrollHeight > H() + 4) return []; const out = new Set(), st = document.head.appendChild(document.createElement('style')); st.textContent = '*{pointer-events:auto!important}';
     for (const x of S.texts()) { const { r, e } = x; if (!/\p{L}{2}|\d/u.test(x.t) || r.top < 0 || r.left < 0 || r.right > W() || r.bottom > H() || r.width < 14 || rolls(e)) continue; const g = e.closest('svg'); let n = 0, by = null;
@@ -145,6 +158,29 @@ LIB_JS = r"""(() => { if (window.__sd) return; const S = window.__sd = {};
     const look = () => all.map((x) => { const c = getComputedStyle(x); return [c.outlineStyle === 'none' ? '' : c.outlineWidth + c.outlineColor, c.boxShadow, c.backgroundColor, c.borderColor, c.borderWidth, c.color, c.textDecorationLine].join(); }).join('|');
     const still = document.head.appendChild(document.createElement('style')); still.textContent = '*{transition:none!important}'; const on = look(); e.blur(); const off = look(); still.remove(); e.focus(); return { name: S.name(e), shows: on !== off }; };
   S.over = () => { const d = document.documentElement; return Math.max(0, d.scrollWidth - d.clientWidth); };
+  // ---- Order: rows of buttons, dots, what is cut off, what the browser drew by itself, parts that do not match
+  const label = (e) => S.name(e).slice(0, 30), btn = (e) => e.matches('button,[role=button],input[type=submit],a') && !S.inline(e) && painted(e) || e.matches('button,[role=button]');
+  const rowsOf = (l) => { const o = []; for (const e of l) { const r = e.getBoundingClientRect(), m = r.top + r.height / 2, q = o.find((x) => Math.abs(x.m - m) < Math.max(6, r.height * .4)); q ? q.l.push(e) : o.push({ m, l: [e] }); } return o; };
+  S.fallen = () => { const out = new Set(); for (const p of document.querySelectorAll('body *')) { if (p.closest('.kit-pop,[role=listbox],[role=menu],[role=grid],[data-many]')) continue; const l = [...p.children].filter((e) => btn(e) && S.seen(e)); if (l.length < 3 || !/flex|block|inline/.test(cs(p).display) || cs(p).flexDirection === 'column') continue;
+      const rows = rowsOf(l); if (rows.length > 1 && rows.some((r) => r.l.length > 1) && l[1].getBoundingClientRect().left > l[0].getBoundingClientRect().left + 8) out.add(`${l.length} buttons on ${rows.length} lines: ` + l.slice(0, 4).map(label).join(', ')); } return [...out].slice(0, 6); };
+  S.broken = () => { const out = new Set(); for (const e of document.querySelectorAll('button,[role=button],[role=tab],input[type=submit]')) { if (!S.seen(e) || e.closest('.kit-pop,[role=menu],[role=listbox]') || e.children.length > 2) continue; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (words(n.textContent).length < 3) continue; const g = document.createRange(); g.selectNodeContents(n); const ys = new Set([...g.getClientRects()].filter((r) => r.width > 2).map((r) => Math.round(r.top / 4))); if (ys.size > 1 && !e.textContent.includes('\n\n') && words(e.textContent).length < 40) out.add(label(e)); } } return [...out].slice(0, 8); };
+  S.torn = () => { const out = new Set(); for (const e of document.querySelectorAll('td,th,td *,[data-whole]')) { const t = words(e.textContent); if (e.children.length || !t || t.length > (e.closest('[data-whole]') ? 60 : /\d/.test(t) ? 18 : 12) || !/\s/.test(t) || !S.seen(e) || e.closest('.kit-pop')) continue; const g = document.createRange(); g.selectNodeContents(e); if (new Set([...g.getClientRects()].filter((r) => r.width > 2).map((r) => Math.round(r.top / 4))).size > 1) out.add(t.slice(0, 30)); }
+    for (const x of S.texts()) for (const m of x.n.data.matchAll(/(?:\+84|0)\d{2,3}[ .]\d{3}[ .]\d{3,4}|\d[\d.,]*\s?(?:₫|đ|VND)(?![\p{L}])/gu)) { const g = document.createRange(); g.setStart(x.n, m.index); g.setEnd(x.n, m.index + m[0].length); if (new Set([...g.getClientRects()].filter((r) => r.width > 2).map((r) => Math.round(r.top / 4))).size > 1) out.add(m[0]); }
+    return [...out].slice(0, 6); };
+  S.dots = () => { const out = new Set(); for (const x of S.texts()) { const e = x.e; let c = null; for (let q = e, n = 0; q && n < 4; q = q.parentElement, n++) { const s = cs(q); if (/hidden|clip/.test(s.overflowX) && (q.scrollWidth > q.clientWidth + 2 || (s.webkitLineClamp !== 'none' && q.scrollHeight > q.clientHeight + 3)) && q.clientWidth > 8 && x.r.right > q.getBoundingClientRect().right - 1 - (s.webkitLineClamp !== 'none' ? 1e4 : 0)) { c = q; break; } if (/auto|scroll/.test(s.overflowX)) break; } if (!c || (c.children.length > 6 && c.clientWidth > W() * .8)) continue;
+      const s = cs(c), dotted = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none'; const whole = window.kit && kit.tools && c.closest('[data-cut]') || c.closest('[title],[aria-describedby],[data-tooltip],[data-full]'); if (!dotted) out.add('cut|' + x.t.slice(0, 40)); else if (!whole) out.add('dots|' + x.t.slice(0, 40)); } return [...out].slice(0, 12); };
+  S.native = () => { const o = {}; const add = (k) => { o[k] = (o[k] || 0) + 1; }; for (const e of document.querySelectorAll('input,select')) { if (!S.seen(e) || e.dataset.system !== undefined) continue; const a = cs(e).appearance || cs(e).webkitAppearance; if (a === 'none' || +cs(e).opacity < .1) continue; if (/^(checkbox|radio|range)$/.test(e.type)) add(e.type); else if (e.matches('select')) add('drop-down list'); }
+    if (cs(document.documentElement).scrollbarColor === 'auto') { let own = false; for (const t of document.styleSheets) try { own = own || [...t.cssRules].some((r) => /::-webkit-scrollbar/.test(r.cssText)); } catch {} if (!own && (document.documentElement.scrollHeight > H() + 4 || [...document.querySelectorAll('body *')].slice(0, 1500).some((e) => /auto|scroll/.test(cs(e).overflowY) && e.scrollHeight > e.clientHeight + 4))) add('scrollbar'); } return Object.entries(o).map(([k, n]) => n > 1 ? `${k} x${n}` : k); };
+  S.uneven = () => { const out = new Set(); for (const p of document.querySelectorAll('body *')) { if (p.children.length < 2 || p.closest('svg,.kit-pop,tr')) continue; const l = [...p.children].filter((e) => S.seen(e) && !/absolute|fixed/.test(cs(e).position)); if (l.length < 2) continue;
+      const ctl = l.filter((e) => e.matches('button,select,input:not([type=checkbox],[type=radio],[type=range])') || (e.matches('a') && painted(e))); for (const r of rowsOf(ctl)) { if (r.l.length < 2) continue; const b = r.l.map((e) => e.getBoundingClientRect()), h = b.map((x) => x.height), t = b.map((x) => x.top + x.height / 2); if (Math.max(...h) - Math.min(...h) > 2 || Math.max(...t) - Math.min(...t) > 2) out.add(`controls in one row, ${h.map(Math.round).join('/')}px high: ` + r.l.slice(0, 4).map(label).join(', ')); }
+      const kin = l.filter((e) => e.tagName === l[0].tagName && e.className === l[0].className && painted(e) && e.getBoundingClientRect().height > 60); if (kin.length < 3) continue; const by = {}; for (const e of kin) { const r = e.getBoundingClientRect(); (by[Math.round(r.top / 4)] = by[Math.round(r.top / 4)] || []).push(r); } for (const r of Object.values(by)) if (r.length > 1) { const h = r.map((x) => x.height), w = r.map((x) => x.width); if (Math.max(...h) - Math.min(...h) > 3) out.add(`boxes side by side with different heights (${h.map(Math.round).join('/')}px): ${label(kin[0])}`); else if (Math.max(...w) - Math.min(...w) > 3 && cs(p).display === 'grid') out.add(`boxes side by side with different widths (${w.map(Math.round).join('/')}px): ${label(kin[0])}`); } } return [...out].slice(0, 6); };
+  // Real life brings longer words than the samples: put them in, look, take them out again
+  S.long = (text) => { const was = { over: S.over(), spill: new Set(Object.keys(S.spill())), piled: new Set(S.piled()) }, done = [], per = {}; const leaf = (e) => !e.children.length && words(e.textContent).length > 1 && /\p{L}/u.test(e.textContent) && !(/\d/.test(e.textContent) && words(e.textContent).length < 16) && !(e.closest('a') && painted(e.closest('a'))) && !e.closest('button,a[role=button],nav,th,label,svg,.kit-pop,[data-whole],[data-tools],[role=status]');
+    for (const e of document.querySelectorAll('td,td *,[data-key] *,li *,article *,li,dd')) { if (done.length > 60 || !leaf(e) || !S.seen(e) || e.closest('nav,footer')) continue; const k = S.sig(e); if ((per[k] = (per[k] || 0) + 1) > 1) continue; done.push([e.firstChild, e.firstChild.data]); }
+    const bad = new Set(); for (const [n, old] of done) { const say = words(old).slice(0, 26); n.data = text; const c = n.parentElement; const o = S.over(); if (o > was.over + 2) bad.add(`"${say}" longer: the page gets ${o}px too wide`); else { const r = document.createRange(); r.selectNodeContents(c); for (const [t, by] of Object.entries(S.spill())) if (text.startsWith(t.slice(0, 20))) bad.add(`"${say}" longer: sticks out of its box by ${by}px`); } n.data = old; } return { tried: done.length, bad: [...bad].slice(0, 8) }; };
+  // Where this page itself says that it changes its form
+  S.breaks = () => { const o = new Set(), rem = parseFloat(cs(document.documentElement).fontSize) || 16, read = (l) => { for (const r of l) { const t = r.media ? r.media.mediaText : r.conditionText || ''; for (const m of t.matchAll(/([\d.]+)(px|r?em)/g)) if (/width/.test(t)) o.add(Math.round(m[1] * (m[2] === 'px' ? 1 : rem))); if (r.cssRules) try { read(r.cssRules); } catch {} } }; for (const s of document.styleSheets) try { read(s.cssRules); } catch {} return [...o].filter((w) => w > 280 && w < 2400).sort((a, b) => a - b); };
+  S.order = () => ({ fallen: S.fallen(), broken: S.broken(), torn: S.torn(), dots: S.dots(), uneven: S.uneven() });
   S.watch = (i) => { S.me = document.querySelector(`[data-sd="${i}"]`); S.wide = S.over(); S.hits = new Set(); S.count = 0; S.txt = new Set(S.texts().map((x) => x.t)); S.y = scrollY; S.foc = document.activeElement; window.__sdOut.length = 0; S.vals = [...document.querySelectorAll('input,select,textarea')].map((e) => e.value + e.checked).join('|');
     S.mo = S.mo || new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes' && (/^data-sd/.test(m.attributeName) || m.oldValue === m.target.getAttribute(m.attributeName))) continue; S.count++; if (m.type === 'childList') { m.addedNodes.forEach((n) => S.hits.add(n.nodeType === 1 ? n : n.parentElement)); if (m.removedNodes.length) S.hits.add(m.target); } else S.hits.add(m.target.nodeType === 1 ? m.target : m.target.parentElement); } });
     S.mo.disconnect(); S.mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true }); };
@@ -202,7 +238,7 @@ ENTRY: dict = {}
 
 
 async def _open(browser, url: str, view: str, log: list[str], gone: list[str], home: str = "chrome", days: int = 0, bare: bool = False):
-    w, h = (360, 740) if home == "app" and view == "phone" else VIEWS[view]
+    w, h = (DEVICES["phones"][1]["size"][0], DEVICES["phones"][1]["size"][1] - 60) if home == "app" and view == "phone" else VIEWS[view]
     ctx = await browser.new_context(viewport={"width": w, "height": h}, is_mobile=view == "phone", has_touch=view == "phone", accept_downloads=False, storage_state=ENTRY.get("state"))
     await ctx.add_init_script(INIT_JS)
     if home == "app":
@@ -367,7 +403,7 @@ async def _press_at(page, view: str, c: dict, where: str, log: list[str], gone: 
         out["said"] = ["(out of sight) " + told["hidden"][0]]
     elif not told["near"] and not told["moved"] and told["vis"]:
         out.update(verdict="FAIL", why="something changes, but outside the screen")
-    elif not told["said"] and not c["on"] and not told["moved"]:
+    elif not told["said"] and not c["on"] and not told["moved"] and c["kind"] not in ("checkbox", "radio"):  # a tick shows itself
         out.update(verdict="look", why="reacts without words")
     return out
 
@@ -388,7 +424,7 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
             piled.update(dict.fromkeys(await page.evaluate("() => window.__sd.piled()")))
         await page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
         await page.wait_for_timeout(120)
-        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over(), spill: S.spill(), under: S.under(), today: S.today(), asks: S.asks(), leads: S.leads(), blank: S.texts().length < 2, saysToday: /hôm nay|\\btoday\\b|今天|今日/i.test(document.body.innerText) }; }")
+        got = await page.evaluate("() => { const S = window.__sd; return { small: S.small(" + str(READABLE) + "), vocab: S.vocab(), chosen: S.chosen(), scales: S.scales(), over: S.over(), spill: S.spill(), under: S.under(), today: S.today(), asks: S.asks(), leads: S.leads(), blank: S.texts().length < 2, order: S.order(), native: S.native(), saysToday: /hôm nay|\\btoday\\b|今天|今日/i.test(document.body.innerText) }; }")
         got["piled"] = list(piled)
         got["controls"] = await page.evaluate(LIST_JS, view)
         if view == "phone" and home == "chrome":  # how much a thumb can hit needs no pressing
@@ -406,13 +442,25 @@ async def _survey(browser, url: str, view: str, home: str = "chrome", choose=Non
             await page.evaluate("() => { document.activeElement && document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); }")
             wide = {}
             got["spills"], got["piles"], got["unders"] = {}, {}, {}
-            for w in WIDTHS:
+            got["orders"], got["long"] = {}, {}
+            got["squeezed"], got["edge"] = {}, {}
+            own = [x for b in await page.evaluate("() => window.__sd.breaks()") for x in (b - 1, b, b + 1)]  # a form changes at its own borders, so that is where it breaks
+            near = sorted({NARROW, DEVICES["phones"][1]["size"][0], DEVICES["tablet"][0], DEVICES["laptop"][0], WIDE, *(x for x in own if NARROW <= x <= WIDE)}, reverse=True)
+            if len(near) > 18:
+                near = sorted({near[0], near[-1], *near[:: -(-len(near) // 16)]}, reverse=True)
+            for w in sorted({*near, *(x for x in own if NARROW <= x <= WIDE), *(d["size"][0] for d in DEVICES["phones"]), *range(NARROW, WIDE, STEP)}, reverse=True):  # like a hand on the edge of the window, from wide to narrow
                 await page.set_viewport_size({"width": w, "height": 800})
-                await page.wait_for_timeout(120)
+                await page.wait_for_timeout(120 if w in near else 45)
                 o = await page.evaluate("() => window.__sd.over()")
                 if o > 2:
                     wide[w] = o
-                if w >= 360:
+                for k in ("squeezed", "edge"):  # between two forms is where a row runs out of room first
+                    if hit := await page.evaluate(f"() => window.__sd.{k}()"):
+                        got[k][w] = hit
+                if w in near:
+                    got["orders"][w] = await page.evaluate("() => window.__sd.order()")
+                    if w in (NARROW, DEVICES["phones"][1]["size"][0], DEVICES["tablet"][0], DEVICES["laptop"][0]):
+                        got["long"][w] = await page.evaluate("t => window.__sd.long(t)", LONG_DATA)
                     got["spills"][w] = await page.evaluate("() => window.__sd.spill()")
                     got["piles"][w] = await page.evaluate("() => window.__sd.piled()")
                     got["unders"][w] = await page.evaluate("() => window.__sd.under()")
@@ -563,8 +611,41 @@ def judge(res: dict) -> tuple[list[dict], list[dict]]:
         if not pg["phone"]["today"] and not pg["desktop"]["today"]:
             for t in (pg.get("later") or {}).get("today", []):
                 fail("today-is-another-day", f"in {LATER_DAYS} days", f'the page will still say "{t}": the date is typed in by hand')
-        for w, o in pg["desktop"].get("wide", {}).items():
-            fail("too-wide", f"{w}px", f"{o}px of sideways scroll")
+        wide = sorted(pg["desktop"].get("wide", {}))
+        if wide:  # one cause usually covers a whole stretch
+            fail("too-wide", f"{wide[0]}px" if len(wide) == 1 else f"{wide[0]} to {wide[-1]}px", f"up to {max(pg['desktop']['wide'].values())}px of sideways scroll, at {len(wide)} width(s)")
+        for key, rule, why in (("squeezed", "no-room-side-by-side", "one lies over the other. Let the row change its form earlier, at the width where its content stops fitting"),
+                               ("edge", "touches-the-edge", "no distance to the side of the window, the rest of the page has one. Something overrides the shared page frame")):
+            where: dict = {}
+            for w, bad in pg["desktop"].get(key, {}).items():
+                for t in bad:
+                    where.setdefault(re.sub(r" by \d+px$", "", t), []).append(w)
+            for t, ws in list(where.items())[:4]:
+                fail(rule, f"{min(ws)}px" if len(ws) == 1 else f"{min(ws)} to {max(ws)}px", f"{t}: {why}")
+        seen_order: dict = {}
+        for spot, o in [(v, pg[v]["order"]) for v in VIEWS] + [(f"{w}px", o) for w, o in pg["desktop"].get("orders", {}).items()]:
+            for t in o["fallen"]:
+                seen_order.setdefault(("buttons-fall-to-another-line", t), []).append(spot)
+            for t in o["broken"]:
+                seen_order.setdefault(("button-words-break", f'"{t}"'), []).append(spot)
+            for t in o["torn"]:
+                seen_order.setdefault(("short-value-breaks", f'"{t}"'), []).append(spot)
+            for t in o["dots"]:
+                kind, _, words = t.partition("|")
+                seen_order.setdefault(("cut-off" if kind == "cut" else "dots-without-the-whole", f'"{words}"'), []).append(spot)
+            for t in o["uneven"]:
+                seen_order.setdefault(("uneven", t), []).append(spot)
+        tell = {"buttons-fall-to-another-line": "keep the main ones out, the rest in one list (data-tools)", "button-words-break": "words of a button stay on one line", "short-value-breaks": "a price, date, name or status stays on one line; other columns give way (data-whole)", "cut-off": "cut without three dots", "dots-without-the-whole": "nothing shows the whole text on hover or tap (data-cut)", "uneven": "same row, same size"}
+        for (rule, t), spots in seen_order.items():
+            (look if rule == "uneven" else fail)(rule, spots[0], t + ": " + tell[rule] + (f" (also at {', '.join(spots[1:4])})" if len(spots) > 1 else ""))
+        far: dict = {}
+        for w, l in pg["desktop"].get("long", {}).items():
+            for t in l["bad"]:
+                far.setdefault(t.split(" longer:")[0], []).append((w, t))
+        for l in far.values():
+            fail("long-data-breaks-it", f"{l[0][0]}px", l[0][1] + (f" (also at {', '.join(str(w) + 'px' for w, _ in l[1:])})" if len(l) > 1 else ""))
+        if pg["desktop"]["native"] or pg["phone"]["native"]:
+            fail("drawn-by-the-system", "desktop", "the look of Windows or the browser, not of this product: " + ", ".join(dict.fromkeys(pg["desktop"]["native"] + pg["phone"]["native"])))
         seen = set()
         silent: dict = {}
         for r in pg["presses"]:
@@ -669,9 +750,24 @@ svg{width:100%;max-width:640px;display:block}.r{position:relative;width:300px;ma
 <div class=r><input type=range min=0 max=5 step=.5 value=2.5 aria-label='Bo thang'><div class=l><span>0 mm</span><span>2 mm</span><span>5 mm</span></div></div><p class=far id=f></p>
 <script>pin.addEventListener('click',()=>o.textContent='Ghi binh moi 290.000d');far.onclick=()=>f.textContent='Ket qua o duoi';ok.onclick=()=>o.textContent='Da xong';err.onclick=()=>{throw Error('hong')};win.onclick=()=>window.open('about:blank');const n=new Date();now.textContent=`Hôm nay, ${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`</script>"""
 
+ROW = "".join(f"<button{m}>{t}</button>" for t, m in (("Chạy", " data-main"), ("Dừng", " data-main"), ("Nhân bản", ""), ("Đổi proxy hàng loạt", ""), ("Xuất ra Excel", ""), ("Gán nhãn", ""), ("Xóa", " data-danger")))
+ORDER_BAD = """<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width'><style>body{margin:12px;font:16px sans-serif}.t{display:flex;flex-wrap:wrap;gap:6px}button{min-height:44px}.n{width:120px;overflow:hidden;white-space:nowrap}.e{text-overflow:ellipsis}.c{display:flex;gap:9px}.c div{border:1px solid;width:150px;flex:none;height:80px}.c div+div{height:120px}@media(max-width:700px){.t{gap:9px}}</style>
+<div class=t>""" + ROW + """</div><button style='width:80px'>Xem chi tiết đơn hàng</button><p class='n e'>Khách quen từ năm ngoái, hay mua buổi tối</p><p class=n>Giao trước chín giờ sáng ở cổng sau</p><input type=checkbox aria-label=a><table><tr data-key=1><td style='white-space:nowrap'>Lan Anh</td><td style='width:40px;max-width:40px'>Đang chạy</td></tr></table>
+<div class=c><div class=x>Một hai</div><div class=x>Ba bốn</div><div class=x>Năm sáu</div></div>"""
+ORDER_GOOD = """<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width'><link rel=stylesheet href=kit.css><style>body{padding:12px}button{border:1px solid}</style>
+<div data-tools>""" + ROW + """</div><p id=o role=status></p><p data-cut>Khách quen từ năm ngoái, hay mua buổi tối và luôn hỏi giá sỉ trước khi đặt hàng, thỉnh thoảng còn giới thiệu thêm bạn bè đến mua cùng cho vui cửa vui nhà</p><label><input type=checkbox>Nhớ</label> <select aria-label=nhom><option>Một<option>Hai</select>
+<table data-cut><tr><th>Tên<th>Tiền</tr><tr data-key=1><td>Lan Anh<td data-whole>1.250.000 ₫</tr></table><script src=kit.js></script><script>let n=0;document.querySelectorAll('[data-tools] button').forEach(b=>b.onclick=()=>o.textContent='Đã bấm '+b.textContent+' '+ ++n)</script>"""
+
+HEADLINKS = "".join(f"<a href='#{i}'>{t}</a>" for i, t in enumerate(("Gói tập", "Lịch lớp học", "Huấn luyện viên", "Phòng tập", "Hỏi đáp")))
+BODY = "".join(f"<section><div {{}}><h2 id={i}>{t}</h2><p>Ba gói rõ giá, đổi lúc nào cũng được.</p></div></section>" for i, t in enumerate(("Gói", "Lịch", "Người", "Phòng", "Hỏi")))
+FRAME_BAD = """<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width'><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}.w{width:min(1200px,100% - 48px);margin:auto}.bar{display:flex;gap:20px;height:68px;align-items:center}.b{flex:1 1 0;min-width:0;white-space:nowrap;font-size:22px}nav{display:flex;gap:26px;flex:none}@media(max-width:640px){nav{display:none}}.in{width:100%}</style>
+<header><div class='w bar'><div class=b>LỬA THÉP GYM</div><nav>""" + HEADLINKS + """</nav></div></header><section><div class='w in'><h1>Mạnh hơn mỗi ngày</h1></div></section><p style='width:72px;margin:24px'>0908 412 889</p>""" + BODY.replace("{}", "class=w")
+FRAME_GOOD = """<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width'><link rel=stylesheet href=kit.css><style>.in{width:100%;margin:0}header{padding:10px 0}nav a{white-space:nowrap;padding:12px 4px}</style>
+<header><div data-frame><div data-row><b style='font-size:22px'>LỬA THÉP GYM</b><nav data-tools data-more=Menu>""" + HEADLINKS + """</nav></div></div></header><section><div data-frame class=in><h1>Mạnh hơn mỗi ngày</h1></div></section>""" + BODY.replace("{}", "data-frame") + """<script src=kit.js></script>"""
+
 
 def run_self_test() -> None:
-    assert allowed("http://127.0.0.1:4173/") and allowed("http://192.168.1.5/") and not allowed("https://example.com/")
+    assert allowed("http://127.0.0.1:4173/") and allowed("http://192.168.0.10/") and not allowed("https://example.com/")
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "index.html"
         src.write_text(FIXTURE, encoding="utf-8")
@@ -680,12 +776,27 @@ def run_self_test() -> None:
     got = {(f["rule"], f["view"]) for f in fails}
     text = " ".join(f["what"] for f in fails)
     for want in (("too-small-for-a-thumb", "phone"), ("text-unreadable", "phone"), ("dead-control", "desktop"), ("bad-answer", "desktop"), ("label-off-its-scale", "desktop"),
-                 ("picture-without-words", "desktop"), ("focus-not-visible", "desktop"), ("control-without-name", "desktop")):
+                 ("picture-without-words", "desktop"), ("focus-not-visible", "desktop"), ("control-without-name", "desktop"), ("drawn-by-the-system", "desktop")):
         assert want in got, (want, fails)
     assert '"Mo cua so" only works through the browser' in text and ("needs-a-browser", "phone inside an app") in got, fails
     assert "nguon MT-046" in text and "Trong the" not in text and '"Thuy Chi" and "+2,5 m"' in text and "Kenh Te" not in text, fails
     assert [f["what"] for f in fails if f["rule"] == "today-is-another-day"] == ['the page says "Hôm nay, Thứ Bảy, 26/12/2020"'], fails
     assert "Chon 3" in text and "2 mm" in text and "hong" in text and '"Tot"' not in text, fails
+    with tempfile.TemporaryDirectory() as tmp:  # order: the same page once done badly and once with the kit
+        got = {}
+        for name, page in (("bad", ORDER_BAD), ("good", ORDER_GOOD), ("frame-bad", FRAME_BAD), ("frame-good", FRAME_GOOD)):
+            for f in ("kit.js", "kit.css"):
+                shutil.copy(HERE.parent / "kit" / f, tmp)
+            src = Path(tmp) / f"{name}.html"
+            src.write_text(page, encoding="utf-8")
+            f2, l2 = judge(asyncio.run(run([src.as_uri()], 4, "chrome")))
+            got[name] = {x["rule"] for x in f2 + l2}, f2
+        rules = {"buttons-fall-to-another-line", "button-words-break", "dots-without-the-whole", "cut-off", "long-data-breaks-it", "drawn-by-the-system", "uneven", "too-wide", "short-value-breaks"}
+        assert rules <= got["bad"][0], (rules - got["bad"][0], got["bad"][1])
+        assert not got["good"][1] and "uneven" not in got["good"][0], got["good"]
+        rules = {"no-room-side-by-side", "touches-the-edge", "short-value-breaks"}  # logo under the menu between desktop and phone; a first screen without the page frame
+        assert rules <= got["frame-bad"][0], (rules - got["frame-bad"][0], got["frame-bad"][1])
+        assert not got["frame-good"][1], got["frame-good"]
     said = [p["said"] for p in next(iter(res["pages"].values()))["presses"] if p["name"] == "Chon 3"]
     assert any("290.000" in " ".join(s) for s in said), said
     with tempfile.TemporaryDirectory() as tmp:  # never fails the install: says whether Safari's engine works here

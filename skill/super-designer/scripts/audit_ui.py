@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Super-Designer v0.1.0 static audit: engineering defects only.
+"""Super-Designer v0.1.1 static audit: engineering defects only.
 ERROR and WARN fail the audit. NOTE is information: it names something to measure in the live
 benchmark and never fails a build. A clean result says nothing about the quality of the design."""
 
@@ -93,6 +93,7 @@ def audit_project(target_dir: Path) -> dict:
             if p.is_file() and p.suffix.lower() in UI_EXTS:
                 files.append(p)
 
+    again: dict[str, list[tuple[str, int]]] = {}
     has_reduced_motion = False
     has_svg_favicon = False
     has_html = False
@@ -140,14 +141,10 @@ def audit_project(target_dir: Path) -> dict:
                     ))
                     break
 
-        # 3. A list box written by hand: hundreds of lines for what the browser does better on every phone
-        if ext in {".tsx", ".jsx", ".html", ".vue", ".svelte", ".js"}:
-            m = re.search(r"role=[\"']listbox[\"']", code)
-            if m:
-                findings.append(Finding(
-                    "NOTE", "list-box-by-hand", rel, _line_of(code, m.start()),
-                    "What can this do that a plain <select> or a row of radio buttons cannot? If nothing, use those.",
-                ))
+        # 3. The same markup written again and again instead of one part used many times
+        if ext in {".tsx", ".jsx", ".html", ".vue", ".svelte", ".js", ".ts"}:
+            for m in re.finditer(r"<[a-zA-Z][\w.-]*\s[^<>]*?(?:class|className|style)=([\"'])([^\"'<>]{40,})\1", code):
+                again.setdefault(" ".join(m.group(2).split()), []).append((rel, _line_of(code, m.start())))
 
         # 4. Layout-thrashing transition-all
         if ext in {".tsx", ".jsx", ".css", ".scss", ".vue", ".svelte"}:
@@ -209,6 +206,12 @@ def audit_project(target_dir: Path) -> dict:
                     f"Replace generic placeholder '{m_fake.group(0)}' with realistic domain data.",
                 ))
 
+    for text, where in again.items():
+        if len(where) > 3:
+            findings.append(Finding(
+                "WARN", "same-markup-again", where[0][0], where[0][1],
+                f"Written out {len(where)} times ('{text[:50]}...'). Make it one part (or one class) and use that.",
+            ))
     if has_html and not has_viewport_fit:
         findings.append(Finding(
             "WARN", "ios-safe-area-viewport-fit", html_rel, 1,
@@ -250,7 +253,7 @@ def run_self_test() -> None:
         (bad / "App.tsx").write_text(
             'const url = "https://example.com";\n'
             'export function App(){ return <div className="min-h-screen transition-all backdrop-blur-lg blur-[20px] overflow-y-auto backdrop-blur-md">'
-            '<div role="listbox"></div><button>Reset sample data</button><button>Gây lỗi tải API</button>'
+            + '<i className="rounded-lg border px-4 py-2 text-sm font-medium shadow"></i>' * 4 + '<button>Reset sample data</button><button>Gây lỗi tải API</button>'
             '<p>John Doe</p></div>; }',
             encoding="utf-8",
         )
@@ -258,7 +261,7 @@ def run_self_test() -> None:
         rep_bad = audit_project(bad)
         hit_ids = {f["rule_id"] for f in rep_bad["findings"]}
         expected = {
-            "webkit-100vh-trap", "ios-safe-area-viewport-fit", "list-box-by-hand",
+            "webkit-100vh-trap", "ios-safe-area-viewport-fit", "same-markup-again",
             "layout-thrashing-property-animation", "repaint-keyframe-animation", "excessive-blur-radius",
             "scrolling-blur-trap", "ignored-reduced-motion", "google-fonts-invalid-opsz-axis",
             "developer-qa-chrome-in-header", "uncanny-fake-placeholder-data", "missing-synced-svg-favicon",
@@ -301,7 +304,7 @@ def run_self_test() -> None:
         )
         rep_clean = audit_project(clean)
         assert rep_clean["error_count"] == 0 and rep_clean["warn_count"] == 0, f"False positive: {rep_clean['findings']}"
-    print("SELF-TEST PASSED: audit_ui.py v0.1.0 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
+    print("SELF-TEST PASSED: audit_ui.py v0.1.1 (ERROR/WARN rules, NOTE does not fail, leaked test panels in English and Vietnamese).")
 
 
 def main() -> int:
@@ -319,7 +322,7 @@ def main() -> int:
     if as_json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
-        print(f"Super-Designer v0.1.0 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
+        print(f"Super-Designer v0.1.1 audit: {rep['files_scanned']} file(s) scanned | {rep['error_count']} ERROR(s), {rep['warn_count']} WARN(s), {rep['note_count']} NOTE(s)")
         for f in rep["findings"]:
             print(f"  [{f['severity']}] {f['rule_id']} ({f['file']}:{f['line']}): {f['message']}")
         if not rep["error_count"] and not rep["warn_count"]:

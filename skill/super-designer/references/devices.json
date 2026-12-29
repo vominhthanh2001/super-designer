@@ -1,0 +1,18 @@
+{
+ "checked": "2026-12",
+ "how": "Sizes are what the browser reports, not the pixels of the panel. Keep a size while its phones still get used; drop it when hardly anyone has one. Look again when 'checked' is older than six months, or when the customer's own visitors are known: those numbers win. Sources: gs.statcounter.com/screen-resolution-stats/mobile/viet-nam, and the sizes each maker publishes.",
+ "phones": [
+  {"size": [320, 568], "who": "the narrowest still met: first iPhone SE, or a page enlarged by someone who sees badly"},
+  {"size": [360, 800], "who": "most Samsung Galaxy A, Oppo, Xiaomi, Vivo"},
+  {"size": [375, 667], "who": "iPhone 8, SE 2 and SE 3: narrow and short"},
+  {"size": [390, 844], "who": "iPhone 12, 13, 14"},
+  {"size": [414, 896], "who": "iPhone XR, 11, 11 Pro Max"},
+  {"size": [440, 956], "who": "iPhone 16 and 17 Pro Max"}
+ ],
+ "phone_on_its_side": [844, 390],
+ "tablet": [768, 1024],
+ "laptop": [1366, 768],
+ "wide": [1920, 1080],
+ "main_phone": [390, 844],
+ "main_desktop": [1440, 900]
+}

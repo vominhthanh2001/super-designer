@@ -1,18 +1,20 @@
 # Super-Designer
 
-**English** · [Tiếng Việt](./README.vi.md) · [中文](./README.zh.md)
+**Tiếng Việt** · [English](./README.en.md) · [中文](./README.zh.md)
 
-A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. You give it one sentence; it gives back a finished website that belongs to its subject, with little code and one signature movement instead of a pile of effects.
+Skill thiết kế cho **Claude Code**, **OpenAI Codex** và **Google Gemini / Antigravity**. Bạn nói mình muốn gì; phần chưa nói thì nó hỏi lại, rồi dựng một trang web dễ hiểu với người phổ thông, thu hút và tinh tế. Nó làm theo luật, không theo mẫu có sẵn.
 
-![How the skill works: one sentence, decide once, build once, one review with one list, proof](./docs/media/flow.png)
+![Cách skill hoạt động: đọc và tìm chỗ thiếu, hỏi bạn, làm một màn hình trước, dựng phần còn lại, nhìn và bấm thử, sửa từ gốc cho đến khi hết lỗi, một AI mới dùng thử](./docs/media/flow.vi.png)
 
-## Three ideas behind it
+## Ba ý tưởng đằng sau
 
-- **Never a ready-made style.** No table of palettes, fonts or layouts. Every page is made of something from its own subject, and a new one is compared with your earlier projects with the colour taken away.
-- **Copy what is always the same.** Forms, undo, dialogs, dates, money and the link between the customer side and the admin side come from a 21 KB kit without any look. No framework, no packages, no build. The AI only writes what is different about your trade.
-- **An end you can count on.** One reviewer, one list, two checks at most. After that you decide, not a loop.
+- **Bạn chọn, không phải AI chọn.** Không có bảng màu, bảng chữ hay bố cục mẫu. Chưa nói style thì nó hỏi. Thấy thiếu chức năng thì nó đề xuất, bạn đồng ý mới làm.
+- **Luật thay cho thông số.** Mọi thứ ngay ngắn, không tràn, không đè lên nhau. Dữ liệu dài thì ba chấm, rê chuột hoặc chạm thì hiện đủ. Nút nhỏ gọn; nhiều nút quá thì nút chính ở ngoài, phần còn lại gom vào combo box. Chức năng nhỏ nằm trong chức năng lớn khi chúng liên quan với nhau.
+- **Viết một lần, dùng mọi nơi.** Ô tick, combo box, lịch, thanh cuộn, hộp thoại, hoàn tác, ngày và tiền nằm trong bộ lõi 40 KB, theo đúng style đã chốt, không dùng kiểu mặc định của Windows. Dự án mới không cần framework hay build; dự án có sẵn thì giữ nguyên công nghệ.
 
-## Install
+Dựng xong, nó tự kiểm tra: xem trên các cỡ điện thoại còn nhiều người dùng, máy tính bảng và màn hình rộng, trong Chrome, nhân Safari và cửa sổ ứng dụng giả lập. Nó bấm từng nút, kéo cửa sổ từ rộng xuống hẹp, cho dữ liệu dài vào, sửa rồi kiểm tra lại.
+
+## Cài đặt
 
 ```powershell
 # Windows
@@ -32,29 +34,36 @@ pip3 install playwright
 python3 -m playwright install webkit
 ```
 
-The last two lines are for the checks: they need Python and get the engine of Safari, once per computer.
+Hai dòng cuối dành cho phần kiểm tra: cần có Python, và tải nhân của Safari một lần cho mỗi máy.
 
-## Use
+## Sử dụng
 
-Write this in your AI chat:
+Gõ trong khung chat AI:
 
-| Command | What it does |
+| Lệnh | Tác dụng |
 |---|---|
-| `/super-designer-build website for a motorbike workshop` | Builds from one sentence |
-| `/super-designer-renew ./my-app` | Another page out of the same product; every function stays |
-| `/super-designer-fix ./my-app` | Repairs faults without changing the design |
-| `/super-designer-review ./my-app` | Looks and reports, changes nothing |
+| `/super-designer-build web cho tiệm sửa xe máy` | Hỏi, cho xem một màn hình, rồi dựng |
+| `/super-designer-renew ./my-app` | Đổi giao diện cho cùng sản phẩm, giữ đủ chức năng |
+| `/super-designer-fix ./my-app` | Sửa lỗi, không đổi style |
+| `/super-designer-review ./my-app` | Xem và báo cáo, không sửa gì |
 
-The commands for the checks are in `sd help`.
+Các lệnh kiểm tra nằm trong `sd help`.
 
-## An example
+## Prompt chi tiết và prompt nghiệp dư
 
-*"A shop for flute kites from a village workshop, with a customer site and a workshop page, mock data."* Hold the button: the kite climbs, the line tightens and the bamboo flutes begin to sound. The workshop sees the same kites on its bench, each as far as it has got.
+Hai trang bán quà Tết dưới đây cùng làm bằng skill này, dữ liệu mẫu. Một trang có yêu cầu viết kỹ, một trang chỉ có vài câu nói thường ngày.
 
-![The kite at dusk on a desktop and on a phone, the sizes next to a person, and the workshop bench](./docs/media/trial-dieu.jpg)
+![So sánh hai trang quà Tết: phía trên là prompt chi tiết và prompt nghiệp dư, phía dưới là trang trên máy tính, điện thoại và trang quản trị](./docs/media/compare.vi.jpg)
 
-Four pages, nine functions, 465 lines of code. The reviewer found 14 faults in the first version; after two checks all of them were gone. Open [`examples/dieu-sao/index.html`](./examples/dieu-sao/) with a double click.
+| | Prompt chi tiết | Prompt nghiệp dư |
+|---|---|---|
+| Bạn đã nói | Style, màu, chuyển động, từng chức năng | Muốn bán gì, dễ xài, người lớn tuổi bấm được |
+| AI hỏi thêm | Chỉ hỏi về chức năng còn thiếu | Tên, logo, style, màu, nút chính, chức năng còn thiếu |
+| Chức năng đề xuất | 6, làm 3 cái được đồng ý | 7, làm 4 cái được đồng ý |
+| Trang quản trị | Có thêm tồn kho, nhân viên phụ trách, xử lý nhiều đơn một lúc | Một bảng gọn cho cả đơn lẻ và đơn công ty |
 
-## License
+Chưa biết viết prompt thì cứ nói như bình thường, phần thiếu AI sẽ hỏi.
 
-[MIT](./LICENSE): free for everyone, also for commercial work. The font in the example has its own [free licence](./examples/dieu-sao/fonts/OFL.txt).
+## Giấy phép
+
+[MIT](./LICENSE): ai cũng dùng miễn phí được, kể cả làm việc kiếm tiền. Phông chữ trong thư mục `examples` có [giấy phép miễn phí riêng](./examples/dieu-sao/fonts/OFL.txt).

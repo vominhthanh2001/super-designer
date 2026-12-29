@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""See the product: everything worth looking at, on three sheets.
+"""See the product: everything worth looking at, on four sheets.
 
   sd look <url> [--routes "/,/admin/"] [--out critique/look]
           [--use "type #name Ana | press Enter"]   someone using the first page, step by step; repeat it for another path
@@ -8,9 +8,11 @@
 
   1-first.jpg   the first page as a stranger meets it, on a desktop and on a phone
   2-pages.jpg   how that page goes on to its end, then every other page on both
+  4-sizes.jpg   every page on every phone people still use, on its side, tablet, laptop and wide screen;
+                then in Safari's engine and in an app window (sizes: references/devices.json)
   3-moves.jpg   the steps of --use on both, then loading, at rest and scrolling on the desktop
 
-Steps are click, hover, type, press, wait and drag, separated by " | ". Three sheets is what a reviewer can hold in
+Steps are click, hover, type, press, wait and drag, separated by " | ". Four sheets is what a reviewer can hold in
 mind at once; twenty separate pictures cost ten times as much and showed the same. When earlier sheets are in
 the folder, the new ones are laid over them: small changes do not need a second pair of eyes."""
 
@@ -31,7 +33,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import benchmark_core  # noqa: E402
 
-VIEWS = {"desktop": (1440, 900), "phone": (375, 812)}
+DEVICES = json.loads((HERE.parent / "references" / "devices.json").read_text(encoding="utf-8"))
+VIEWS = {"desktop": tuple(DEVICES["main_desktop"]), "phone": tuple(DEVICES["main_phone"])}
+TALL = 430  # px that every picture on the sheet of sizes is high
 DOWN = 7  # screens of the first page after the first one
 SAME = 0.025  # of the picture; a living scene never gives the same one twice, so it gets as much more as it moves by itself
 STILL = 0.004
@@ -103,11 +107,54 @@ def _differ(browser, a: bytes, b: bytes) -> float:
         page.close()
 
 
+def _sizes(p, browser, urls: list[str], state) -> tuple[list, str]:
+    """One row for each page and home. In one window per home, so that the page has to rearrange itself as it does for people."""
+    small = [tuple(d["size"]) for d in DEVICES["phones"]]
+    big = [tuple(DEVICES[k]) for k in ("phone_on_its_side", "tablet", "laptop", "wide")]
+    few = [small[1], tuple(DEVICES["main_phone"]), tuple(DEVICES["laptop"])]
+    rows, note = [], ""
+
+    def row(br, url: str, sizes, title: str, before: str = "") -> None:
+        pics = []
+        for touch in (True, False):
+            mine = [z for z in sizes if (min(z) < 600) == touch]
+            if not mine:
+                continue
+            ctx = br.new_context(viewport={"width": mine[0][0], "height": mine[0][1]}, is_mobile=touch, has_touch=touch, storage_state=state)
+            if before:
+                ctx.add_init_script(before)
+            page = ctx.new_page()
+            page.goto(url, wait_until="load", timeout=30000)
+            page.wait_for_timeout(900)
+            for w, h in mine:
+                page.set_viewport_size({"width": w, "height": h})
+                page.wait_for_timeout(260)
+                pics.append((_frame(page), round(TALL * w / h) if h > w else round(TALL * .62 * w / h)))
+            ctx.close()
+        rows.append((f"{urlsplit(url).path or '/'} {title}: " + ", ".join(f"{w}x{h}" for t in (True, False) for w, h in sizes if (min(w, h) < 600) == t), pics))
+
+    for url in urls:
+        row(browser, url, small + big, "in Chrome")
+    from probe import APP_JS
+
+    for url in urls:
+        row(browser, url, few[:2], "inside an app (WebView, imitated)", APP_JS)
+    kit, opts, why = benchmark_core.engine_launch(p, "webkit")
+    if why:
+        note = why
+    else:
+        br = kit.launch(**opts)
+        for url in urls:
+            row(br, url, few, "in Safari's engine (WebKit)")
+        br.close()
+    return rows, note
+
+
 def capture(urls: list[str], out: Path, uses: list[str] | None = None, first: str = "", door: str = "") -> dict:
     from playwright.sync_api import sync_playwright
 
     out.mkdir(parents=True, exist_ok=True)
-    names = ("1-first.jpg", "2-pages.jpg", "3-moves.jpg")
+    names = ("1-first.jpg", "2-pages.jpg", "3-moves.jpg", "4-sizes.jpg")
     before = {n: (out / n).read_bytes() for n in names[:2] if (out / n).is_file()}
     with sync_playwright() as p:
         kit, opts, why = benchmark_core.engine_launch(p, "chrome")
@@ -201,11 +248,13 @@ def capture(urls: list[str], out: Path, uses: list[str] | None = None, first: st
                 pair.append((_frame(page), wide))
                 ctx.close()
         rows += [("Other pages: " + "  ".join(urlsplit(u).path for u in urls[1:]), pair)]
-        _sheet(browser, [("What a stranger sees first", tops)], out / names[0], 1440 + 375 + 8)
+        _sheet(browser, [("What a stranger sees first", tops)], out / names[0], VIEWS["desktop"][0] + VIEWS["phone"][0] + 8)
         _sheet(browser, rows, out / names[1], 1904)
         _sheet(browser, moves, out / names[2], 1904)
+        sizes, unseen = _sizes(p, browser, urls, state)
+        _sheet(browser, sizes, out / names[3], 1904)
         alive = max(_differ(browser, rest[0], f) for f in rest[1:])
-        got = {"moves": alive, "speed": speed, "changed": [f"{n} {d:.0%}" for n, was in before.items() if (d := _differ(browser, was, (out / n).read_bytes())) > SAME + alive] if before else ["new"]}
+        got = {"moves": alive, "speed": speed, "unseen": unseen, "changed": [f"{n} {d:.0%}" for n, was in before.items() if (d := _differ(browser, was, (out / n).read_bytes())) > SAME + alive] if before else ["new"]}
         browser.close()
     note = out / "look.json"
     since = json.loads(note.read_text(encoding="utf-8")).get("since", 0) if note.is_file() else 0
@@ -233,7 +282,7 @@ def run_self_test() -> None:
         except SystemExit as exc:
             assert "Step failed" in str(exc)
     assert use_on("/admin/ | click text=A", "http://h/x") == ("http://h/admin/", ["click text=A"])
-    print("SELF-TEST PASSED: shots.py (three sheets, use, rest, compared with the last look).")
+    print("SELF-TEST PASSED: shots.py (four sheets, use, rest, compared with the last look).")
 
 
 def main() -> int:
@@ -257,6 +306,8 @@ def main() -> int:
     got = capture(urls, Path(a.out), a.use, a.first, urljoin(a.url, a.door) if a.door else "")
     print("\n".join(str(s) for s in got["sheets"]))
     print(f"At rest {got['moves']:.1%} of the first screen changes" + (": it stands still." if got["moves"] <= STILL else ".") + f" {got['speed']} frames a second on a computer four times slower.")
+    if got["unseen"]:
+        print("[not opened] Safari's engine: " + got["unseen"])
     if got["speed"] < 48:
         print("[look] heavy: paint once what does not change, and move what moves as one piece as its own layer (transform). See references/craft-and-motion.md, Motion.")
     if got["changed"] != ["new"]:

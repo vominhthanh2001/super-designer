@@ -58,8 +58,6 @@ if ($Verify) {
     if ($LASTEXITCODE -ne 0) { throw "benchmark_ui.py self-test failed" }
     python (Join-Path $ScriptsDir "sd.py") --self-test
     if ($LASTEXITCODE -ne 0) { throw "sd.py self-test failed" }
-    python (Join-Path $ScriptsDir "fingerprint.py") --self-test
-    if ($LASTEXITCODE -ne 0) { throw "fingerprint.py self-test failed" }
     python (Join-Path $ScriptsDir "evidence.py") --self-test
     if ($LASTEXITCODE -ne 0) { throw "evidence.py self-test failed" }
     python -c "import importlib.util as u, sys; sys.exit(0 if u.find_spec('playwright') else 1)"

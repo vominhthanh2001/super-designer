@@ -1,0 +1,69 @@
+# Super-Designer
+
+[Tiếng Việt](./README.md) · **English** · [中文](./README.zh.md)
+
+A design skill for **Claude Code**, **OpenAI Codex** and **Google Gemini / Antigravity**. You say what you want; it asks about what you did not say, then builds a website that ordinary people understand, that attracts and that is refined. It follows rules instead of ready-made styles.
+
+![How the skill works: read and find the gaps, ask you, one screen first, build the rest, look and press, fix the cause until nothing is off, a new AI tries it](./docs/media/flow.en.png)
+
+## Three ideas behind it
+
+- **You choose, not the AI.** No tables of colours, fonts or layouts. Style not mentioned? It asks. A function seems to be missing? It proposes it, and builds it only after your yes.
+- **Rules instead of numbers.** Everything in line, nothing spills, nothing overlaps. Long data ends in three dots and shows itself whole on hover or tap. Buttons are small; when there are too many, the main ones stay in sight and the rest go into one drop-down list. Small functions sit inside the large one they belong to.
+- **Written once, used everywhere.** Tick boxes, drop-down lists, calendar, scroll bars, dialogs, undo, dates and money come from a 40 KB kit in the style you agreed on, nothing drawn by Windows. A new project needs no framework and no build; an existing one keeps its stack.
+
+When it is built, the skill checks it: on the phone sizes many people still use, on tablet and wide screen, in Chrome, in Safari's engine and in an imitated app window. It presses every button, draws the window from wide to narrow, puts long data in, fixes and checks again.
+
+## Install
+
+```powershell
+# Windows
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
+.\install.ps1
+pip install playwright
+python -m playwright install webkit
+```
+
+```bash
+# macOS / Linux
+git clone https://github.com/vominhthanh2001/super-designer.git
+cd super-designer
+bash ./install.sh
+pip3 install playwright
+python3 -m playwright install webkit
+```
+
+The last two lines are for the checks: they need Python and get the engine of Safari, once per computer.
+
+## Use
+
+Write this in your AI chat:
+
+| Command | What it does |
+|---|---|
+| `/super-designer-build website for a motorbike workshop` | Asks, shows one screen, then builds |
+| `/super-designer-renew ./my-app` | A new look for the same product; every function stays |
+| `/super-designer-fix ./my-app` | Repairs faults without changing the style |
+| `/super-designer-review ./my-app` | Looks and reports, changes nothing |
+
+The commands for the checks are in `sd help`.
+
+## A detailed prompt and a beginner's prompt
+
+Both gift shops below were built with this skill, with sample data. One had a carefully written request, the other only a few everyday sentences. The original prompts and the sites are in Vietnamese.
+
+![Two gift shops compared: the detailed and the beginner's prompt on top, below them the site on a computer, on a phone and the admin page](./docs/media/compare.en.jpg)
+
+| | Detailed prompt | Beginner's prompt |
+|---|---|---|
+| You said | Style, colours, movement, every function | What to sell, easy to use, also for older people |
+| The AI asked about | Only the missing functions | Name, logo, style, colours, main buttons, missing functions |
+| Functions proposed | 6, built the 3 that got a yes | 7, built the 4 that got a yes |
+| Admin page | Adds stock, staff in charge, many orders at once | One simple table for single and company orders |
+
+Not used to writing prompts? Just say it in your own words. The AI asks about the rest.
+
+## License
+
+[MIT](./LICENSE): free for everyone, also for commercial work. The font in the `examples` folder has its own [free licence](./examples/dieu-sao/fonts/OFL.txt).

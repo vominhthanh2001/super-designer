@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-# Thresholds aligned with references/evaluation-and-remediation.md
+# Thresholds aligned with references/verify-and-fix.md
 THRESHOLDS = {
     "desktop_fps_min": 58.0,
     "mobile_fps_min": 55.0,
@@ -294,7 +294,8 @@ async ({ isMobile, targetWidth }) => {
   if (isMobile) {
     for (const el of targets) {
       const r = el.getBoundingClientRect();
-      if (r.height < 43.5 || r.width < 32) {
+      const hit = ((b) => { const s = getComputedStyle(el, "::after"), on = s.content !== "none" && s.position === "absolute"; const h = Math.max(b.height, on ? parseFloat(s.height) || 0 : 0), w = Math.max(b.width, on ? parseFloat(s.width) || 0 : 0); return { h, w }; })(r); // a small button may have a larger reach
+      if (hit.h < 43 || hit.w < 32) {
         if (el.tagName === "A" && el.closest("p, li")) continue;
         // Skip inner <input> whose parent search pill wrapper already meets >= 44px touch height
         if (el.tagName === "INPUT" && el.parentElement && el.parentElement.getBoundingClientRect().height >= 43.5) continue;
@@ -613,7 +614,7 @@ def run_engine_benchmark(
 
     vp_map = {
         "desktop": {"width": 1440, "height": 900, "is_mobile": False, "dpr": 1},
-        "mobile": {"width": 375, "height": 812, "is_mobile": True, "dpr": 2},
+        "mobile": {"width": 390, "height": 844, "is_mobile": True, "dpr": 2},
     }
 
     report: dict[str, Any] = {

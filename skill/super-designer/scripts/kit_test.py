@@ -31,6 +31,83 @@ kit.canvas('#c',(g,w,h,t)=>{frames++;g.clearRect(0,0,w,h);g.fillRect(t*10%w,0,9,
 </script>"""
 ADMIN = HEAD + "<ol id=o></ol><script src=kit.js></script><script>" + STORE + "kit.view('#o',()=>kit.html`${shop.state.orders.map(o=>kit.html`<li>${o.who} · ${kit.date(o.day)}</li>`)}`,shop)</script>"
 
+PARTS = HEAD + """<style>body{padding:16px}[data-tools] button{border:1px solid}</style><div data-tools id=t><button data-main data-do=run>Chạy</button><button data-main>Dừng</button><button data-do=copy>Nhân bản tài khoản</button><button data-danger data-do=del>Xóa tài khoản</button><button>Xuất ra Excel</button><button>Đổi proxy hàng loạt</button><button>Gán nhãn khách hàng</button></div>
+<p><select id=s aria-label=nhom><option value=a>Tất cả nhóm<option value=b>Đang chạy<option value=c>Đã khóa</select> <input type=date id=d aria-label=ngay> <label><input type=checkbox checked>Nhớ tôi</label> <label><input type=radio name=r checked>Một</label> <label><input type=radio name=r>Hai</label> <label><input type=checkbox role=switch checked>Bật</label> <label><input type=checkbox role=switch>Tắt</label></p>
+<table data-cut><tr><th>Tên<th>Ghi chú<th>Số</tr><tr><td>Lan<td id=long>Khách quen từ năm ngoái, hay mua buổi tối và luôn hỏi giá sỉ trước khi đặt<td data-whole>1.250.000 ₫</tr></table>
+<button data-open="#g">Mở</button><dialog id=g style="padding:20px"><select id=s2 aria-label=trong><option>Một<option>Hai</select></dialog><p id=out></p>
+<script src=kit.js></script><script>window.got=[];kit.act({run(){got.push('run')},copy(){got.push('copy')},del(){got.push('del')}});s.onchange=()=>got.push('s='+s.value);d.onchange=()=>got.push('d='+d.value);d.min=kit.day(0)</script>"""
+
+
+def parts(ctx, base: str, touch: bool, shot: str = "") -> None:
+    """Own list, calendar, dots and the list of functions: with a mouse, with keys, under a finger."""
+    page = ctx.new_page()
+    bad: list[str] = []
+    page.on("pageerror", lambda e: bad.append(str(e)))
+    page.goto(base + "parts.html")
+    js, hit = page.evaluate, (lambda q: page.tap(q) if touch else page.click(q))
+    page.wait_for_timeout(200)
+    hit("#s")
+    assert page.locator(".kit-pop [role=option]").count() == 3
+    hit(".kit-pop [role=option]:nth-child(2)")
+    assert js("got.at(-1)") == "s=b" and js("s.value") == "b" and page.locator(".kit-pop").count() == 0
+    b = page.locator("#d").bounding_box()
+    (page.touchscreen.tap if touch else page.mouse.click)(b["x"] + b["width"] - 14, b["y"] + b["height"] / 2)
+    page.locator(".kit-pop [data-go='1']").click()
+    page.locator(".kit-pop [data-day]").nth(9).click()
+    assert js("d.value")[-2:] == "10" and js("got.at(-1)") == "d=" + js("d.value"), js("d.value")
+    # wide: every button in sight; narrow: the main ones and one list, never a second line
+    page.set_viewport_size({"width": 1300, "height": 800})
+    page.wait_for_timeout(150)
+    assert page.locator("#t > button:visible").count() == 7, page.locator("#t > button:visible").all_inner_texts()
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.wait_for_timeout(150)
+    assert page.locator("#t > button:visible").all_inner_texts() == ["Chạy", "Dừng", "Chức năng"]
+    assert js("t.scrollWidth <= t.clientWidth") and js("new Set([...t.children].filter(x => x.offsetWidth).map(x => x.offsetTop)).size") == 1
+    hit(".kit-more")
+    assert page.locator(".kit-pop [role=menuitem]").count() == 5 and page.locator(".kit-pop [role=menuitem]").last.inner_text() == "Xóa tài khoản"
+    if shot:
+        page.screenshot(path=shot + ".png")
+    page.locator(".kit-pop [role=menuitem]").first.click()
+    assert js("got.at(-1)") == "copy" and page.locator(".kit-pop").count() == 0
+    assert js("document.documentElement.scrollWidth <= innerWidth")
+    # three dots, and the whole text on hover or tap
+    page.locator("#long").scroll_into_view_if_needed()
+    assert js("long.scrollWidth > long.clientWidth")
+    page.locator("#long").tap() if touch else page.hover("#long")
+    page.wait_for_selector(".kit-tip")
+    assert "giá sỉ" in page.inner_text(".kit-tip")
+    if not touch:
+        page.keyboard.press("Escape")
+        page.focus("#s")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("d")
+        page.keyboard.press("Enter")
+        assert js("s.value") == "c", js("s.value")
+        assert js("t.firstElementChild.offsetHeight") < 40
+    page.click("[data-open='#g']")
+    hit("#s2")
+    page.locator(".kit-pop [role=option]").nth(1).click()
+    assert js("s2.selectedIndex") == 1 and js("g.open") and not bad, bad
+
+
+ROUGH = """input,select,textarea{width:100%;background:#fff;padding:12px;min-height:48px}button{display:inline-flex;justify-content:center;border:1px solid red;background:#fff}button:hover,button:focus-visible{background:#f5f1eb}:root{--accent:#7a1c24;--on-accent:#fff}"""
+
+
+def rough(ctx, base: str) -> None:
+    """A project styles all its fields and buttons in one go: ticks, arrows and lists must survive that."""
+    page = ctx.new_page()
+    page.goto(base + "parts.html")
+    page.add_style_tag(content=ROUGH)
+    js = page.evaluate
+    assert js("[...document.querySelectorAll('[type=checkbox]:not([role]),[type=radio]')].every(e => e.offsetWidth < 24 && Math.abs(e.offsetWidth - e.offsetHeight) < 2)")
+    assert js("[s, d].every(e => getComputedStyle(e).backgroundImage.includes('gradient'))"), "the arrow is gone"
+    page.click("#s")
+    page.wait_for_timeout(100)
+    for q in ("[aria-selected=true]",):
+        page.hover(".kit-pop " + q)
+        assert js("q => { const c = getComputedStyle(document.querySelector('.kit-pop ' + q)); return c.backgroundColor + c.color + c.borderTopWidth }", q) == "rgb(122, 28, 36)rgb(255, 255, 255)0px"
+    page.close()
+
 
 def drive(ctx, base: str) -> None:
     page, desk = ctx.new_page(), ctx.new_page()
@@ -127,6 +204,7 @@ def main() -> int:
             shutil.copy(HERE.parent / "kit" / f, tmp)
         (Path(tmp) / "index.html").write_text(SHOP, encoding="utf-8")
         (Path(tmp) / "admin.html").write_text(ADMIN, encoding="utf-8")
+        (Path(tmp) / "parts.html").write_text(PARTS, encoding="utf-8")
 
         class Quiet(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a):  # noqa: ANN002
@@ -145,10 +223,13 @@ def main() -> int:
                 b = kit.launch(**opts)
                 drive(b.new_context(), base)
                 quiet(b.new_context(reduced_motion="reduce"), base)
+                rough(b.new_context(), base)
+                parts(b.new_context(), base, False, sys.argv[1] + "-mouse" if sys.argv[1:] else "")
+                parts(b.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 800}), base, True, sys.argv[1] + "-touch" if sys.argv[1:] else "")
                 b.close()
                 done.append(engine)
         srv.shutdown()
-    print(f"SELF-TEST PASSED: kit ({', '.join(done)}): store, repaint, forms, dialogs, undo, two tabs, no storage, less motion.")
+    print(f"SELF-TEST PASSED: kit ({', '.join(done)}): store, repaint, forms, dialogs, undo, own list, calendar, list of functions, dots, two tabs, no storage, less motion.")
     return 0
 
 

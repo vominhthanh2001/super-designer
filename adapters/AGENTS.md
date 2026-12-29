@@ -1,13 +1,13 @@
-# Super-Designer v0.1.0 adapter for OpenAI Codex & universal agents (`AGENTS.md`)
+# Super-Designer v0.1.1 adapter for OpenAI Codex & universal agents (`AGENTS.md`)
 
-For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.codex/skills/super-designer/SKILL.md` or `~/.agents/skills/super-designer/SKILL.md`) and follow its "One pass":
+For every UI, frontend, dashboard, PWA, iOS or Android task, load `super-designer` (`~/.codex/skills/super-designer/SKILL.md` or `~/.agents/skills/super-designer/SKILL.md`) and follow its "The way of working":
 
-1. `sd new <dir>`: the kit, empty pages, the form for `design.md`. An existing project keeps its stack.
-2. **Decide once.** Fill in `design.md`: what people come for, what the page is made of, what they will remember, what moves, and **every function** of every kind of person. No code before that.
-3. **The peak first**, desktop and phone. `sd look <url>`, open the first sheet, change it now if it falls short.
-4. **Everything else in one go**, down the list of functions. Kit first, then the browser, then what the project has; your own code is for the peak and for what this trade does differently. Every file once, whole.
-5. `sd probe <url> --routes ...`: fix causes, not single spots.
-6. **One review** by a new session or agent that built nothing (`/super-designer-critique`). Its list is closed: fix all of it, `sd look`, the same reviewer marks each item gone or still there. Two checks at most, then ask the user. No further reviewers unless the user wants them.
-7. `sd final <dir> <url> --name <project> --routes ... --workplace /admin/`. Never say "done" before it says "This may be called finished"; otherwise name what is missing.
+1. `sd new <dir>`: the ready parts and the form for `design.md`. An existing project keeps its stack.
+2. **Do not choose for the customer.** Style, colours and functions are what they said. Not said? Ask, everything in one message, and wait. Missing functions are proposals; build only what they accept.
+3. **One screen first**, wide and on a phone. Go on after the customer's yes.
+4. **Build from parts.** Never the same HTML twice, nothing drawn by Windows or the browser, looks only from tokens.
+5. **Rules of the page:** everything in line; nothing spills; long data ends in three dots and shows itself whole on hover or tap; small buttons, never on two lines; many functions go into one drop-down list, the main ones stay out.
+6. `sd look <url> --routes ...` and open the pictures; `sd probe <url> --routes ...`. Fix causes, then look again, also at every other place that uses the same part. Repeat until the list is empty.
+7. **One review** by a new session or agent that built nothing (`/super-designer-critique`), then `sd final <dir> <url> --routes ...`. Never say "done" before it says "This may be called finished"; otherwise name what is missing and what was not tested.
 
-Keep the chat short: no plans, files or progress printed; a report of 15 lines. Every check opens a browser on someone's computer: never start a second `sd` while one says `[waiting]`. Never remove the living part only to make a report green.
+Keep the chat short: no plans, files or progress printed; a report of 15 lines. Every check opens a browser on someone's computer: never start a second `sd` while one says `[waiting]`.

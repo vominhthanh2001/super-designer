@@ -54,7 +54,6 @@ if [[ "${1:-}" == "--verify" ]]; then
   python3 "$SCRIPTS_DIR/audit_ui.py" --self-test
   python3 "$SCRIPTS_DIR/benchmark_ui.py" --self-test
   python3 "$SCRIPTS_DIR/sd.py" --self-test
-  python3 "$SCRIPTS_DIR/fingerprint.py" --self-test
   python3 "$SCRIPTS_DIR/evidence.py" --self-test
   if python3 -c "import playwright" 2>/dev/null; then
     python3 "$SCRIPTS_DIR/shots.py" --self-test

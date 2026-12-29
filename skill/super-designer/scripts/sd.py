@@ -5,8 +5,7 @@
   sd look <url> [--routes /,/admin/] [--use "type #name Ana | press Enter"]
   sd probe <url> [--routes /,/admin/] [--homes chrome,safari,app]
   sd setup                                   (once per computer: Safari's engine)
-  sd fingerprint claim|check|save|list|forget ...
-  sd final <project-dir> <url> --name <project> [--routes /,/admin/] [--workplace /admin/] [--without safari]
+  sd final <project-dir> <url> [--routes /,/admin/] [--without safari]
   sd gate <project-dir> [--without safari]
   sd clean <dir> [--yes]
   sd archive <project-dir>
@@ -30,19 +29,18 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 AUDIT = SCRIPTS_DIR / "audit_ui.py"
 BENCH = SCRIPTS_DIR / "benchmark_ui.py"
 SHOTS = SCRIPTS_DIR / "shots.py"
-FINGERPRINT = SCRIPTS_DIR / "fingerprint.py"
 PROBE = SCRIPTS_DIR / "probe.py"
 EVIDENCE = SCRIPTS_DIR / "evidence.py"
 
 VALUE_FLAGS = {"--url", "--routes", "--project-dir", "--engines", "--viewports", "--duration-ms", "--cpu-throttle", "--name", "--workplace", "--without", "--homes", "--out", "--max", "--budget"}
 
-HELP_TEXT = """Super-Designer v0.1.0 CLI (sd)
+HELP_TEXT = """Super-Designer v0.1.1 CLI (sd)
 ------------------------------
 Once per computer
   sd setup                                    Get WebKit, the engine of Safari and iPhones
@@ -50,20 +48,19 @@ Once per computer
 Start
   sd new <dir>                                The kit (store, forms, dialogs, undo, dates, motion that pauses), empty pages,
                                               the form for design.md, and the questions earlier projects taught this computer
-  sd fingerprint claim --name shop --lead "living cloth" --type "A,B" --ground "#.." --accent "#.."
-                                              Is this material and look still free?
 Before a renew
-  sd fingerprint save <url> --name "shop before"   Remember the old look, so the new one has to differ (admin: --workplace)
   sd archive <dir>                            Put the old design.md and critique away
 
 While building
-  sd look <url> --routes /,/admin/            Three sheets: first sight, all pages to the end, how it moves
+  sd look <url> --routes /,/admin/            Four sheets: first sight, all pages to the end, how it moves,
+                                              and every phone size, tablet, wide screen, Safari and app window
          --use "type #name Ana | press Enter"     ...and someone using it
-  sd probe <url> --routes /,/admin/           Press everything on desktop and phone, and say what is wrong
+  sd probe <url> --routes /,/admin/           Press everything, draw the window from wide to narrow, put long data in,
+                                              and say what is wrong
 
 At the end, once
-  sd final <dir> <url> --name shop --routes /,/admin/ --workplace /admin/
-                                              Whatever is still open: Safari's engine, an app window (WebView), speed, sameness, gate.
+  sd final <dir> <url> --routes /,/admin/
+                                              Whatever is still open: Safari's engine, an app window (WebView), speed, gate.
                                               Stops at the first fault; what was clean is not repeated
   sd clean <dir>                              Old pictures and leftovers of stopped runs: how much disk (--yes removes them)
 
@@ -73,14 +70,12 @@ Single checks
   sd audit <dir>                              Reads the source only
   sd bench <url...> [--routes ...]            Live run in Chrome and Edge at 4x CPU
   sd verify <dir> <url> [--routes ...]        Both
-  sd fingerprint check <url> --name <project> Same kind of page as an earlier one? Writes critique/lineup.png (admin: --workplace)
   sd gate <dir>                               What is still missing before this may be called finished
-  sd fingerprint save <url> --name <project>  Remember an accepted project (also: list, forget)
   sd lesson add "<question?>" --from "<project>"   Teach this computer a kind of mistake
 
 In your AI chat (Claude Code, Codex, Gemini / Antigravity)
-  /super-designer-build <idea>                Decide once, build once, one review, done
-  /super-designer-renew <dir>                 Another page out of the same product
+  /super-designer-build <idea>                Ask, agree, build, look, fix, look again
+  /super-designer-renew <dir>                 A new look for the same product
   /super-designer-fix <dir> [url]             Repair without changing the direction
   /super-designer-critique <url>              The one reviewer (a fresh session)
   /super-designer-review <dir> [url]          Read-only report: design, functions, engineering
@@ -108,21 +103,27 @@ PAGE = """<!doctype html>
 """
 
 DESIGN = """# {name}
-Asked for: <the user's own sentence>
-They come to: <each kind of person: what they have when they leave happy>
-Version: <which of the worlds with this name: decade, place, class. Not "modern">
-Seen: <8 things found only there, each with where you saw it>
-Made of: <the one material of the public side> / <the one of the workplace>
-First screen: <how much of it the material covers, how many words are left, how large the largest thing is, what is not there although every site has it>
-Look: <type, ground, accent, edges> because <what in the subject>
-Remembered: <the one thing someone tells a friend>
-Moves: <the one signature movement: what drives it, what is irregular, what holds, how it ends>. Everything else only answers a hand
-On a phone: <the same idea held in one hand, not smaller>
-Thrown away: <two other directions made of other materials, and why they lost>
+Asked for: <the customer's own sentence>
+They come to: <each kind of person, and what they have when they leave happy>
+
+What the customer decides. Behind each one stands (said: their words) or (asked: your question -> their answer). Never your own idea.
+Style: <...>
+Colours: <...>
+Functions agreed: <which of the proposed functions they took, which they left out>
+Main buttons: <which stay in sight on every screen; everything else may go into one list>
+
+What follows from the rules, so nobody has to be asked:
+Parts: <the parts this product is made of, each written once: name, what it shows, where it is used>
+Groups: <only with many functions: which small ones belong inside which large one, and what ties them together>
+Narrow screen: <what moves, what becomes one column, what goes into the list>
 
 ## Functions
 | Who | Does | Where | Ends with | When it goes wrong |
 |---|---|---|---|---|
+
+## Proposed
+| Missing | Why someone would miss it | Customer's answer |
+|---|---|---|
 
 ## Facts that appear twice
 | Fact | Worked out from | Shown in |
@@ -162,8 +163,6 @@ def build_command(argv: list[str]) -> list[str]:
     cmd, rest = argv[0].lower(), argv[1:]
     if cmd in ("look", "shots"):
         return [sys.executable, str(SHOTS), *rest]
-    if cmd == "fingerprint":
-        return [sys.executable, str(FINGERPRINT), *rest]
     if cmd == "probe":
         return [sys.executable, str(PROBE), *rest]
     if cmd == "setup":
@@ -216,12 +215,10 @@ def keep_proof(argv: list[str], code: int) -> None:
         where = Path(dirs[0]) if dirs and urls else None
     elif cmd == "probe" and "--self-test" not in rest:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path.cwd()
-    elif cmd == "fingerprint" and rest[:1] == ["check"]:
-        where = Path(rest[rest.index("--out") + 1]).parent if "--out" in rest[:-1] else Path.cwd()
     elif cmd in ("look", "shots") and "--self-test" not in rest:
         where = Path(rest[rest.index("--out") + 1]) if "--out" in rest[:-1] else Path("critique/look")
     root = where and evidence.find_project(where.resolve())
-    if root and cmd != "fingerprint":
+    if root:
         evidence.minutes(root, start=True)
     if root and cmd in ("look", "shots"):
         if code == 0:
@@ -232,8 +229,7 @@ def keep_proof(argv: list[str], code: int) -> None:
         evidence.record(root, cmd, code == 0, ",".join(got.get("routes") or ["/"]), homes=got.get("homes") or [])
     elif root:
         i = rest.index("--routes") + 1 if "--routes" in rest[:-1] else 0
-        # the workplace is checked on its own: passing there must not hide a public page that failed
-        evidence.record(root, cmd, code == 0, rest[i] if i else "/ (workplace)" if "--workplace" in rest else "/")
+        evidence.record(root, cmd, code == 0, rest[i] if i else "/")
 
 
 def run_self_test() -> None:
@@ -252,7 +248,6 @@ def run_self_test() -> None:
         Path(tmp, "old").mkdir()
         Path(tmp, "old", "package.json").write_text("{}", encoding="utf-8")
         assert new([tmp + "/old"]) == 0 and not Path(tmp, "old", "index.html").exists() and Path(tmp, "old", "design.md").is_file()
-    assert build_command(["fingerprint", "list"])[1:] == [str(FINGERPRINT), "list"]
     assert build_command(["probe", "http://x/"])[1:] == [str(PROBE), "http://x/"]
     assert build_command(["gate", "."])[1:] == [str(EVIDENCE), "gate", "."]
     assert build_command(["setup"])[1:] == ["-m", "playwright", "install", "webkit"]
@@ -263,7 +258,7 @@ def run_self_test() -> None:
     assert build_command(["archive", "."])[1:] == [str(EVIDENCE), "archive", "."]
     v_dir_only = build_command(["verify", "./app"])
     assert v_dir_only[1] == str(AUDIT)
-    print("SELF-TEST PASSED: sd CLI dispatcher (new / look / probe / fingerprint / audit / bench / verify / gate / lesson) verified.")
+    print("SELF-TEST PASSED: sd CLI dispatcher (new / look / probe / audit / bench / verify / gate / lesson) verified.")
 
 
 def main() -> int:
@@ -288,7 +283,7 @@ def main() -> int:
     return go(sys.argv[1:], cmd)
 
 
-HEAVY = ("probe", "look", "shots", "fingerprint", "verify", "bench", "fps")
+HEAVY = ("probe", "look", "shots", "verify", "bench", "fps")
 
 
 @contextlib.contextmanager
@@ -366,7 +361,7 @@ def go(argv: list[str], cmd: list[str]) -> int:
             return 0
     if cmd[1] == "-m":
         return subprocess.run(cmd).returncode
-    heavy = name in HEAVY and not (name == "fingerprint" and argv[1:2] not in (["check"], ["save"]))
+    heavy = name in HEAVY
     with turn(name) if heavy else contextlib.nullcontext():
         if heavy and name not in ("verify", "bench", "fps"):  # a frame rate measured at low priority would be wrong
             gently()
@@ -399,8 +394,10 @@ def new(rest: list[str]) -> int:
         return 2
     root = Path(dirs[0]).resolve()
     (root / "kit").mkdir(parents=True, exist_ok=True)
+    had = (root / "kit" / "kit.js").is_file() and "--kit" not in rest
     for f in ("kit.js", "kit.css"):
-        shutil.copyfile(SCRIPTS_DIR.parent / "kit" / f, root / "kit" / f)
+        if not had:  # a newer kit can change how a finished page looks: only when asked for
+            shutil.copyfile(SCRIPTS_DIR.parent / "kit" / f, root / "kit" / f)
     own = (root / "package.json").is_file() or (root / "index.html").is_file() or (root / "src").is_dir()
     pages = {"design.md": DESIGN.format(name=root.name)} if own else {"design.md": DESIGN.format(name=root.name), "index.html": PAGE.format(up=""), "admin/index.html": PAGE.format(up="../")}
     made = []
@@ -411,8 +408,8 @@ def new(rest: list[str]) -> int:
             p.write_text(text, encoding="utf-8")
             made.append(name)
     evidence.minutes(root, start=True)
-    print(f"{root}: kit/ copied" + (", " + ", ".join(made) + " written" if made else "") + (". This project has its own stack: keep it, take from the kit what is missing (references/kit.md)." if own else ". No packages, no build."))
-    print(f"Fill in design.md first. To see it: python -m http.server 4300 --directory \"{root}\"")
+    print(f"{root}: kit/ " + ("was there and stays (--kit puts the newest one in; then look at every page again)" if had else "copied") + (", " + ", ".join(made) + " written" if made else "") + (". This project has its own stack: keep it, take from the kit what is missing (references/kit.md)." if own else ". No packages, no build."))
+    print(f"Ask the customer first, then fill in design.md. To see it: python -m http.server 4300 --directory \"{root}\"")
     ls = evidence.lessons()
     if ls:
         print("Learned on this computer:\n" + "\n".join(f"- {x}" for x in ls[-12:]))
@@ -425,17 +422,14 @@ def final(rest: list[str]) -> int:
 
     urls, dirs, _ = _split_args(rest)
     if not urls or not dirs:
-        print('[sd] Use: sd final <dir> <url> --name <project> [--routes "/,/admin"] [--workplace "/admin"] [--without safari]', file=sys.stderr)
+        print('[sd] Use: sd final <dir> <url> [--routes "/,/admin"] [--without safari]', file=sys.stderr)
         return 2
     val = lambda k, d="": rest[rest.index(k) + 1] if k in rest[:-1] else d  # noqa: E731
-    url, root, name = urls[0], Path(dirs[0]).resolve(), val("--name", Path(dirs[0]).resolve().name)
-    routes, desk, without = val("--routes", urlsplit(url).path or "/"), [r.strip() for r in val("--workplace").split(",") if r.strip()], val("--without")
+    url, root = urls[0], Path(dirs[0]).resolve()
+    routes, without = val("--routes", urlsplit(url).path or "/"), val("--without")
     homes = ",".join(h for h in ("chrome", "safari", "app") if h not in without.split(","))
     os.chdir(root)
-    front = next((r.strip() for r in routes.split(",") if r.strip() not in desk), "/")
-    steps = [["probe", url, "--routes", routes, "--homes", homes], ["fingerprint", "check", urljoin(url, front), "--name", name],
-             *[["fingerprint", "check", urljoin(url, r), "--name", f"{name} {r}", "--workplace", "--out", "critique/lineup-work.png"] for r in desk[:1]],
-             ["verify", ".", url, "--routes", routes]]
+    steps = [["probe", url, "--routes", routes, "--homes", homes], ["verify", ".", url, "--routes", routes]]
     f = root / "critique" / "record.json"
     done = json.loads(f.read_text(encoding="utf-8")).values() if f.is_file() else []
     if not any(r["what"] == "look" and r["source"] == evidence.source_hash(root) for r in done):
